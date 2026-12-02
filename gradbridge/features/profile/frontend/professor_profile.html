@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Professor Profile — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white rounded-xl border border-slate-200 p-8">
+  <h1 class="text-2xl font-bold text-slate-900">Professor Research Profile</h1>
+  <form method="POST" class="mt-6 space-y-4">
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Full Name</label>
+      <input type="text" name="name" value="{{ user.name }}" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Institution</label>
+      <input type="text" name="institution" value="{{ user.profile.institution or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Research Areas (comma-separated)</label>
+      <input type="text" name="research_areas" value="{{ (user.profile.research_areas or []) | join(', ') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Selected Publications (comma-separated titles or DOIs)</label>
+      <input type="text" name="publications" value="{{ (user.profile.publications or []) | join(', ') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-slate-700">RA/TA Funding Availability</label>
+      <select name="funding_availability" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        {% for opt in ["Available", "Limited", "Not Currently Available", "Unknown"] %}
+          <option value="{{ opt }}" {% if user.profile.funding_availability == opt %}selected{% endif %}>{{ opt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">
+      Save Professor Profile
+    </button>
+  </form>
+</div>
+{% endblock %}

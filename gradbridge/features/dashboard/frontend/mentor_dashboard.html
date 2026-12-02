@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Mentor Dashboard — GradBridge{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  {% if not user.is_verified %}
+    <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-sm">
+      <strong>Pending Admin Verification:</strong> An administrator must verify your Mentor account before you can suggest scholarships, publish booking slots, or review SOP/CV drafts.
+    </div>
+  {% endif %}
+
+  <div class="bg-white rounded-xl border border-slate-200 p-6 flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">{{ user.name }}</h1>
+      <p class="text-sm text-slate-600 mt-1">
+        Alumni Mentor / Advisor • {{ user.profile.university or "University not set" }} •
+        Status: <span class="font-semibold {% if user.is_verified %}text-emerald-700{% else %}text-amber-700{% endif %}">
+          {{ "Verified" if user.is_verified else "Pending Verification" }}
+        </span>
+      </p>
+    </div>
+    <a href="{{ url_for('profile.view_profile') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+      Edit Mentor Profile
+    </a>
+  </div>
+</div>
+{% endblock %}

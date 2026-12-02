@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Mentor Profile — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white rounded-xl border border-slate-200 p-8">
+  <h1 class="text-2xl font-bold text-slate-900">Alumni Mentor / Advisor Profile</h1>
+  <form method="POST" class="mt-6 space-y-4">
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Full Name</label>
+      <input type="text" name="name" value="{{ user.name }}" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-700">University</label>
+        <input type="text" name="university" value="{{ user.profile.university or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700">Graduation Year</label>
+        <input type="text" name="graduation_year" value="{{ user.profile.graduation_year or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Study-Abroad Background</label>
+      <textarea name="study_abroad_background" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ user.profile.study_abroad_background or '' }}</textarea>
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Mentorship Expertise (comma-separated)</label>
+      <input type="text" name="expertise" value="{{ (user.profile.expertise or []) | join(', ') }}" placeholder="SOP Review, DAAD Scholarship, PhD Cold Emails" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">
+      Save Mentor Profile
+    </button>
+  </form>
+</div>
+{% endblock %}

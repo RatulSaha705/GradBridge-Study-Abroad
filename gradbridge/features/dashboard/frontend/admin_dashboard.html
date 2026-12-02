@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — GradBridge{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="bg-white rounded-xl border border-slate-200 p-6 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Admin Control Center</h1>
+      <p class="text-sm text-slate-600 mt-1">Verify accounts, manage roles, and monitor GradBridge activity.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{{ url_for('admin_panel.verification_queue') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+        Verification Queue ({{ stats.pending_verifications }})
+      </a>
+      <a href="{{ url_for('admin_panel.user_management') }}" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg">
+        Manage Users
+      </a>
+      <a href="{{ url_for('admin_panel.activity_logs') }}" class="border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded-lg">
+        Activity Logs
+      </a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="bg-white rounded-xl border border-slate-200 p-5">
+      <p class="text-xs uppercase font-semibold text-slate-500">Total Users</p>
+      <p class="text-2xl font-bold text-slate-900 mt-1">{{ stats.total_users }}</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-5">
+      <p class="text-xs uppercase font-semibold text-slate-500">Pending Verifications</p>
+      <p class="text-2xl font-bold text-amber-600 mt-1">{{ stats.pending_verifications }}</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-5">
+      <p class="text-xs uppercase font-semibold text-slate-500">Students</p>
+      <p class="text-2xl font-bold text-slate-900 mt-1">{{ stats.students_count }}</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-5">
+      <p class="text-xs uppercase font-semibold text-slate-500">Professors &amp; Mentors</p>
+      <p class="text-2xl font-bold text-slate-900 mt-1">{{ stats.professors_count + stats.mentors_count }}</p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <h2 class="text-lg font-semibold text-slate-900 mb-3">Recent Platform Activity</h2>
+    <ul class="divide-y divide-slate-100 text-sm">
+      {% for log in stats.recent_logs %}
+        <li class="py-2 flex justify-between">
+          <span><strong>{{ log.action }}</strong> — {{ log.actor_email }} {% if log.target %}({{ log.target }}){% endif %}</span>
+          <span class="text-slate-400 text-xs">{{ log.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>
+        </li>
+      {% else %}
+        <li class="py-2 text-slate-500">No activity recorded yet.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

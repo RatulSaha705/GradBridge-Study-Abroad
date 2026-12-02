@@ -36,7 +36,7 @@ def _create_and_send_otp(email: str, purpose: str, recipient_name: str, payload:
 @auth_bp.route("/register", methods=["GET", "POST"])
 def register():
     if get_current_user():
-        return redirect(url_for("main.home"))
+        return redirect(url_for("dashboard.home"))
 
     if request.method == "POST":
         name = request.form.get("name", "").strip()
@@ -176,7 +176,7 @@ def verify_register_otp():
         log_activity("user_registered", p["email"], f"role={p['role']}")
 
         flash("Email verified! Your GradBridge account is ready.", "success")
-        return redirect(url_for("main.home"))
+        return redirect(url_for("dashboard.home"))
 
     return render_template("auth/verify_otp.html", email=email, mode="register")
 
@@ -184,7 +184,7 @@ def verify_register_otp():
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     if get_current_user():
-        return redirect(url_for("main.home"))
+        return redirect(url_for("dashboard.home"))
 
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
@@ -218,7 +218,7 @@ def login():
         session["role"] = user["role"]
         log_activity("user_login", email, f"role={user['role']}")
         flash(f"Welcome back, {user['name']}!", "success")
-        return redirect(url_for("main.home"))
+        return redirect(url_for("dashboard.home"))
 
     return render_template("auth/login.html")
 
@@ -264,7 +264,7 @@ def verify_admin_otp():
         session["role"] = "admin"
         log_activity("admin_login_otp_verified", email)
         flash("Admin verification successful!", "success")
-        return redirect(url_for("main.home"))
+        return redirect(url_for("dashboard.home"))
 
     return render_template("auth/verify_otp.html", email=email, mode="admin_login")
 

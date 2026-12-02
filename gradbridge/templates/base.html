@@ -12,14 +12,19 @@
       <a href="{{ url_for('main.home') }}" class="text-xl font-bold text-indigo-700">GradBridge</a>
       <div class="flex items-center space-x-4 text-sm font-medium text-slate-600">
         {% if current_user %}
-          <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 uppercase">
-            {{ current_user.role }}
-          </span>
-          <span class="text-slate-800">{{ current_user.name }}</span>
-          <form method="POST" action="{{ url_for('auth.logout') }}" class="inline">
-            <button type="submit" class="text-red-600 hover:text-red-700">Logout</button>
-          </form>
-        {% else %}
+            <a href="{{ url_for('dashboard.home') }}" class="hover:text-indigo-700">Dashboard</a>
+            {% if current_user.role == 'admin' %}
+              <a href="{{ url_for('admin_panel.verification_queue') }}" class="hover:text-indigo-700">Admin Panel</a>
+            {% else %}
+              <a href="{{ url_for('profile.view_profile') }}" class="hover:text-indigo-700">My Profile</a>
+            {% endif %}
+            <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 uppercase">
+              {{ current_user.role }}
+            </span>
+            <form method="POST" action="{{ url_for('auth.logout') }}" class="inline">
+              <button type="submit" class="text-red-600 hover:text-red-700">Logout</button>
+            </form>
+          {% else %}
           <a href="{{ url_for('auth.login') }}" class="hover:text-indigo-700">Log In</a>
           <a href="{{ url_for('auth.register') }}" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700">Register</a>
         {% endif %}
