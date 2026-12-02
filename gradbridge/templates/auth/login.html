@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Log In — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+  <h1 class="text-2xl font-bold text-slate-900">Log in to GradBridge</h1>
+  <p class="mt-1 text-sm text-slate-600">Sign in with your registered email and password.</p>
+
+  <form method="POST" class="mt-6 space-y-4">
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Email</label>
+      <input type="email" name="email" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Password</label>
+      <input type="password" name="password" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm">
+      Log In
+    </button>
+  </form>
+
+  <p class="mt-4 text-center text-sm text-slate-600">
+    New to GradBridge? <a href="{{ url_for('auth.register') }}" class="text-indigo-600 font-medium hover:underline">Create an account</a>
+  </p>
+</div>
+{% endblock %}

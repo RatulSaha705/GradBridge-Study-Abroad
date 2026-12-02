@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Register — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto bg-white rounded-xl shadow-sm border border-slate-200 p-8">
+  <h1 class="text-2xl font-bold text-slate-900">Create your GradBridge account</h1>
+  <p class="mt-1 text-sm text-slate-600">We'll send a 6-digit OTP to verify your email address.</p>
+
+  <form method="POST" class="mt-6 space-y-4">
+    <div>
+      <label class="block text-sm font-medium text-slate-700">I am registering as</label>
+      <select id="role-select" name="role" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
+        <option value="student">Student</option>
+        <option value="professor">Professor</option>
+        <option value="mentor">Alumni Mentor / Advisor</option>
+      </select>
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Full Name</label>
+      <input type="text" name="name" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Working Email</label>
+      <input type="email" name="email" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-700">Password (min 8 chars)</label>
+        <input type="password" name="password" minlength="8" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700">Confirm Password</label>
+        <input type="password" name="confirm_password" minlength="8" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+    </div>
+
+    <!-- Role-specific fields -->
+    <div id="fields-student" class="space-y-3 pt-2 border-t border-slate-100">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700">Current Degree Level</label>
+          <input type="text" name="degree_level" placeholder="e.g., BSc in CSE" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700">CGPA</label>
+          <input type="text" name="cgpa" placeholder="e.g., 3.75 / 4.00" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700">Research Interests (comma-separated)</label>
+        <input type="text" name="research_interests" placeholder="Machine Learning, Cybersecurity, Cloud" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+    </div>
+
+    <div id="fields-professor" class="hidden space-y-3 pt-2 border-t border-slate-100">
+      <div>
+        <label class="block text-sm font-medium text-slate-700">Institution</label>
+        <input type="text" name="institution" placeholder="e.g., University of Toronto" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700">Research Areas (comma-separated)</label>
+        <input type="text" name="research_area" placeholder="NLP, Distributed Systems" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <p class="text-xs text-amber-700 bg-amber-50 p-2 rounded">Professor accounts require Admin verification after email OTP confirmation.</p>
+    </div>
+
+    <div id="fields-mentor" class="hidden space-y-3 pt-2 border-t border-slate-100">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700">University</label>
+          <input type="text" name="university" placeholder="e.g., TU Munich" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700">Graduation Year</label>
+          <input type="text" name="graduation_year" placeholder="e.g., 2025" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <p class="text-xs text-amber-700 bg-amber-50 p-2 rounded">Mentor accounts require Admin verification after email OTP confirmation.</p>
+    </div>
+
+    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm">
+      Send Verification Code
+    </button>
+  </form>
+
+  <p class="mt-4 text-center text-sm text-slate-600">
+    Already have an account? <a href="{{ url_for('auth.login') }}" class="text-indigo-600 font-medium hover:underline">Log in</a>
+  </p>
+</div>
+
+<script>
+  const select = document.getElementById("role-select");
+  const sections = {
+    student: document.getElementById("fields-student"),
+    professor: document.getElementById("fields-professor"),
+    mentor: document.getElementById("fields-mentor"),
+  };
+  function toggleFields() {
+    Object.entries(sections).forEach(([role, el]) => {
+      el.classList.toggle("hidden", role !== select.value);
+    });
+  }
+  select.addEventListener("change", toggleFields);
+  toggleFields();
+</script>
+{% endblock %}

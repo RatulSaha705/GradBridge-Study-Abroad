@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Student Profile — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white rounded-xl border border-slate-200 p-8">
+  <h1 class="text-2xl font-bold text-slate-900">Student Academic &amp; Test Profile</h1>
+  <form method="POST" class="mt-6 space-y-4">
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Full Name</label>
+      <input type="text" name="name" value="{{ user.name }}" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-700">CGPA</label>
+        <input type="text" name="cgpa" value="{{ user.profile.cgpa or '' }}" placeholder="e.g., 3.80 / 4.00" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700">Degree Level</label>
+        <input type="text" name="degree_level" value="{{ user.profile.degree_level or '' }}" placeholder="e.g., BSc in CSE" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Completed Courses (comma-separated)</label>
+      <input type="text" name="completed_courses" value="{{ (user.profile.completed_courses or []) | join(', ') }}" placeholder="Algorithms, Machine Learning, Databases" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Research Interests (comma-separated)</label>
+      <input type="text" name="research_interests" value="{{ (user.profile.research_interests or []) | join(', ') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-slate-700">Technical Skills (comma-separated)</label>
+      <input type="text" name="skills" value="{{ (user.profile.skills or []) | join(', ') }}" placeholder="Python, PyTorch, Flask, MongoDB" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+      <div>
+        <label class="block text-sm font-medium text-slate-700">IELTS Score</label>
+        <input type="text" name="ielts_score" value="{{ user.profile.ielts_score or '' }}" placeholder="e.g., 7.5" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700">IELTS Valid Until</label>
+        <input type="date" name="ielts_valid_until" value="{{ user.profile.ielts_valid_until or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700">GRE Score</label>
+        <input type="text" name="gre_score" value="{{ user.profile.gre_score or '' }}" placeholder="e.g., 320" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700">GRE Valid Until</label>
+        <input type="date" name="gre_valid_until" value="{{ user.profile.gre_valid_until or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+    </div>
+
+    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">
+      Save Student Profile
+    </button>
+  </form>
+</div>
+{% endblock %}
