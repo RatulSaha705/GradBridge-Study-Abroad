@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}My Scholarship Shortlist — GradBridge{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">My Scholarship Shortlist</h1>
+      <p class="text-sm text-slate-600 mt-1">Saved IT postgraduate scholarships you are tracking.</p>
+    </div>
+    <a href="{{ url_for('scholarships.catalog_search') }}" class="text-sm text-indigo-600 hover:underline">Browse All Scholarships</a>
+  </div>
+
+  {% if scholarships %}
+    <div class="space-y-3">
+      {% for s in scholarships %}
+        <div class="bg-white rounded-xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ s.destination }}</span>
+              <span class="text-xs text-slate-500">{{ s.degree_level }} • Deadline: {{ s.deadline }} ({{ s.deadline_timezone }})</span>
+              {% if s.is_expired %}
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Expired</span>
+              {% endif %}
+            </div>
+            <a href="{{ url_for('scholarships.scholarship_detail', scholarship_id=s.id) }}" class="text-lg font-bold text-slate-900 hover:text-indigo-700">{{ s.title }}</a>
+            <p class="text-sm text-slate-600">{{ s.institution }} • {{ s.funding_coverage }}</p>
+          </div>
+          <form method="POST" action="{{ url_for('scholarships.toggle_shortlist_route', scholarship_id=s.id) }}">
+            <button type="submit" class="text-xs font-semibold text-red-600 hover:underline">Remove</button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+      Your shortlist is empty. Explore the <a href="{{ url_for('scholarships.catalog_search') }}" class="text-indigo-600 underline">Scholarship Catalog</a> to save opportunities.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

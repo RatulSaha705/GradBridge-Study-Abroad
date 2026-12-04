@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Manage Scholarships — GradBridge Admin{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Scholarship Catalog Management</h1>
+      <p class="text-sm text-slate-600 mt-1">Publish, edit, archive listings, and approve verified mentor suggestions.</p>
+    </div>
+    <a href="{{ url_for('scholarships.admin_create') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
+      + Publish Scholarship
+    </a>
+  </div>
+
+  <!-- Pending Mentor Suggestions -->
+  <section class="bg-white rounded-xl border border-slate-200 p-6">
+    <h2 class="text-lg font-bold text-slate-900 mb-3">Pending Mentor Suggestions ({{ suggestions | length }})</h2>
+    {% if suggestions %}
+      <div class="space-y-4">
+        {% for sg in suggestions %}
+          <div class="border border-slate-200 rounded-lg p-4 flex flex-wrap items-start justify-between gap-4">
+            <div class="space-y-1">
+              <p class="font-semibold text-slate-900">{{ sg.title }} <span class="text-xs px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 ml-1">{{ sg.destination }} • {{ sg.degree_level }}</span></p>
+              <p class="text-xs text-slate-600">{{ sg.institution }} • Deadline: {{ sg.deadline }} ({{ sg.deadline_timezone }}) • Funding: {{ sg.funding_coverage }}</p>
+              <p class="text-xs text-slate-500">Suggested by {{ sg.suggested_by_name }} ({{ sg.suggested_by_email }})</p>
+              {% if sg.official_url %}
+                <a href="{{ sg.official_url }}" target="_blank" class="text-xs text-indigo-600 hover:underline">{{ sg.official_url }}</a>
+              {% endif %}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <form method="POST" action="{{ url_for('scholarships.admin_approve_suggestion', suggestion_id=sg.id) }}">
+                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Approve &amp; Publish</button>
+              </form>
+              <form method="POST" action="{{ url_for('scholarships.admin_reject_suggestion', suggestion_id=sg.id) }}" class="flex items-center gap-1">
+                <input type="text" name="review_note" placeholder="Optional reason" class="border border-slate-300 rounded px-2 py-1 text-xs" />
+                <button type="submit" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold px-3 py-1.5 rounded-lg">Reject</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-sm text-slate-500">No pending mentor suggestions right now.</p>
+    {% endif %}
+  </section>
+
+  <!-- Catalog Table -->
+  <section class="bg-white rounded-xl border border-slate-200 p-6 overflow-x-auto">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <h2 class="text-lg font-bold text-slate-900">Catalog Listings ({{ scholarships | length }})</h2>
+      <div class="flex gap-2 text-xs">
+        <a href="{{ url_for('scholarships.admin_manage') }}" class="px-3 py-1 rounded-full {% if not status_filter %}bg-slate-900 text-white{% else %}bg-slate-100 text-slate-700{% endif %}">All</a>
+        <a href="{{ url_for('scholarships.admin_manage', status='published') }}" class="px-3 py-1 rounded-full {% if status_filter == 'published' %}bg-slate-900 text-white{% else %}bg-slate-100 text-slate-700{% endif %}">Published</a>
+        <a href="{{ url_for('scholarships.admin_manage', status='archived') }}" class="px-3 py-1 rounded-full {% if status_filter == 'archived' %}bg-slate-900 text-white{% else %}bg-slate-100 text-slate-700{% endif %}">Archived</a>
+      </div>
+    </div>
+
+    <table class="w-full text-sm text-left">
+      <thead class="border-b border-slate-200 text-xs uppercase text-slate-500">
+        <tr>
+          <th class="py-2 pr-4">Scholarship</th>
+          <th class="py-2 pr-4">Destination</th>
+          <th class="py-2 pr-4">Deadline</th>
+          <th class="py-2 pr-4">Status</th>
+          <th class="py-2">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for s in scholarships %}
+          <tr>
+            <td class="py-3 pr-4">
+              <p class="font-medium text-slate-900">{{ s.title }}</p>
+              <p class="text-xs text-slate-500">{{ s.institution }} • Verified: {{ s.last_verification_date }}</p>
+            </td>
+            <td class="py-3 pr-4 text-xs">{{ s.destination }} ({{ s.degree_level }})</td>
+            <td class="py-3 pr-4 text-xs">
+              {{ s.deadline }}
+              {% if s.is_expired %}<span class="text-red-600 font-semibold">(Expired)</span>{% endif %}
+            </td>
+            <td class="py-3 pr-4">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full {% if s.status == 'published' %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-600{% endif %}">
+                {{ s.status }}
+              </span>
+            </td>
+            <td class="py-3 flex items-center gap-3 text-xs">
+              <a href="{{ url_for('scholarships.admin_edit', scholarship_id=s.id) }}" class="text-indigo-600 font-medium hover:underline">Edit</a>
+              <form method="POST" action="{{ url_for('scholarships.admin_toggle_archive', scholarship_id=s.id) }}">
+                <button type="submit" class="text-amber-700 font-medium hover:underline">
+                  {{ "Archive" if s.status == "published" else "Restore" }}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}
