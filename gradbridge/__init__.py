@@ -7,6 +7,12 @@ from .features.dashboard import dashboard_bp
 from .features.profile import profile_bp
 from .features.admin_panel import admin_panel_bp
 from .features.professor_directory import professor_directory_bp
+from .features.scholarships import scholarships_bp
+from .features.programs import programs_bp
+
+
+
+
 
 def create_app():
     app = Flask(__name__)
@@ -23,5 +29,7 @@ def create_app():
     app.register_blueprint(admin_panel_bp)
     app.register_blueprint(professor_directory_bp)
 
+    app.register_blueprint(scholarships_bp)
+    app.register_blueprint(programs_bp)
 
     return app

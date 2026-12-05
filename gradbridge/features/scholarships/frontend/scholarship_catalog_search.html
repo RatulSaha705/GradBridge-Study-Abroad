@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Scholarship Catalog — GradBridge{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Scholarship Catalog &amp; Advanced Search</h1>
+      <p class="text-sm text-slate-600 mt-1">Sourced IT Master's &amp; PhD scholarships for USA, Canada, Australia, and Germany. Expired listings are hidden by default.</p>
+    </div>
+    {% if current_user and current_user.role == 'student' %}
+      <a href="{{ url_for('scholarships.view_shortlist') }}" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-sm font-medium px-4 py-2 rounded-lg">
+        My Shortlist ({{ shortlisted_ids | length }})
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Filter & Sort Bar -->
+  <form method="GET" class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <input type="text" name="q" value="{{ filters.q }}" placeholder="Search title, university, or keyword..." class="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <select name="destination" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">All 4 Destinations</option>
+        {% for d in destinations %}
+          <option value="{{ d }}" {% if filters.destination == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+      <select name="degree_level" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">All Degrees (MS / PhD)</option>
+        {% for deg in degree_levels %}
+          <option value="{{ deg }}" {% if filters.degree_level == deg %}selected{% endif %}>{{ deg }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <select name="subject_tag" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">All IT Subjects</option>
+        {% for sub in subjects %}
+          <option value="{{ sub }}" {% if filters.subject_tag == sub %}selected{% endif %}>{{ sub }}</option>
+        {% endfor %}
+      </select>
+      <select name="funding_coverage" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Any Funding Coverage</option>
+        {% for f in funding_options %}
+          <option value="{{ f }}" {% if filters.funding_coverage == f %}selected{% endif %}>{{ f }}</option>
+        {% endfor %}
+      </select>
+      <input type="text" name="intake" value="{{ filters.intake }}" placeholder="Intake (e.g., Fall 2027)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <select name="sort_by" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="deadline_asc" {% if filters.sort_by == 'deadline_asc' %}selected{% endif %}>Sort: Soonest Deadline</option>
+        <option value="deadline_desc" {% if filters.sort_by == 'deadline_desc' %}selected{% endif %}>Sort: Latest Deadline</option>
+        <option value="verified_desc" {% if filters.sort_by == 'verified_desc' %}selected{% endif %}>Sort: Recently Verified</option>
+        <option value="title_asc" {% if filters.sort_by == 'title_asc' %}selected{% endif %}>Sort: Title (A–Z)</option>
+      </select>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+      <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+        <input type="checkbox" name="include_expired" value="1" {% if filters.include_expired %}checked{% endif %} class="rounded border-slate-300" />
+        Include expired scholarships
+      </label>
+      <div class="flex gap-2">
+        <a href="{{ url_for('scholarships.catalog_search') }}" class="text-sm text-slate-600 hover:underline px-3 py-2">Reset</a>
+        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-lg">
+          Search
+        </button>
+      </div>
+    </div>
+  </form>
+
+  <!-- Results -->
+  <p class="text-sm text-slate-500">Showing <strong>{{ scholarships | length }}</strong> scholarship(s)</p>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {% for s in scholarships %}
+      <div class="bg-white rounded-xl border {% if s.is_expired %}border-red-200 bg-red-50/30{% else %}border-slate-200{% endif %} p-5 flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ s.destination }}</span>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ s.degree_level }}</span>
+            {% if s.is_expired %}
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">Expired</span>
+            {% endif %}
+          </div>
+
+          <a href="{{ url_for('scholarships.scholarship_detail', scholarship_id=s.id) }}" class="text-lg font-bold text-slate-900 hover:text-indigo-700">
+            {{ s.title }}
+          </a>
+          <p class="text-sm text-slate-600 mt-0.5">{{ s.institution }} • Intake: {{ s.intake }}</p>
+
+          <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
+            <div><dt class="font-semibold text-slate-500">Funding</dt><dd>{{ s.funding_coverage }}</dd></div>
+            <div><dt class="font-semibold text-slate-500">Deadline</dt><dd>{{ s.deadline }} ({{ s.deadline_timezone }})</dd></div>
+            <div><dt class="font-semibold text-slate-500">Nationality</dt><dd>{{ s.nationality_restrictions }}</dd></div>
+            <div><dt class="font-semibold text-slate-500">Last Verified</dt><dd>{{ s.last_verification_date }}</dd></div>
+          </dl>
+
+          {% if s.subject_tags %}
+            <div class="mt-3 flex flex-wrap gap-1.5">
+              {% for tag in s.subject_tags %}
+                <span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600">{{ tag }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-sm">
+          <a href="{{ url_for('scholarships.scholarship_detail', scholarship_id=s.id) }}" class="text-indigo-600 font-medium hover:underline">
+            View Details →
+          </a>
+          {% if current_user and current_user.role == 'student' %}
+            <form method="POST" action="{{ url_for('scholarships.toggle_shortlist_route', scholarship_id=s.id) }}">
+              <button type="submit" class="text-xs font-semibold px-3 py-1.5 rounded-lg border
+                {% if s.id in shortlisted_ids %}bg-amber-50 border-amber-300 text-amber-800{% else %}bg-white border-slate-300 text-slate-700 hover:bg-slate-50{% endif %}">
+                {{ "★ Shortlisted" if s.id in shortlisted_ids else "☆ Shortlist" }}
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="md:col-span-2 bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+        No scholarships matched your filters. Try resetting filters or enabling "Include expired scholarships".
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
