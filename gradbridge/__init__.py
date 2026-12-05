@@ -6,16 +6,10 @@ from .blueprints.auth import auth_bp
 from .features.dashboard import dashboard_bp
 from .features.profile import profile_bp
 from .features.admin_panel import admin_panel_bp
-<<<<<<< HEAD
 from .features.scholarships import scholarships_bp
 from .features.programs import programs_bp
-
-
-
-
-=======
 from .features.professor_directory import professor_directory_bp
->>>>>>> e737b18 (feat1(m1):professor and lab directory)
+from .features.reading_list import reading_list_bp
 
 def create_app():
     app = Flask(__name__)
@@ -30,12 +24,9 @@ def create_app():
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(profile_bp)
     app.register_blueprint(admin_panel_bp)
-<<<<<<< HEAD
     app.register_blueprint(scholarships_bp)
     app.register_blueprint(programs_bp)
-=======
     app.register_blueprint(professor_directory_bp)
-
->>>>>>> e737b18 (feat1(m1):professor and lab directory)
+    app.register_blueprint(reading_list_bp)
 
     return app
