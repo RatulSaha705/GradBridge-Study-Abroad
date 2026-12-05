@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit post" if mode == "edit" else "New post" }} — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white rounded-xl border border-slate-200 p-8">
+  <h1 class="text-2xl font-bold text-slate-900">{{ "Edit post" if mode == "edit" else "New post in " ~ community.name }}</h1>
+  <p class="text-xs text-amber-700 bg-amber-50 p-2 rounded mt-2">Posts must be about postgraduate IT study or application preparation for the USA, Canada, Australia or Germany.</p>
+
+  <form method="POST" class="mt-5 space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <select name="post_type" required class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+        {% for key, label in post_types.items() %}<option value="{{ key }}" {% if post.post_type == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <select name="topic" required class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+        <option value="">Choose a topic</option>
+        {% for t in topics %}<option value="{{ t }}" {% if post.topic == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+      </select>
+    </div>
+    <input type="text" name="title" value="{{ post.title or '' }}" required minlength="5" maxlength="{{ title_max }}" placeholder="Title" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+    <textarea name="body" rows="8" required minlength="10" maxlength="{{ body_max }}" placeholder="Details" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">{{ post.body or '' }}</textarea>
+    <div class="flex items-center gap-3">
+      <button type="submit" class="bg-indigo-600 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">{{ "Save changes" if mode == "edit" else "Publish" }}</button>
+      <a href="{{ url_for('communities.view_community', slug=community.slug) }}" class="text-sm text-slate-600">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
