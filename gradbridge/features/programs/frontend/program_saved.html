@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}My Saved Programs — GradBridge{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-2xl font-bold text-slate-900">My Saved Programs</h1>
+    <a href="{{ url_for('programs.directory') }}" class="text-sm text-indigo-600 hover:underline">Browse directory →</a>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {% for p in programs %}
+      <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-2">
+        <div class="flex flex-wrap gap-2">
+          <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ p.country }}</span>
+          <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ p.degree_level }}</span>
+          {% if p.status == 'archived' %}<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">Archived</span>{% endif %}
+        </div>
+        <p class="font-bold text-slate-900">{{ p.program_name }}</p>
+        <p class="text-sm text-slate-600">{{ p.institution_name }} • Intake: {{ p.intake }}</p>
+        <p class="text-xs text-slate-500">Min CGPA {{ p.min_cgpa_4 if p.min_cgpa_4 is not none else 'Unknown' }} • IELTS {{ p.ielts_min if p.ielts_min is not none else 'Unknown' }} • GRE {{ p.gre_policy }}</p>
+        <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-sm">
+          {% if p.status == 'published' %}
+            <a href="{{ url_for('programs.program_detail', program_id=p.id) }}" class="text-indigo-600 font-medium hover:underline">View Requirements →</a>
+          {% else %}<span class="text-xs text-slate-400">No longer listed</span>{% endif %}
+          <form method="POST" action="{{ url_for('programs.toggle_save', program_id=p.id) }}">
+            <button type="submit" class="text-xs font-semibold px-3 py-1.5 rounded-lg border bg-white border-slate-300 text-slate-700 hover:bg-slate-50">Remove</button>
+          </form>
+        </div>
+      </div>
+    {% else %}
+      <div class="md:col-span-2 bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">You have not saved any programs yet.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

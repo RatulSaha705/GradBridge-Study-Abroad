@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Program Requirements Directory — GradBridge{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">University &amp; Program Requirements Directory</h1>
+      <p class="text-sm text-slate-600 mt-1">Master's and PhD programs in approved IT subjects across the USA, Canada, Australia, and Germany. Always confirm details on the official source link.</p>
+    </div>
+    {% if current_user and current_user.role == 'student' %}
+      <a href="{{ url_for('programs.saved_programs') }}" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-sm font-medium px-4 py-2 rounded-lg">
+        My Saved Programs ({{ saved_ids | length }})
+      </a>
+    {% endif %}
+  </div>
+
+  <form method="GET" class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <input type="text" name="q" value="{{ filters.q }}" placeholder="Search program, university, or subject..." class="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <select name="country" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">All 4 Countries</option>
+        {% for c in countries %}<option value="{{ c }}" {% if filters.country == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+      <select name="degree_level" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Master's &amp; PhD</option>
+        {% for d in degree_levels %}<option value="{{ d }}" {% if filters.degree_level == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <select name="subject" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">All IT Subjects</option>
+        {% for s in subjects %}<option value="{{ s }}" {% if filters.subject == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+      <input type="text" name="intake" value="{{ filters.intake }}" placeholder="Intake (e.g., Fall 2027)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <select name="gre_policy" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="">Any GRE policy</option>
+        {% for g in gre_policies %}<option value="{{ g }}" {% if filters.gre_policy == g %}selected{% endif %}>GRE: {{ g }}</option>{% endfor %}
+      </select>
+      <select name="sort_by" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <option value="name_asc" {% if filters.sort_by == 'name_asc' %}selected{% endif %}>Sort: Program (A–Z)</option>
+        <option value="institution_asc" {% if filters.sort_by == 'institution_asc' %}selected{% endif %}>Sort: University (A–Z)</option>
+        <option value="verified_desc" {% if filters.sort_by == 'verified_desc' %}selected{% endif %}>Sort: Recently Verified</option>
+      </select>
+    </div>
+    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+      <a href="{{ url_for('programs.directory') }}" class="text-sm text-slate-600 hover:underline px-3 py-2">Reset</a>
+      <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-lg">Search</button>
+    </div>
+  </form>
+
+  <p class="text-sm text-slate-500">Showing <strong>{{ programs | length }}</strong> program(s)</p>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {% for p in programs %}
+      <div class="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ p.country }}</span>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ p.degree_level }}</span>
+            {% if p.equivalence_status != 'Converted to universal 4.0 CGPA' %}
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">{{ p.equivalence_status }}</span>
+            {% endif %}
+          </div>
+          <a href="{{ url_for('programs.program_detail', program_id=p.id) }}" class="text-lg font-bold text-slate-900 hover:text-indigo-700">{{ p.program_name }}</a>
+          <p class="text-sm text-slate-600 mt-0.5">{{ p.institution_name }} • Intake: {{ p.intake }}</p>
+          <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
+            <div><dt class="font-semibold text-slate-500">Min CGPA (4.0)</dt><dd>{{ p.min_cgpa_4 if p.min_cgpa_4 is not none else 'Unknown' }}</dd></div>
+            <div><dt class="font-semibold text-slate-500">IELTS</dt><dd>{{ p.ielts_min if p.ielts_min is not none else 'Unknown' }}</dd></div>
+            <div><dt class="font-semibold text-slate-500">GRE</dt><dd>{{ p.gre_policy }}</dd></div>
+            <div><dt class="font-semibold text-slate-500">Tuition</dt>
+              <dd>{% if p.tuition_amount is not none %}{{ p.tuition_amount }} {{ p.tuition_currency }} ({{ p.tuition_period }}){% else %}Unknown{% endif %}</dd></div>
+          </dl>
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            {% for tag in p.subject_tags %}<span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600">{{ tag }}</span>{% endfor %}
+          </div>
+        </div>
+        <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-sm">
+          <a href="{{ url_for('programs.program_detail', program_id=p.id) }}" class="text-indigo-600 font-medium hover:underline">View Requirements →</a>
+          {% if current_user and current_user.role == 'student' %}
+            <form method="POST" action="{{ url_for('programs.toggle_save', program_id=p.id) }}">
+              <button type="submit" class="text-xs font-semibold px-3 py-1.5 rounded-lg border {% if p.id in saved_ids %}bg-amber-50 border-amber-300 text-amber-800{% else %}bg-white border-slate-300 text-slate-700 hover:bg-slate-50{% endif %}">
+                {{ "★ Saved" if p.id in saved_ids else "☆ Save" }}
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="md:col-span-2 bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">No programs matched your filters.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
