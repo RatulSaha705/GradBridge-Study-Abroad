@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "community_macros.html" import badge, report_form %}
+{% block title %}{{ post.title }} — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-5">
+  <a href="{{ url_for('communities.view_community', slug=community.slug) }}" class="text-sm text-indigo-600 hover:underline">← {{ community.name }}</a>
+
+  <article class="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
+    <div class="flex flex-wrap gap-2">
+      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ post_types[post.post_type] }}</span>
+      <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ post.topic }}</span>
+    </div>
+    <h1 class="text-2xl font-bold text-slate-900 break-words">{{ post.title }}</h1>
+    <p class="text-xs text-slate-500">{{ post.author_name }}{{ badge(post.badge) }} • {{ post.created_at.strftime('%Y-%m-%d %H:%M UTC') }}{% if post.edited %} • edited{% endif %}</p>
+    <p class="text-sm text-slate-700 whitespace-pre-line break-words">{{ post.body }}</p>
+
+    <div class="flex flex-wrap items-start gap-4 pt-3 border-t border-slate-100 text-sm">
+      <form method="POST" action="{{ url_for('communities.save_post', post_id=post.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <button type="submit" class="text-amber-700 font-medium">{{ "★ Saved" if saved else "☆ Save" }}</button>
+      </form>
+      {% if post.author_id == my_id %}
+        <a href="{{ url_for('communities.edit_post', post_id=post.id) }}" class="text-indigo-600">Edit</a>
+        <form method="POST" action="{{ url_for('communities.delete_post', post_id=post.id) }}" onsubmit="return confirm('Delete this post?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="text-red-600">Delete</button>
+        </form>
+      {% else %}
+        {{ report_form('post', post.id, reasons, csrf_token()) }}
+      {% endif %}
+    </div>
+  </article>
+
+  <h2 class="text-lg font-bold text-slate-900">Replies ({{ comments | length }})</h2>
+  {% for c in comments %}
+    <div class="bg-white rounded-xl border {% if c.badge %}border-emerald-200{% else %}border-slate-200{% endif %} p-4 space-y-2">
+      <p class="text-xs text-slate-500"><strong class="text-slate-700">{{ c.author_name }}</strong>{{ badge(c.badge) }} • {{ c.created_at.strftime('%Y-%m-%d %H:%M UTC') }}{% if c.edited %} • edited{% endif %}</p>
+      <p class="text-sm text-slate-700 whitespace-pre-line break-words">{{ c.body }}</p>
+      <div class="flex flex-wrap items-start gap-3 text-xs">
+        {% if c.author_id == my_id %}
+          <a href="{{ url_for('communities.edit_comment', comment_id=c.id) }}" class="text-indigo-600">Edit</a>
+          <form method="POST" action="{{ url_for('communities.delete_comment', comment_id=c.id) }}" onsubmit="return confirm('Delete this comment?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="text-red-600">Delete</button>
+          </form>
+        {% else %}
+          {{ report_form('comment', c.id, reasons, csrf_token()) }}
+        {% endif %}
+      </div>
+    </div>
+  {% endfor %}
+
+  {% if may_comment %}
+    <form method="POST" action="{{ url_for('communities.add_comment', post_id=post.id) }}" class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <textarea name="body" rows="3" required maxlength="{{ comment_max }}" placeholder="Write a reply" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
+      <button type="submit" class="bg-indigo-600 text-white text-sm font-medium px-4 py-2 rounded-lg">Reply</button>
+    </form>
+  {% else %}
+    <p class="text-sm text-slate-500">Students can reply after joining. Professors and mentors can reply after admin verification.</p>
+  {% endif %}
+</div>
+{% endblock %}

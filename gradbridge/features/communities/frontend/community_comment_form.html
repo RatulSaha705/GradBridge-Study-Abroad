@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Edit comment — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white rounded-xl border border-slate-200 p-8">
+  <h1 class="text-2xl font-bold text-slate-900">Edit comment</h1>
+  <form method="POST" class="mt-5 space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <textarea name="body" rows="5" required maxlength="{{ comment_max }}" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">{{ comment.body }}</textarea>
+    <div class="flex items-center gap-3">
+      <button type="submit" class="bg-indigo-600 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">Save changes</button>
+      <a href="{{ url_for('communities.view_post', post_id=post._id) }}" class="text-sm text-slate-600">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

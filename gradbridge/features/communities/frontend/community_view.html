@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "community_macros.html" import post_card %}
+{% block title %}{{ community.name }} — GradBridge{% endblock %}
+
+{% block content %}
+<div class="space-y-5">
+  <a href="{{ url_for('communities.index') }}" class="text-sm text-indigo-600 hover:underline">← All communities</a>
+
+  <div class="bg-white rounded-xl border border-slate-200 p-6 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">{{ community.name }}</h1>
+      <p class="text-sm text-slate-600">{{ community.country }} • {{ members }} member(s)</p>
+    </div>
+    <div class="flex gap-2">
+      {% if current_user.role == 'student' %}
+        <form method="POST" action="{{ url_for('communities.leave' if joined else 'communities.join', slug=community.slug) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="border border-slate-300 text-sm px-4 py-2 rounded-lg">{{ "Leave" if joined else "Join" }}</button>
+        </form>
+      {% endif %}
+      {% if may_post %}
+        <a href="{{ url_for('communities.new_post', slug=community.slug) }}" class="bg-indigo-600 text-white text-sm font-medium px-4 py-2 rounded-lg">+ New post</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-2 text-sm">
+    <input type="text" name="q" value="{{ filters.q }}" placeholder="Search posts" class="border border-slate-300 rounded-lg px-3 py-2" />
+    <select name="post_type" class="border border-slate-300 rounded-lg px-3 py-2">
+      <option value="">All types</option>
+      {% for key, label in post_types.items() %}<option value="{{ key }}" {% if filters.post_type == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="topic" class="border border-slate-300 rounded-lg px-3 py-2">
+      <option value="">All topics</option>
+      {% for t in topics %}<option value="{{ t }}" {% if filters.topic == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="bg-slate-800 text-white rounded-lg px-4 py-2">Filter</button>
+  </form>
+
+  <div class="space-y-3">
+    {% for p in posts %}
+      {{ post_card(p, post_types) }}
+    {% else %}
+      <p class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">No posts found.</p>
+    {% endfor %}
+  </div>
+
+  <div class="flex justify-between text-sm">
+    {% if page > 1 %}<a class="text-indigo-600" href="{{ url_for('communities.view_community', slug=community.slug, page=page-1, **filters) }}">← Newer</a>{% else %}<span></span>{% endif %}
+    {% if has_next %}<a class="text-indigo-600" href="{{ url_for('communities.view_community', slug=community.slug, page=page+1, **filters) }}">Older →</a>{% endif %}
+  </div>
+</div>
+{% endblock %}
