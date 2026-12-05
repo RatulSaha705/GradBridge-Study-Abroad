@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ program.program_name }} — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+  <a href="{{ url_for('programs.directory') }}" class="text-sm text-indigo-600 hover:underline">← Back to directory</a>
+
+  <div class="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
+    <div class="flex flex-wrap gap-2">
+      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ program.country }}</span>
+      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ program.degree_level }}</span>
+    </div>
+    <h1 class="text-2xl font-bold text-slate-900">{{ program.program_name }}</h1>
+    <p class="text-sm text-slate-600">{{ program.institution_name }}{% if institution and institution.city != 'Unknown' %} • {{ institution.city }}{% endif %} • Intake: {{ program.intake }}</p>
+    <div class="flex flex-wrap gap-1.5">
+      {% for tag in program.subject_tags %}<span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600">{{ tag }}</span>{% endfor %}
+    </div>
+    <div class="flex flex-wrap items-center gap-3 pt-2">
+      <a href="{{ program.source_url }}" target="_blank" rel="noopener" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">Official source ↗</a>
+      {% if current_user and current_user.role == 'student' %}
+        <form method="POST" action="{{ url_for('programs.toggle_save', program_id=program.id) }}">
+          <button type="submit" class="text-sm font-semibold px-4 py-2 rounded-lg border {% if is_saved %}bg-amber-50 border-amber-300 text-amber-800{% else %}bg-white border-slate-300 text-slate-700 hover:bg-slate-50{% endif %}">{{ "★ Saved" if is_saved else "☆ Save program" }}</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 p-6">
+    <h2 class="text-lg font-bold text-slate-900 mb-3">Published entry requirements</h2>
+    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+      <div><dt class="text-xs font-semibold uppercase text-slate-500">Original grade requirement</dt><dd>{{ program.original_grade_requirement or 'Unknown' }}</dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-500">Universal CGPA (4.0 scale)</dt>
+        <dd>{{ program.min_cgpa_4 if program.min_cgpa_4 is not none else 'Unknown' }}
+          <span class="ml-1 text-xs px-2 py-0.5 rounded-full {% if program.equivalence_status == 'Converted to universal 4.0 CGPA' %}bg-emerald-50 text-emerald-700{% else %}bg-amber-100 text-amber-800{% endif %}">{{ program.equivalence_status }}</span></dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-500">IELTS minimum</dt><dd>{{ program.ielts_min if program.ielts_min is not none else 'Unknown' }}</dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-500">GRE policy</dt><dd>{{ program.gre_policy }}{% if program.gre_min is not none %} (min {{ program.gre_min }}){% endif %}</dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-500">Test validity</dt><dd>{{ (program.test_validity_years ~ ' year(s)') if program.test_validity_years is not none else 'Unknown' }}</dd></div>
+      <div><dt class="text-xs font-semibold uppercase text-slate-500">Tuition</dt>
+        <dd>{% if program.tuition_amount is not none %}{{ program.tuition_amount }} {{ program.tuition_currency }} ({{ program.tuition_period }}){% else %}Unknown{% endif %}</dd></div>
+      <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase text-slate-500">Prerequisite subjects</dt>
+        <dd>{% if program.prerequisite_subjects %}{{ program.prerequisite_subjects | join(', ') }}{% else %}None listed / Unknown{% endif %}</dd></div>
+      {% if program.entry_requirements %}
+      <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase text-slate-500">Other published requirements</dt><dd class="whitespace-pre-line">{{ program.entry_requirements }}</dd></div>
+      {% endif %}
+    </dl>
+    <p class="text-xs text-slate-500 mt-4">Last verified: {{ program.last_verification_date }}. GradBridge shows sourced information only; admission decisions remain with the university.</p>
+  </div>
+</div>
+{% endblock %}
