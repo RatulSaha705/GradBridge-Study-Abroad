@@ -12,6 +12,7 @@ from .features.programs import programs_bp
 
 
 
+from .features.professor_directory import professor_directory_bp
 
 def create_app():
     app = Flask(__name__)
@@ -28,5 +29,7 @@ def create_app():
     app.register_blueprint(admin_panel_bp)
     app.register_blueprint(scholarships_bp)
     app.register_blueprint(programs_bp)
+    app.register_blueprint(professor_directory_bp)
+
 
     return app
