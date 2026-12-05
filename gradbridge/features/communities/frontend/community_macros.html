@@ -1,0 +1,28 @@
+{% macro badge(text) %}
+  {% if text %}<span class="ml-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">✓ {{ text }}</span>{% endif %}
+{% endmacro %}
+
+{% macro post_card(post, post_types) %}
+  <a href="{{ url_for('communities.view_post', post_id=post.id) }}" class="block bg-white rounded-xl border border-slate-200 p-5 hover:border-indigo-300">
+    <div class="flex flex-wrap gap-2 mb-2">
+      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ post_types[post.post_type] }}</span>
+      <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ post.topic }}</span>
+    </div>
+    <p class="text-lg font-bold text-slate-900 break-words">{{ post.title }}</p>
+    <p class="text-xs text-slate-500 mt-1">{{ post.author_name }}{{ badge(post.badge) }} • {{ post.created_at.strftime('%Y-%m-%d %H:%M UTC') }}{% if post.edited %} • edited{% endif %}</p>
+  </a>
+{% endmacro %}
+
+{% macro report_form(target_type, target_id, reasons, token) %}
+  <details class="text-xs">
+    <summary class="cursor-pointer text-slate-500">Report</summary>
+    <form method="POST" action="{{ url_for('communities.report', target_type=target_type, target_id=target_id) }}" class="mt-2 flex flex-wrap gap-2">
+      <input type="hidden" name="csrf_token" value="{{ token }}" />
+      <select name="reason" required class="border border-slate-300 rounded px-2 py-1">
+        <option value="">Choose a reason</option>
+        {% for r in reasons %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded">Send report</button>
+    </form>
+  </details>
+{% endmacro %}
