@@ -8,7 +8,9 @@ from .features.profile import profile_bp
 from .features.admin_panel import admin_panel_bp
 from .features.scholarships import scholarships_bp
 from .features.programs import programs_bp
-
+from .features.professor_directory import professor_directory_bp
+from .features.reading_list import reading_list_bp
+from .features.communities import communities_bp
 
 
 
@@ -28,5 +30,8 @@ def create_app():
     app.register_blueprint(admin_panel_bp)
     app.register_blueprint(scholarships_bp)
     app.register_blueprint(programs_bp)
+    app.register_blueprint(professor_directory_bp)
+    app.register_blueprint(reading_list_bp)
 
+    app.register_blueprint(communities_bp)
     return app

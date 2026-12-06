@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Community Moderation — GradBridge{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <a href="{{ url_for('communities.index') }}" class="text-sm text-indigo-600 hover:underline">← All communities</a>
+
+  <section class="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
+    <h1 class="text-2xl font-bold text-slate-900">Open reports ({{ reports | length }})</h1>
+    {% for r in reports %}
+      <div class="border border-slate-200 rounded-lg p-4 space-y-2">
+        <p class="text-sm font-semibold">{{ r.target_type | capitalize }} • {{ r.reason }}</p>
+        <p class="text-xs text-slate-500">Author: {{ r.author_email }} • Reported by: {{ r.reporter_email }} • Current state: {{ r.target_status }}</p>
+        <p class="text-sm text-slate-700 bg-slate-50 rounded p-3 whitespace-pre-line break-words">{{ r.content }}</p>
+        <div class="flex gap-2">
+          {% for action, label in [('remove', 'Remove content'), ('dismiss', 'Dismiss report')] %}
+            <form method="POST" action="{{ url_for('communities.review_report', report_id=r.id, action=action) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="text-xs font-semibold px-3 py-1.5 rounded-lg border {% if action == 'remove' %}border-red-200 text-red-700{% else %}border-slate-300 text-slate-700{% endif %}">{{ label }}</button>
+            </form>
+          {% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <p class="text-sm text-slate-500">No open reports.</p>
+    {% endfor %}
+  </section>
+
+  <section class="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
+    <h2 class="text-lg font-bold text-slate-900">University communities</h2>
+    <form method="POST" action="{{ url_for('communities.add_university') }}" class="flex flex-wrap gap-2 text-sm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="text" name="name" required maxlength="100" placeholder="University name" class="border border-slate-300 rounded-lg px-3 py-2" />
+      <select name="country" class="border border-slate-300 rounded-lg px-3 py-2">
+        {% for c in countries %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded-lg">Add university</button>
+    </form>
+    <ul class="divide-y divide-slate-100 text-sm">
+      {% for u in universities %}
+        <li class="py-2 flex justify-between gap-3">
+          <span>{{ u.name }} <span class="text-xs text-slate-500">{{ u.country }}{% if not u.is_active %} • hidden{% endif %}</span></span>
+          <form method="POST" action="{{ url_for('communities.toggle_university', community_id=u.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="is_active" value="{{ 'false' if u.is_active else 'true' }}" />
+            <button type="submit" class="text-xs text-amber-700">{{ "Hide" if u.is_active else "Restore" }}</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}
