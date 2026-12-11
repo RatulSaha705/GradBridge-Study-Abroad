@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ report.title }} — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+  <a href="{{ url_for('checker.reports') }}" class="text-sm text-indigo-600 hover:underline">← All reports</a>
+
+  <div class="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">{{ report.title }}</h1>
+        <p class="text-sm text-slate-600 mt-1">Created {{ report.created_at }} • last refreshed {{ report.refreshed_at }} • evaluated as of {{ report.reference_date }}</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <form method="POST" action="{{ url_for('checker.refresh', report_id=report.id) }}">
+          <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">Refresh</button>
+        </form>
+        <form method="POST" action="{{ url_for('checker.delete', report_id=report.id) }}" onsubmit="return confirm('Delete this report?');">
+          <button type="submit" class="border border-red-300 text-red-700 hover:bg-red-50 text-sm font-medium px-4 py-2 rounded-lg">Delete</button>
+        </form>
+      </div>
+    </div>
+    <p class="text-xs text-slate-500">Versions used — profile: <code>{{ report.profile_version }}</code>
+      • rules: {% for item in report['items'] %}<code>{{ item.rule_version }}</code>{% if not loop.last %}, {% endif %}{% endfor %}
+      • engine {{ report.engine_version }}</p>
+  </div>
+
+  {% if report.is_stale %}
+  <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-sm space-y-1">
+    <p class="font-semibold">This report is stale. What you see may no longer match your profile or the published requirements:</p>
+    <ul class="list-disc pl-5">{% for reason in report.stale_reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+    <p>Use <strong>Refresh</strong> to re-run it.</p>
+  </div>
+  {% endif %}
+
+  {% set items = report['items'] %}{% set ref_date = report.reference_date %}
+  {% include "checker_results_partial.html" %}
+</div>
+{% endblock %}

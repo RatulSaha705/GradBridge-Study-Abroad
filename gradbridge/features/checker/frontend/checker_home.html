@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Requirement Checker — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Requirement Checker</h1>
+      <p class="text-sm text-slate-600 mt-1">Compare your profile with published program requirements.</p>
+    </div>
+    <div class="flex gap-4 text-sm">
+      <a href="{{ url_for('checker.reports') }}" class="text-indigo-600 hover:underline">My reports ({{ report_count }}/{{ max_reports }})</a>
+      <a href="{{ url_for('checker.guide') }}" class="text-indigo-600 hover:underline">How it works</a>
+    </div>
+  </div>
+
+  {% if profile_gaps %}
+  <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-sm">
+    Your profile is missing: <strong>{{ profile_gaps | join(', ') }}</strong>. Those conditions will show “Needs confirmation”.
+    <a href="{{ url_for('profile.view_profile') }}" class="underline font-medium">Update profile</a>
+  </div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('checker.run') }}" class="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
+    <div class="flex flex-wrap items-center gap-3 text-sm">
+      <a href="{{ url_for('checker.home', saved=1) }}" class="text-indigo-600 hover:underline">Pre-select my saved programs</a>
+    </div>
+    {% include "checker_picker_partial.html" %}
+    {% include "checker_prefs_partial.html" %}
+    <div>
+      <label class="text-xs font-semibold uppercase text-slate-500" for="title">Report title (optional)</label>
+      <input id="title" type="text" name="title" value="{{ title }}" maxlength="80" placeholder="e.g., Fall 2027 shortlist" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">Run check</button>
+  </form>
+</div>
+{% endblock %}
