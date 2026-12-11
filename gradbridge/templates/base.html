@@ -16,11 +16,17 @@
             {% if current_user.role == 'admin' %}
               <a href="{{ url_for('admin_panel.verification_queue') }}" class="hover:text-indigo-700">Admin Panel</a>
               <a href="{{ url_for('programs.admin_manage') }}" class="hover:text-indigo-700">Programs</a>
+              <a href="{{ url_for('checker.admin_insights_page') }}" class="hover:text-indigo-700">Checker Insights</a>
             {% else %}
               <a href="{{ url_for('profile.view_profile') }}" class="hover:text-indigo-700">My Profile</a>
               <a href="{{ url_for('scholarships.catalog_search') }}" class="hover:text-indigo-700">Scholarships</a>
               <a href="{{ url_for('programs.directory') }}" class="hover:text-indigo-700">Programs</a>
               <a href="{{ url_for('communities.index') }}" class="hover:text-indigo-700">Communities</a>
+              {% if current_user.role == 'student' %}
+                <a href="{{ url_for('checker.home') }}" class="hover:text-indigo-700">Requirement Checker</a>
+              {% elif current_user.role == 'mentor' %}
+                <a href="{{ url_for('checker.what_if') }}" class="hover:text-indigo-700">What-if Check</a>
+              {% endif %}
             {% endif %}
             <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 uppercase">
               {{ current_user.role }}

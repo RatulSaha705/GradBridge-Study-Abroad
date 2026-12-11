@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}My Match Reports — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold text-slate-900">My Match Reports</h1>
+    <a href="{{ url_for('checker.home') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">+ New check</a>
+  </div>
+
+  {% for r in reports %}
+  <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div>
+        <p class="font-bold text-slate-900">{{ r.title }}</p>
+        <p class="text-xs text-slate-500">{{ r['items'] | length }} program(s) • created {{ r.created_at }} • last refreshed {{ r.refreshed_at }}</p>
+      </div>
+      {% if r.is_stale %}
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Stale — refresh recommended</span>
+      {% else %}
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Up to date</span>
+      {% endif %}
+    </div>
+    <p class="text-sm text-slate-600">
+      {% for item in r['items'][:3] %}{% if item.rank %}#{{ item.rank }} {% endif %}{{ item.program_name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if r['items'] | length > 3 %} …{% endif %}
+    </p>
+    {% if r.is_stale %}
+      <ul class="text-xs text-amber-800 list-disc pl-5">{% for reason in r.stale_reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+    {% endif %}
+    <div class="flex items-center gap-4 pt-3 border-t border-slate-100 text-sm">
+      <a href="{{ url_for('checker.report_detail', report_id=r.id) }}" class="text-indigo-600 font-medium hover:underline">Open</a>
+      <form method="POST" action="{{ url_for('checker.refresh', report_id=r.id) }}">
+        <button type="submit" class="text-amber-700 font-medium hover:underline">Refresh</button>
+      </form>
+      <form method="POST" action="{{ url_for('checker.delete', report_id=r.id) }}" onsubmit="return confirm('Delete this report?');">
+        <button type="submit" class="text-red-600 font-medium hover:underline">Delete</button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+    You have no saved reports yet. <a href="{{ url_for('checker.home') }}" class="text-indigo-600 hover:underline">Run your first check</a>.
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

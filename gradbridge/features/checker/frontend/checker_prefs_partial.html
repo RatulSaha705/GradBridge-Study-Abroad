@@ -1,0 +1,34 @@
+{# Preference inputs. Needs: prefs, countries, subjects, ref_date #}
+<div class="space-y-4">
+  <div>
+    <p class="text-sm font-semibold text-slate-800">Preferences <span class="font-normal text-slate-500">(optional, used only to rank programs that pass the hard requirements)</span></p>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      <p class="text-xs font-semibold uppercase text-slate-500">Preferred countries</p>
+      <div class="mt-1 flex flex-wrap gap-3 text-sm">
+        {% for c in countries %}
+          <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="pref_countries" value="{{ c }}" {% if c in prefs.countries %}checked{% endif %} /> {{ c }}</label>
+        {% endfor %}
+      </div>
+    </div>
+    <div>
+      <label class="text-xs font-semibold uppercase text-slate-500" for="pref_intake">Preferred intake</label>
+      <input id="pref_intake" type="text" name="pref_intake" value="{{ prefs.intake }}" placeholder="e.g., Fall 2027" maxlength="40" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+  </div>
+  <div>
+    <p class="text-xs font-semibold uppercase text-slate-500">Preferred subjects</p>
+    <div class="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-sm">
+      {% for s in subjects %}
+        <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="pref_subjects" value="{{ s }}" {% if s in prefs.subjects %}checked{% endif %} /> {{ s }}</label>
+      {% endfor %}
+    </div>
+    <p class="text-xs text-slate-500 mt-1">Leave empty to use your profile research interests instead.</p>
+  </div>
+  <div class="max-w-xs">
+    <label class="text-xs font-semibold uppercase text-slate-500" for="reference_date">Check test validity as of</label>
+    <input id="reference_date" type="date" name="reference_date" value="{{ ref_date }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    <p class="text-xs text-slate-500 mt-1">Leave empty for today. Use your application deadline to see if a test will still be valid then.</p>
+  </div>
+</div>

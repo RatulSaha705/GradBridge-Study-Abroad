@@ -11,6 +11,7 @@ from .features.programs import programs_bp
 from .features.professor_directory import professor_directory_bp
 from .features.reading_list import reading_list_bp
 from .features.communities import communities_bp
+from .features.checker import checker_bp       
 
 
 
@@ -34,4 +35,5 @@ def create_app():
     app.register_blueprint(reading_list_bp)
 
     app.register_blueprint(communities_bp)
+    app.register_blueprint(checker_bp)         
     return app

@@ -46,6 +46,10 @@
         <input type="date" name="ielts_valid_until" value="{{ user.profile.ielts_valid_until or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
       </div>
       <div>
+        <label class="block text-sm font-medium text-slate-700">IELTS Test Date</label>
+        <input type="date" name="ielts_test_date" value="{{ user.profile.ielts_test_date or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
+      <div>
         <label class="block text-sm font-medium text-slate-700">GRE Score</label>
         <input type="text" name="gre_score" value="{{ user.profile.gre_score or '' }}" placeholder="e.g., 320" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
       </div>
@@ -54,6 +58,10 @@
         <input type="date" name="gre_valid_until" value="{{ user.profile.gre_valid_until or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
       </div>
     </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700">GRE Test Date</label>
+        <input type="date" name="gre_test_date" value="{{ user.profile.gre_test_date or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </div>
 
     <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">
       Save Student Profile

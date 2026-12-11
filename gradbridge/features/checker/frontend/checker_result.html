@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Check Results — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Check results</h1>
+      <p class="text-sm text-slate-600 mt-1">Preview only. Nothing is stored until you save this report.</p>
+    </div>
+    <a href="{{ url_for('checker.home') }}" class="text-sm text-indigo-600 hover:underline">← Change selection</a>
+  </div>
+
+  {% if profile_gaps %}
+  <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-sm">
+    Your profile is missing: <strong>{{ profile_gaps | join(', ') }}</strong>.
+    <a href="{{ url_for('profile.view_profile') }}" class="underline font-medium">Update profile</a>
+  </div>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('checker.save') }}" class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-end gap-3">
+    {% for pid in program_ids %}<input type="hidden" name="program_ids" value="{{ pid }}" />{% endfor %}
+    {% for c in prefs.countries %}<input type="hidden" name="pref_countries" value="{{ c }}" />{% endfor %}
+    {% for s in prefs.subjects %}<input type="hidden" name="pref_subjects" value="{{ s }}" />{% endfor %}
+    <input type="hidden" name="pref_intake" value="{{ prefs.intake }}" />
+    <input type="hidden" name="reference_date" value="{{ ref_date }}" />
+    <div class="flex-1 min-w-[14rem]">
+      <label class="text-xs font-semibold uppercase text-slate-500" for="save-title">Report title</label>
+      <input id="save-title" type="text" name="title" value="{{ title }}" maxlength="80" placeholder="Match report" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    </div>
+    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">Save report</button>
+    <span class="text-xs text-slate-500">{{ report_count }}/{{ max_reports }} reports used</span>
+  </form>
+
+  {% include "checker_results_partial.html" %}
+</div>
+{% endblock %}

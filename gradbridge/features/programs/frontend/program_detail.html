@@ -20,6 +20,7 @@
       {% if current_user and current_user.role == 'student' %}
         <form method="POST" action="{{ url_for('programs.toggle_save', program_id=program.id) }}">
           <button type="submit" class="text-sm font-semibold px-4 py-2 rounded-lg border {% if is_saved %}bg-amber-50 border-amber-300 text-amber-800{% else %}bg-white border-slate-300 text-slate-700 hover:bg-slate-50{% endif %}">{{ "★ Saved" if is_saved else "☆ Save program" }}</button>
+          <a href="{{ url_for('checker.home', program=program.id) }}" class="text-sm font-semibold px-4 py-2 rounded-lg border bg-white border-indigo-300 text-indigo-700 hover:bg-indigo-50">Check my profile against this program</a>
         </form>
       {% endif %}
     </div>

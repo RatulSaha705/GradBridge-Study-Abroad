@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}How the Requirement Checker Works — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+  <h1 class="text-2xl font-bold text-slate-900">How the Requirement Checker works</h1>
+
+  <section class="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
+    <h2 class="text-lg font-bold text-slate-900">Step 1: hard requirements</h2>
+    <p class="text-sm text-slate-600">Every selected program is checked against its published record before anything is ranked. Each condition gets one of three results:</p>
+    <dl class="text-sm space-y-2">
+      <div><dt class="inline font-semibold text-emerald-700">{{ CK.MEETS }}</dt> — your profile satisfies the published rule.</div>
+      <div><dt class="inline font-semibold text-red-700">{{ CK.NOT_MET }}</dt> — your profile was evaluated and falls short.</div>
+      <div><dt class="inline font-semibold text-amber-700">{{ CK.CONFIRM }}</dt> — it cannot be decided: either the program has not published the rule (or its grade equivalence is ambiguous), or your profile has no usable value.</div>
+    </dl>
+    <p class="text-sm text-slate-600">Conditions checked: prior degree, minimum CGPA (converted to the universal 4.0 scale), IELTS minimum, GRE policy, test validity and prerequisite subjects. Each result comes with a template-based explanation and a link to the official source.</p>
+    <p class="text-sm text-slate-600"><strong>Test validity</strong> follows the target program's published validity period, measured from the test date on your profile. If the program publishes none, the result is “{{ CK.CONFIRM }}”.</p>
+  </section>
+
+  <section class="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
+    <h2 class="text-lg font-bold text-slate-900">Step 2: preference ranking</h2>
+    <p class="text-sm text-slate-600">Only programs with no failed hard requirement are ranked. Programs where everything is met come first, then programs that still need confirmation. Inside each group the preference match decides the order.</p>
+    <table class="w-full text-sm text-left">
+      <thead class="border-b border-slate-200 text-xs uppercase text-slate-500"><tr><th class="py-2 pr-4">Preference</th><th class="py-2 pr-4">Weight</th><th class="py-2">How it is scored</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for name, weight, how in scoring %}<tr><td class="py-2 pr-4 font-medium">{{ name }}</td><td class="py-2 pr-4">{{ weight }}</td><td class="py-2 text-slate-600">{{ how }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <p class="text-sm text-slate-600">Only the preferences you provide count; their weights are rescaled to 100. <strong>The score is a preference match, never an admission probability.</strong></p>
+  </section>
+
+  <section class="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
+    <h2 class="text-lg font-bold text-slate-900">Saved reports and stale reports</h2>
+    <p class="text-sm text-slate-600">A saved report records the profile version and the rule version of every program it used. If your profile (CGPA, degree, courses, interests, test scores or dates) or a program's published requirements change afterwards, the report is marked <strong>stale</strong>. Refresh it to re-run the same selection with current data.</p>
+  </section>
+
+  {% if current_user and current_user.role != 'student' %}
+  <p class="text-sm text-slate-500">Mentors and admins can use <a class="text-indigo-600 hover:underline" href="{{ url_for('checker.what_if') }}">What-if checks</a> with a hypothetical profile. These are never saved.</p>
+  {% endif %}
+</div>
+{% endblock %}
