@@ -6,7 +6,7 @@ from ..programs.program_constants import (  # noqa: F401
 
 # Bump this when the rules in checker_engine.py change. It is mixed into every
 # rule version, so reports made with older logic automatically become stale.
-ENGINE_VERSION = "1.0"
+ENGINE_VERSION = "1.1"
 
 # ---- the three condition results required by the spec ----------------------
 MEETS = "Meets published criterion"
@@ -85,7 +85,8 @@ EXPLAIN = {
 SCORING_NOTES = [
     ("Subject fit", PREF_WEIGHTS["subject"],
      "Share of your preferred subjects covered by the program's subject tags. If you pick none, "
-     "your profile research interests are matched instead (up to 3 matches count)."),
+     "your profile research interests are matched instead, using keywords such as ML, security or cloud "
+     "(the share of up to 3 interests that match)."),
     ("Country", PREF_WEIGHTS["country"], "The program is in one of your preferred countries."),
     ("Intake", PREF_WEIGHTS["intake"], "The program's intake contains your preferred intake text (for example, Fall 2027)."),
 ]

@@ -304,6 +304,44 @@ def summarize(conditions):
             "confirm": confirm, "total": len(conditions)}
 
 
+# Words a student may write in "research interests" for each approved subject.
+# Short words (<= 3 letters) must match as whole words; longer ones as word parts.
+SUBJECT_KEYWORDS = {
+    "Computer Science": ["computer science", "algorithm", "theory", "programming", "computing"],
+    "Artificial Intelligence & ML": ["artificial intelligence", "ai", "ml", "machine learning", "deep learning",
+                                     "neural", "nlp", "natural language", "reinforcement", "generative", "llm"],
+    "Data Science": ["data science", "data mining", "big data", "analytic", "statistic", "data analysis"],
+    "Cybersecurity": ["cyber", "security", "cryptograph", "malware", "intrusion", "privacy", "forensic"],
+    "Software Engineering": ["software", "devops", "testing", "web development", "agile", "requirement"],
+    "Computer Networks": ["network", "wireless", "iot", "internet of things", "5g", "protocol"],
+    "Cloud & Distributed Systems": ["cloud", "distributed", "parallel", "blockchain", "microservice", "serverless"],
+    "Human-Computer Interaction": ["hci", "human computer", "usability", "user experience", "ux",
+                                   "interaction", "accessibility"],
+    "Robotics & Computer Vision": ["robot", "vision", "image", "autonomous", "perception", "drone"],
+    "Information Systems": ["information system", "enterprise", "erp", "business intelligence"],
+}
+
+
+def interest_matches_program(interest, program):
+    """True if one free-text research interest fits the program's subjects or name."""
+    text = _stem(interest)
+    if not text:
+        return False
+    padded = f" {text} "
+    tags = program.get("subject_tags") or []
+    # 1. the interest names a subject/program word directly
+    haystack = _stem(" ".join(tags + [program.get("program_name", "")]))
+    if text in haystack:
+        return True
+    # 2. the interest contains a keyword that belongs to one of the program's subjects
+    for subject in tags:
+        for keyword in SUBJECT_KEYWORDS.get(subject, []) + [subject]:
+            kw = _stem(keyword)
+            if (f" {kw} " in padded) if len(kw) <= 3 else (kw in text):
+                return True
+    return False
+
+
 # ----------------------------------------------------------------------------
 # PREFERENCE scoring (only for programs with no failed hard requirement)
 # ----------------------------------------------------------------------------
@@ -318,11 +356,10 @@ def preference_score(profile, program, prefs):
         share = len([s for s in pref_subjects if s in tags]) / len(pref_subjects)
         detail = f"{round(share * len(pref_subjects))} of {len(pref_subjects)} preferred subjects covered"
     elif interests:
-        hits = sum(1 for i in interests
-                   if _norm(i) and (_norm(i) in haystack
-                                    or any(_norm(t) in _norm(i) for t in tags)))
-        share = min(hits, 3) / 3
-        detail = f"{hits} research interest(s) matched the program subjects"
+        hits = sum(1 for i in interests if interest_matches_program(i, program))
+        counted = min(len(interests), 3)
+        share = min(hits, counted) / counted
+        detail = f"{hits} of your {len(interests)} research interest(s) matched this program's subjects"
     else:
         share = None
     if share is not None:
