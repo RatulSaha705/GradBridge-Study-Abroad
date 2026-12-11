@@ -1,66 +1,171 @@
-{% extends "base.html" %}
-{% block title %}Admin Dashboard — GradBridge{% endblock %}
+{% extends "app_base.html" %}
+{% set active_nav = "dashboard" %}
+{% set page_crumb = "Control center" %}
+{% set st = stats if stats is defined and stats else {} %}
+{% set total_users = st.total_users if st.total_users is defined else 0 %}
+{% set pending_verif = st.pending_verifications if st.pending_verifications is defined else 0 %}
+{% set students_cnt = st.students_count if st.students_count is defined else 0 %}
+{% set profs_cnt = st.professors_count if st.professors_count is defined else 0 %}
+{% set mentors_cnt = st.mentors_count if st.mentors_count is defined else 0 %}
+{% set admins_cnt = st.admins_count if st.admins_count is defined else 1 %}
+
+{% block title %}Admin Control Center — GradBridge{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
-  <div class="bg-white rounded-xl border border-slate-200 p-6 flex flex-wrap items-center justify-between gap-4">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900">Admin Control Center</h1>
-      <p class="text-sm text-slate-600 mt-1">Verify accounts, manage roles, and monitor GradBridge activity.</p>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <a href="{{ url_for('admin_panel.verification_queue') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
-        Verification Queue ({{ stats.pending_verifications }})
-      </a>
-      <a href="{{ url_for('admin_panel.user_management') }}" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg">
-        Manage Users
-      </a>
-      <a href="{{ url_for('scholarships.admin_manage') }}" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg">
-        Manage Scholarships
-      <a href="{{ url_for('programs.admin_manage') }}" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg">
-        Manage Programs
-        </a>
-      </a>
-      <a href="{{ url_for('checker.admin_insights_page') }}" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg">
-        Checker Insights
-      </a>
-      <a href="{{ url_for('admin_panel.activity_logs') }}" class="border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded-lg">
-        Activity Logs
-      </a>
-    </div>
+<!-- 1 · Hero Band -->
+<section class="bg-steel-700 rounded-[28px] px-6 sm:px-[30px] py-7 text-white flex flex-wrap gap-6 items-center justify-between relative overflow-hidden">
+  <svg class="absolute -right-[60px] -top-[140px] w-80 h-80 pointer-events-none" viewBox="0 0 300 300" aria-hidden="true">
+    <path d="M20 290 Q150 0 280 290" fill="none" stroke="#3A4C61" stroke-width="30" stroke-linecap="round"/>
+  </svg>
+
+  <div class="relative flex flex-col gap-2 max-w-[560px]">
+    <div class="text-xs font-bold tracking-[0.12em] text-saffron-300 uppercase">Admin control center</div>
+    <h1 class="font-display font-bold text-[30px] sm:text-[34px] leading-tight tracking-[-0.02em]">
+      Keep GradBridge accurate and safe
+    </h1>
+    <p class="text-[15px] text-steel-100">
+      Verify professors and mentors, manage roles, and keep catalog data current.
+    </p>
   </div>
 
-  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-    <div class="bg-white rounded-xl border border-slate-200 p-5">
-      <p class="text-xs uppercase font-semibold text-slate-500">Total Users</p>
-      <p class="text-2xl font-bold text-slate-900 mt-1">{{ stats.total_users }}</p>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-5">
-      <p class="text-xs uppercase font-semibold text-slate-500">Pending Verifications</p>
-      <p class="text-2xl font-bold text-amber-600 mt-1">{{ stats.pending_verifications }}</p>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-5">
-      <p class="text-xs uppercase font-semibold text-slate-500">Students</p>
-      <p class="text-2xl font-bold text-slate-900 mt-1">{{ stats.students_count }}</p>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-5">
-      <p class="text-xs uppercase font-semibold text-slate-500">Professors &amp; Mentors</p>
-      <p class="text-2xl font-bold text-slate-900 mt-1">{{ stats.professors_count + stats.mentors_count }}</p>
-    </div>
+  <div class="relative flex flex-wrap gap-2.5">
+    <a href="/admin/verifications" class="h-11 px-5 rounded-full bg-saffron-400 hover:bg-saffron-500 text-sand-900 text-sm font-bold inline-flex items-center gap-2 transition">
+      <span>Verification queue</span>
+      <span class="bg-sand-900 text-saffron-300 text-xs font-bold rounded-full px-2 py-0.5 tabular-nums">{{ pending_verif }}</span>
+    </a>
+    <a href="/scholarships/admin/new" class="h-11 px-5 rounded-full border-[1.5px] border-steel-300 hover:bg-steel-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 transition">
+      <span>+ Scholarship</span>
+    </a>
+    <a href="/admin/users" class="h-11 px-5 rounded-full border-[1.5px] border-steel-300 hover:bg-steel-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 transition">
+      <span>Users &amp; roles</span>
+    </a>
+  </div>
+</section>
+
+<!-- 2 · KPI Tiles -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+  <a href="/admin/users" class="rounded-[20px] p-[18px] bg-white border border-sand-200 flex flex-col gap-1 hover:border-steel-300 transition">
+    <span class="text-[13px] font-semibold text-sand-600">Total users</span>
+    <span class="font-display font-extrabold text-[38px] leading-none text-sand-900 tabular-nums">{{ total_users }}</span>
+    <span class="text-xs text-sand-500 mt-1">registered accounts</span>
+  </a>
+
+  <a href="/admin/verifications" class="rounded-[20px] p-[18px] bg-saffron-50 flex flex-col gap-1 hover:ring-2 hover:ring-saffron-200 transition">
+    <span class="text-[13px] font-semibold text-saffron-700">Pending verifications</span>
+    <span class="font-display font-extrabold text-[38px] leading-none text-saffron-800 tabular-nums">{{ pending_verif }}</span>
+    <span class="text-xs text-saffron-700 mt-1">professors &amp; mentors waiting</span>
+  </a>
+
+  <div class="rounded-[20px] p-[18px] bg-clay-50 flex flex-col gap-1">
+    <span class="text-[13px] font-semibold text-clay-700">Students</span>
+    <span class="font-display font-extrabold text-[38px] leading-none text-clay-700 tabular-nums">{{ students_cnt }}</span>
+    <span class="text-xs text-clay-700 mt-1">{% if total_users > 0 %}{{ ((students_cnt / total_users) * 100) | round | int }}% of users{% else %}0% of users{% endif %}</span>
   </div>
 
-  <div class="bg-white rounded-xl border border-slate-200 p-6">
-    <h2 class="text-lg font-semibold text-slate-900 mb-3">Recent Platform Activity</h2>
-    <ul class="divide-y divide-slate-100 text-sm">
-      {% for log in stats.recent_logs %}
-        <li class="py-2 flex justify-between">
-          <span><strong>{{ log.action }}</strong> — {{ log.actor_email }} {% if log.target %}({{ log.target }}){% endif %}</span>
-          <span class="text-slate-400 text-xs">{{ log.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>
-        </li>
-      {% else %}
-        <li class="py-2 text-slate-500">No activity recorded yet.</li>
+  <div class="rounded-[20px] p-[18px] bg-teal-50 flex flex-col gap-1">
+    <span class="text-[13px] font-semibold text-teal-700">Professors &amp; mentors</span>
+    <span class="font-display font-extrabold text-[38px] leading-none text-teal-800 tabular-nums">{{ profs_cnt + mentors_cnt }}</span>
+    <span class="text-xs text-teal-700 mt-1">{{ profs_cnt }} professors &middot; {{ mentors_cnt }} mentors</span>
+  </div>
+</section>
+
+<!-- 3 · Verification & Roles -->
+<section class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-5">
+  <!-- Waiting for verification -->
+  <div class="bg-white border border-sand-200 rounded-[28px] px-6 py-[22px] flex flex-col gap-3.5">
+    <div class="flex justify-between items-center">
+      <h2 class="font-display font-bold text-xl">Waiting for verification</h2>
+      <a href="/admin/verifications" class="text-[13px] font-bold text-teal-600 hover:underline">Open queue &rarr;</a>
+    </div>
+
+    {% set pending_list = st.pending_users if st.pending_users is defined else (pending_users if pending_users is defined else []) %}
+    {% if pending_list %}
+      <div class="flex flex-col gap-2.5">
+        {% for p in pending_list[:3] %}
+          {% set p_parts = (p.name or 'U').split() %}
+          {% set p_init = (p_parts[0][0] ~ (p_parts[1][0] if p_parts|length > 1 else '')) | upper %}
+          <div class="flex gap-3.5 items-center px-3.5 py-3 rounded-[18px] bg-sand-50">
+            <div class="w-10 h-12 rounded-[999px_999px_12px_12px] flex items-end justify-center pb-1.5 font-display font-extrabold text-sm shrink-0 {% if p.role == 'professor' %}bg-teal-600 text-white{% else %}bg-saffron-400 text-sand-900{% endif %}">
+              {{ p_init }}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-bold text-sand-900 truncate">{{ p.name }}</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full {% if p.role == 'professor' %}bg-teal-50 text-teal-700{% else %}bg-saffron-50 text-saffron-700{% endif %}">{{ p.role | capitalize }}</span>
+              </div>
+              <div class="text-xs text-sand-500 truncate">{{ p.email }}</div>
+            </div>
+            <form method="POST" action="{{ url_for('admin_panel.approve_verification', user_id=p._id) }}">
+              <button type="submit" class="h-9 px-4 rounded-full bg-moss-500 hover:bg-moss-600 text-white text-[13px] font-bold transition">Approve</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="rounded-2xl border border-dashed border-sand-300 bg-sand-50/50 px-5 py-6 text-center">
+        <p class="text-sm font-semibold text-sand-700">
+          {% if pending_verif > 0 %}{{ pending_verif }} account(s) waiting in the queue.{% else %}No accounts waiting for verification right now.{% endif %}
+        </p>
+        <a href="/admin/verifications" class="inline-block mt-2 text-[13px] font-bold text-teal-600 hover:underline">Review verification queue &rarr;</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Users by role -->
+  <div class="bg-white border border-sand-200 rounded-[28px] px-6 py-[22px] flex flex-col gap-4">
+    <div class="flex justify-between items-center">
+      <h2 class="font-display font-bold text-xl">Users by role</h2>
+      <a href="/admin/users" class="text-[13px] font-bold text-teal-600 hover:underline">Manage &rarr;</a>
+    </div>
+
+    <div class="h-4 flex rounded-full overflow-hidden bg-sand-100">
+      {% if students_cnt > 0 %}<div class="bg-clay-500" style="flex: {{ students_cnt }}"></div>{% endif %}
+      {% if profs_cnt > 0 %}<div class="bg-teal-600" style="flex: {{ profs_cnt }}"></div>{% endif %}
+      {% if mentors_cnt > 0 %}<div class="bg-saffron-400" style="flex: {{ mentors_cnt }}"></div>{% endif %}
+      {% if admins_cnt > 0 %}<div class="bg-steel-700" style="flex: {{ admins_cnt }}"></div>{% endif %}
+    </div>
+
+    <div class="grid grid-cols-2 gap-2.5 text-[13px] text-sand-700">
+      <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-clay-500"></span><span>Students &middot; <strong class="tabular-nums">{{ students_cnt }}</strong></span></div>
+      <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-teal-600"></span><span>Professors &middot; <strong class="tabular-nums">{{ profs_cnt }}</strong></span></div>
+      <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-saffron-400"></span><span>Mentors &middot; <strong class="tabular-nums">{{ mentors_cnt }}</strong></span></div>
+      <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-steel-700"></span><span>Admins &middot; <strong class="tabular-nums">{{ admins_cnt }}</strong></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · Recent Platform Activity -->
+<section class="bg-white border border-sand-200 rounded-[28px] px-6 py-[22px] flex flex-col gap-3">
+  <div class="flex justify-between items-center">
+    <h2 class="font-display font-bold text-xl">Recent platform activity</h2>
+    <a href="/admin/activity" class="text-[13px] font-bold text-teal-600 hover:underline">All logs &rarr;</a>
+  </div>
+
+  {% set logs = st.recent_logs if st.recent_logs is defined else [] %}
+  {% if logs %}
+    <div class="flex flex-col">
+      {% for log in logs %}
+        {% set act_lower = (log.action or '') | lower %}
+        <div class="flex gap-3 items-center py-2.5 border-b border-sand-100 last:border-b-0">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0
+            {% if 'verif' in act_lower or 'approv' in act_lower %}bg-moss-500
+            {% elif 'deactiv' in act_lower or 'reject' in act_lower %}bg-brick-500
+            {% elif 'role' in act_lower %}bg-teal-600
+            {% elif 'edit' in act_lower or 'publish' in act_lower %}bg-saffron-400
+            {% else %}bg-steel-300{% endif %}"></span>
+          <div class="text-[13px] min-w-0 flex-1">
+            <strong class="text-sand-900">{{ log.action }}</strong>
+            <span class="text-sand-600">&middot; {{ log.actor_email }}</span>
+            {% if log.target %}<span class="text-sand-500"> &mdash; {{ log.target }}</span>{% endif %}
+          </div>
+          <span class="text-xs text-sand-500 tabular-nums shrink-0">
+            {{ log.created_at.strftime('%Y-%m-%d %H:%M UTC') if log.created_at is defined and log.created_at and log.created_at is not string else (log.created_at or '') }}
+          </span>
+        </div>
       {% endfor %}
-    </ul>
-  </div>
-</div>
+    </div>
+  {% else %}
+    <p class="text-sm text-sand-500 py-2">No activity recorded yet. Admin actions will appear here as they happen.</p>
+  {% endif %}
+</section>
 {% endblock %}

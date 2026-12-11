@@ -1,21 +1,111 @@
-{% extends "base.html" %}
-{% block title %}Activity Logs — GradBridge Admin{% endblock %}
+{% extends "app_base.html" %}
+{% set active_nav = "activity" %}
+{% set page_crumb = "Activity logs" %}
+{% set log_list = logs if logs is defined else [] %}
+
+{% block title %}Platform Activity Logs — GradBridge Admin{% endblock %}
 
 {% block content %}
-<div class="bg-white rounded-xl border border-slate-200 p-6">
-  <div class="flex items-center justify-between mb-4">
-    <h1 class="text-2xl font-bold text-slate-900">Platform Activity Logs</h1>
-    <a href="{{ url_for('dashboard.admin_dashboard') }}" class="text-sm text-indigo-600 hover:underline">Back to Dashboard</a>
+<!-- Header -->
+<div class="flex flex-wrap justify-between items-end gap-4">
+  <div>
+    <div class="text-xs font-bold tracking-[0.12em] text-steel-700 uppercase">People</div>
+    <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">Platform activity logs</h1>
+    <p class="text-sm text-sand-500 mt-1">Every admin action is recorded and can't be edited. Times are in UTC.</p>
   </div>
-  <ul class="divide-y divide-slate-100 text-sm">
-    {% for log in logs %}
-      <li class="py-2.5 flex justify-between gap-4">
-        <span><strong>{{ log.action }}</strong> — {{ log.actor_email }} {% if log.target %}<span class="text-slate-500">({{ log.target }})</span>{% endif %}</span>
-        <span class="text-xs text-slate-400 whitespace-nowrap">{{ log.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>
-      </li>
-    {% else %}
-      <li class="py-3 text-slate-500">No activity recorded yet.</li>
-    {% endfor %}
-  </ul>
+  <a href="/dashboard/" class="text-sm font-semibold text-teal-600 hover:underline">&larr; Back to control center</a>
 </div>
+
+<!-- Filter Chips -->
+<div class="flex gap-2 flex-wrap">
+  {% for key, label in [('all', 'All'), ('verification', 'Verification'), ('roles', 'Roles'), ('accounts', 'Accounts'), ('catalog', 'Catalog'), ('community', 'Community')] %}
+    <button type="button" onclick="filterLogs('{{ key }}', this)"
+            class="log-chip h-[38px] px-4 rounded-full text-[13px] font-bold border-[1.5px] transition {% if key == 'all' %}bg-steel-700 border-steel-700 text-white{% else %}bg-white border-sand-200 text-sand-700 hover:border-sand-300{% endif %}">
+      {{ label }}
+    </button>
+  {% endfor %}
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-5 items-start">
+  {% if log_list %}
+    <!-- Timeline Card -->
+    <div class="bg-white border border-sand-200 rounded-[28px] px-6 py-4">
+      {% for log in log_list %}
+        {% set act_l = (log.action or '') | lower %}
+        {% if 'verif' in act_l or 'approv' in act_l %}
+          {% set cat = 'verification' %}
+          {% set tile_cls = 'bg-moss-50 text-moss-500' %}
+          {% set tile_icon = 'shield-check' %}
+        {% elif 'role' in act_l %}
+          {% set cat = 'roles' %}
+          {% set tile_cls = 'bg-teal-50 text-teal-600' %}
+          {% set tile_icon = 'user-plus' %}
+        {% elif 'deactiv' in act_l or 'activ' in act_l or 'account' in act_l or 'login' in act_l %}
+          {% set cat = 'accounts' %}
+          {% set tile_cls = 'bg-brick-50 text-brick-500' %}
+          {% set tile_icon = 'ban' %}
+        {% elif 'scholar' in act_l or 'program' in act_l or 'catalog' in act_l or 'publish' in act_l or 'edit' in act_l %}
+          {% set cat = 'catalog' %}
+          {% set tile_cls = 'bg-saffron-50 text-saffron-600' %}
+          {% set tile_icon = 'pencil' %}
+        {% else %}
+          {% set cat = 'community' %}
+          {% set tile_cls = 'bg-steel-50 text-steel-600' %}
+          {% set tile_icon = 'flag' %}
+        {% endif %}
+
+        <div data-cat="{{ cat }}" class="log-row flex gap-3.5 items-start py-3.5 border-t border-sand-100 first:border-t-0">
+          <div class="w-9 h-9 rounded-xl {{ tile_cls }} flex items-center justify-center shrink-0">
+            <i data-lucide="{{ tile_icon }}" class="w-[17px] h-[17px]"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-sm leading-[1.5] text-sand-900">
+              <strong>{{ log.action }}</strong>
+              <span class="text-sand-600">&middot; {{ log.actor_email }}</span>
+            </div>
+            {% if log.target %}
+              <div class="text-[13px] text-sand-500">{{ log.target }}</div>
+            {% endif %}
+          </div>
+          <span class="text-xs font-semibold text-sand-600 tabular-nums shrink-0">
+            {{ log.created_at.strftime('%Y-%m-%d %H:%M UTC') if log.created_at is defined and log.created_at and log.created_at is not string else (log.created_at or '') }}
+          </span>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <!-- Empty State -->
+    <div class="bg-white border-[1.5px] border-dashed border-sand-300 rounded-3xl p-8 flex flex-col items-center text-center gap-2">
+      <i data-lucide="list" class="w-16 h-16 text-sand-300"></i>
+      <h2 class="text-[15px] font-bold text-sand-900 mt-1">No activity recorded yet</h2>
+      <p class="text-[13px] text-sand-500">Admin actions will appear here as they happen.</p>
+    </div>
+  {% endif %}
+
+  <!-- Aside Summary -->
+  <aside class="bg-steel-700 rounded-3xl p-5 text-white flex flex-col gap-3">
+    <h2 class="text-[15px] font-bold">Audit summary</h2>
+    <div class="flex justify-between text-[13px] text-steel-100">
+      <span>Total shown</span>
+      <span class="font-bold text-white tabular-nums">{{ log_list|length }}</span>
+    </div>
+    <p class="text-xs leading-relaxed text-steel-200 pt-2 border-t border-steel-600">
+      All entries are append-only audit records generated by GradBridge server actions.
+    </p>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function filterLogs(cat, btn) {
+    document.querySelectorAll('.log-chip').forEach(b => {
+      b.className = 'log-chip h-[38px] px-4 rounded-full text-[13px] font-bold border-[1.5px] transition bg-white border-sand-200 text-sand-700 hover:border-sand-300';
+    });
+    btn.className = 'log-chip h-[38px] px-4 rounded-full text-[13px] font-bold border-[1.5px] transition bg-steel-700 border-steel-700 text-white';
+    document.querySelectorAll('.log-row').forEach(row => {
+      row.classList.toggle('hidden', cat !== 'all' && row.dataset.cat !== cat);
+    });
+  }
+</script>
 {% endblock %}

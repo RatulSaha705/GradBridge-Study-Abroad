@@ -1,120 +1,200 @@
-{% extends "base.html" %}
+{% extends "app_base.html" if current_user else "base.html" %}
+{% set active_nav = "programs" %}
+{% set page_crumb = "Edit program" if mode == "edit" else "Publish program" %}
 {% block title %}{{ "Edit" if mode == "edit" else "Publish" }} Program — GradBridge{% endblock %}
 
 {% macro val(v) %}{{ '' if v is none else v }}{% endmacro %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto bg-white rounded-xl border border-slate-200 p-8">
-  <h1 class="text-2xl font-bold text-slate-900">{{ "Edit Program" if mode == "edit" else "Publish New Program" }}</h1>
-  <p class="text-xs text-slate-500 mt-1">Leave unconfirmed fields blank — they are shown as <strong>Unknown</strong>, never guessed.</p>
+{% set inp = "mt-1.5 h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none" %}
+{% set sel = inp ~ " appearance-none pr-10" %}
+{% set lbl = "block text-sm font-semibold text-sand-700" %}
+{% set cchip = {'USA': 'bg-clay-500', 'United States': 'bg-clay-500', 'Canada': 'bg-teal-600', 'Australia': 'bg-saffron-600', 'Germany': 'bg-moss-500'} %}
+<div class="{% if not current_user %}max-w-[1200px] w-full mx-auto px-6 lg:px-10 py-10 {% endif %}flex flex-col gap-[22px]">
 
-  <form method="POST" class="mt-6 space-y-5">
+  <!-- Header -->
+  <div class="flex flex-wrap justify-between items-end gap-4">
     <div>
-      <label class="block text-sm font-medium text-slate-700">Program name *</label>
-      <input type="text" name="program_name" value="{{ program.program_name or '' }}" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <div class="text-xs font-bold tracking-[0.12em] uppercase text-clay-500">Catalog</div>
+      <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">{{ "Edit program" if mode == "edit" else "Publish new program" }}</h1>
+      <p class="text-sm leading-[1.55] text-sand-500 mt-1">Leave unconfirmed fields blank. They are shown as <strong class="text-sand-700">Unknown</strong>, never guessed.</p>
     </div>
+    <a href="{{ url_for('programs.admin_manage') }}" class="text-sm font-semibold text-teal-600 hover:underline inline-flex items-center gap-1.5">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to program management
+    </a>
+  </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Institution *</label>
-        <select name="institution_id" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-          {% for i in institutions %}<option value="{{ i.id }}" {% if program.institution_id == i.id %}selected{% endif %}>{{ i.name }} ({{ i.country }})</option>{% endfor %}
-        </select>
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Degree level *</label>
-        <select name="degree_level" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-          {% for d in degree_levels %}<option value="{{ d }}" {% if program.degree_level == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
-        </select>
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Intake (e.g., Fall 2027)</label>
-        <input type="text" name="intake" value="{{ '' if program.intake == 'Unknown' else (program.intake or '') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-    </div>
+  <div class="flex flex-wrap gap-[22px] items-start">
+    <form method="POST" class="flex-[1_1_560px] min-w-0 flex flex-col gap-4">
 
-    <div>
-      <label class="block text-sm font-medium text-slate-700 mb-1">Approved IT subjects *</label>
-      <div class="grid grid-cols-2 gap-2 text-xs">
-        {% for s in subjects %}
-          <label class="inline-flex items-center gap-2"><input type="checkbox" name="subject_tags" value="{{ s }}" {% if s in (program.subject_tags or []) %}checked{% endif %} /> {{ s }}</label>
-        {% endfor %}
-      </div>
-    </div>
+      <!-- 1 · Basics -->
+      <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
+        <h2 class="font-display font-bold text-xl text-sand-900">1 · Program basics</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="{{ lbl }}">Program name <span class="text-brick-500">*</span></label>
+            <input type="text" name="program_name" value="{{ program.program_name or '' }}" required class="{{ inp }}" />
+          </div>
+          <div>
+            <label class="{{ lbl }}">Institution <span class="text-brick-500">*</span></label>
+            <div class="relative">
+              <select name="institution_id" required class="{{ sel }}">
+                {% for i in institutions %}<option value="{{ i.id }}" {% if program.institution_id == i.id %}selected{% endif %}>{{ i.name }} ({{ i.country }})</option>{% endfor %}
+              </select>
+              <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-[21px] text-sand-500 pointer-events-none"></i>
+            </div>
+            <a href="{{ url_for('programs.admin_institution_create') }}" class="mt-1.5 inline-block text-xs font-bold text-teal-600 hover:underline">+ Add a new institution</a>
+          </div>
+          <div>
+            <label class="{{ lbl }}">Intake</label>
+            <input type="text" name="intake" value="{{ '' if program.intake == 'Unknown' else (program.intake or '') }}" placeholder="e.g. Fall 2027" class="{{ inp }}" />
+          </div>
+        </div>
 
-    <fieldset class="border border-slate-200 rounded-lg p-4 space-y-4">
-      <legend class="text-sm font-semibold text-slate-700 px-2">Entry requirements &amp; grade equivalence</legend>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block text-sm font-medium text-slate-700">Original grade requirement</label>
-          <input type="text" name="original_grade_requirement" value="{{ program.original_grade_requirement or '' }}" placeholder="e.g., German 2.5 or ECTS grade B" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <span class="{{ lbl }}">Degree level <span class="text-brick-500">*</span></span>
+          <div class="mt-1.5 inline-flex bg-sand-100 rounded-full p-1" role="radiogroup" aria-label="Degree level">
+            {% for d in degree_levels %}
+              <label class="cursor-pointer">
+                <input type="radio" name="degree_level" value="{{ d }}" required class="peer sr-only" {% if program.degree_level == d or (not program.degree_level and loop.first) %}checked{% endif %} />
+                <span class="h-[38px] px-5 rounded-full text-sm font-semibold text-sand-600 inline-flex items-center peer-checked:bg-white peer-checked:text-sand-900 peer-checked:font-bold peer-checked:shadow-sm peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-teal-500">{{ d }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          <p class="text-xs text-sand-500 mt-1.5">Programs are strictly master's or PhD. No undergraduate programs.</p>
+        </div>
+
+        <div>
+          <span class="{{ lbl }}">Approved IT subjects <span class="text-brick-500">*</span></span>
+          <div class="mt-2 flex flex-wrap gap-2">
+            {% for s in subjects %}
+              <label class="h-[38px] px-3.5 rounded-full border-[1.5px] border-sand-200 bg-white text-sand-700 text-[13px] font-semibold inline-flex items-center gap-2 cursor-pointer transition hover:border-sand-300 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 has-[:checked]:text-teal-700">
+                <input type="checkbox" name="subject_tags" value="{{ s }}" {% if s in (program.subject_tags or []) %}checked{% endif %} class="w-4 h-4 rounded-[5px] border-sand-300 accent-teal-600" />
+                {{ s }}
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 · Entry requirements -->
+      <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
+        <h2 class="font-display font-bold text-xl text-sand-900">2 · Entry requirements &amp; grade equivalence</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-[1.5fr_1fr] gap-4">
+          <div>
+            <label class="{{ lbl }}">Original grade requirement</label>
+            <input type="text" name="original_grade_requirement" value="{{ program.original_grade_requirement or '' }}" placeholder="e.g. German 2.5 or ECTS grade B" class="{{ inp }}" />
+          </div>
+          <div>
+            <label class="{{ lbl }}">Universal CGPA (0–4 scale)</label>
+            <input type="number" step="0.01" min="0" max="4" name="min_cgpa_4" value="{{ val(program.min_cgpa_4) }}" class="{{ inp }}" />
+          </div>
+        </div>
+        <label class="flex gap-3 items-start bg-saffron-50 border-[1.5px] border-saffron-200 rounded-2xl px-3.5 py-3 cursor-pointer">
+          <input type="checkbox" name="equivalence_ambiguous" value="1" {% if program.equivalence_ambiguous %}checked{% endif %} class="mt-0.5 w-[22px] h-[22px] shrink-0 rounded-[7px] accent-saffron-600" />
+          <span class="text-sm text-saffron-900"><strong>Equivalence is ambiguous.</strong> Mark this program as needing institutional confirmation. Students will see a saffron "Needs confirmation" badge.</span>
+        </label>
+        <div>
+          <label class="{{ lbl }}">Prerequisite subjects (comma separated)</label>
+          <input type="text" name="prerequisite_subjects" value="{{ program.prerequisite_subjects | join(', ') if program.prerequisite_subjects is iterable and program.prerequisite_subjects is not string else (program.prerequisite_subjects or '') }}" placeholder="Algorithms, Databases" class="{{ inp }}" />
         </div>
         <div>
-          <label class="block text-sm font-medium text-slate-700">Universal CGPA (0–4 scale)</label>
-          <input type="number" step="0.01" min="0" max="4" name="min_cgpa_4" value="{{ val(program.min_cgpa_4) }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <label class="{{ lbl }}">Other published requirements</label>
+          <textarea name="entry_requirements" rows="3" class="mt-1.5 w-full min-h-[86px] rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 py-3 text-[15px] leading-normal text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none">{{ program.entry_requirements or '' }}</textarea>
+        </div>
+      </section>
+
+      <!-- 3 · Tests & tuition -->
+      <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
+        <h2 class="font-display font-bold text-xl text-sand-900">3 · Test-score policy &amp; tuition</h2>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div><label class="{{ lbl }}">IELTS min</label>
+            <input type="number" step="0.5" min="0" max="9" name="ielts_min" value="{{ val(program.ielts_min) }}" class="{{ inp }}" /></div>
+          <div><label class="{{ lbl }}">GRE policy</label>
+            <div class="relative">
+              <select name="gre_policy" class="{{ sel }}">
+                {% for g in gre_policies %}<option value="{{ g }}" {% if program.gre_policy == g %}selected{% endif %}>{{ g }}</option>{% endfor %}
+              </select>
+              <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-[21px] text-sand-500 pointer-events-none"></i>
+            </div></div>
+          <div><label class="{{ lbl }}">GRE min</label>
+            <input type="number" min="260" max="340" name="gre_min" value="{{ val(program.gre_min) }}" placeholder="260–340" class="{{ inp }}" /></div>
+          <div><label class="{{ lbl }}">Validity (years)</label>
+            <input type="number" step="0.5" min="0" max="10" name="test_validity_years" value="{{ val(program.test_validity_years) }}" class="{{ inp }}" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div><label class="{{ lbl }}">Tuition amount</label>
+            <input type="number" step="0.01" min="0" name="tuition_amount" value="{{ val(program.tuition_amount) }}" placeholder="Leave blank if unknown" class="{{ inp }} placeholder-shown:border-dashed placeholder-shown:border-sand-300" /></div>
+          <div><label class="{{ lbl }}">Currency</label>
+            <div class="relative">
+              <select name="tuition_currency" class="{{ sel }}">
+                {% for c in currencies %}<option value="{{ c }}" {% if program.tuition_currency == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+              </select>
+              <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-[21px] text-sand-500 pointer-events-none"></i>
+            </div></div>
+          <div><label class="{{ lbl }}">Period</label>
+            <div class="relative">
+              <select name="tuition_period" class="{{ sel }}">
+                {% for p in periods %}<option value="{{ p }}" {% if program.tuition_period == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+              </select>
+              <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-[21px] text-sand-500 pointer-events-none"></i>
+            </div></div>
+        </div>
+      </section>
+
+      <!-- Source -->
+      <section class="bg-white border border-sand-200 rounded-[28px] p-6">
+        <div class="grid grid-cols-1 sm:grid-cols-[2fr_1fr] gap-4">
+          <div>
+            <label class="{{ lbl }}">Official source link <span class="text-brick-500">*</span></label>
+            <input type="url" name="source_url" value="{{ program.source_url or '' }}" required placeholder="https://..." class="{{ inp }}" />
+          </div>
+          <div>
+            <label class="{{ lbl }}">Last verified</label>
+            <input type="date" name="last_verification_date" value="{{ '' if program.last_verification_date == 'Unknown' else (program.last_verification_date or '') }}" class="{{ inp }}" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Save bar -->
+      <div class="bg-white border border-sand-200 rounded-3xl px-5 py-3.5 flex flex-wrap items-center gap-3">
+        <span class="text-[13px] text-sand-500">Fields marked <span class="text-brick-500">*</span> are required</span>
+        <div class="ml-auto flex items-center gap-2.5">
+          <a href="{{ url_for('programs.admin_manage') }}" class="h-11 px-4 rounded-full inline-flex items-center text-[15px] font-semibold text-teal-600 hover:bg-teal-50 transition">Cancel</a>
+          <button type="submit" class="h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">{{ "Save changes" if mode == "edit" else "Publish program" }}</button>
         </div>
       </div>
-      <label class="inline-flex items-center gap-2 text-sm text-slate-700">
-        <input type="checkbox" name="equivalence_ambiguous" value="1" {% if program.equivalence_ambiguous %}checked{% endif %} />
-        Equivalence is ambiguous — mark as needing institutional confirmation
-      </label>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Other published requirements</label>
-        <textarea name="entry_requirements" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ program.entry_requirements or '' }}</textarea>
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Prerequisite subjects (comma separated)</label>
-        <input type="text" name="prerequisite_subjects" value="{{ program.prerequisite_subjects | join(', ') if program.prerequisite_subjects is iterable and program.prerequisite_subjects is not string else (program.prerequisite_subjects or '') }}" placeholder="Algorithms, Databases" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-    </fieldset>
+    </form>
 
-    <fieldset class="border border-slate-200 rounded-lg p-4 space-y-4">
-      <legend class="text-sm font-semibold text-slate-700 px-2">Test-score policy</legend>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div><label class="block text-sm font-medium text-slate-700">IELTS min</label>
-          <input type="number" step="0.5" min="0" max="9" name="ielts_min" value="{{ val(program.ielts_min) }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></div>
-        <div><label class="block text-sm font-medium text-slate-700">GRE policy</label>
-          <select name="gre_policy" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            {% for g in gre_policies %}<option value="{{ g }}" {% if program.gre_policy == g %}selected{% endif %}>{{ g }}</option>{% endfor %}
-          </select></div>
-        <div><label class="block text-sm font-medium text-slate-700">GRE min</label>
-          <input type="number" min="260" max="340" name="gre_min" value="{{ val(program.gre_min) }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></div>
-        <div><label class="block text-sm font-medium text-slate-700">Validity (years)</label>
-          <input type="number" step="0.5" min="0" max="10" name="test_validity_years" value="{{ val(program.test_validity_years) }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></div>
+    <!-- Aside -->
+    <aside class="flex-[0_1_320px] min-w-[260px] flex flex-col gap-4">
+      <div class="text-xs font-bold tracking-[0.1em] uppercase text-sand-500">Student view preview</div>
+      <div class="bg-white border border-sand-200 rounded-3xl p-4 flex flex-col gap-2.5">
+        <div class="flex flex-wrap gap-1.5">
+          {% if program.country %}<span class="rounded-full px-2.5 py-1 text-xs font-bold text-white {{ cchip.get(program.country, 'bg-steel-700') }}">{{ program.country }}</span>{% endif %}
+          {% if program.equivalence_ambiguous %}<span class="rounded-full px-2.5 py-1 text-[11px] font-bold bg-saffron-50 text-saffron-700 border border-saffron-200">Needs institutional confirmation</span>{% endif %}
+        </div>
+        <p class="font-display font-bold text-lg text-sand-900">{{ program.program_name or 'Program name' }}</p>
+        <dl class="grid grid-cols-2 gap-2 bg-sand-50 rounded-[14px] px-3 py-2.5">
+          {% for label, v in [('Min CGPA (4.0)', program.min_cgpa_4), ('IELTS', program.ielts_min), ('GRE', program.gre_policy), ('Tuition', program.tuition_amount)] %}
+            <div>
+              <dt class="text-[10px] font-bold tracking-[0.08em] uppercase text-sand-500">{{ label }}</dt>
+              <dd class="mt-0.5">
+                {% if v is none or v == '' or v == 'Unknown' %}
+                  <span class="inline-block rounded-full px-2 py-0.5 text-[11px] font-bold bg-sand-100 text-sand-600 border border-dashed border-sand-300">Unknown</span>
+                {% else %}
+                  <span class="text-sm font-bold text-sand-900">{{ v }}</span>
+                {% endif %}
+              </dd>
+            </div>
+          {% endfor %}
+        </dl>
       </div>
-    </fieldset>
-
-    <fieldset class="border border-slate-200 rounded-lg p-4">
-      <legend class="text-sm font-semibold text-slate-700 px-2">Tuition</legend>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div><label class="block text-sm font-medium text-slate-700">Amount</label>
-          <input type="number" step="0.01" min="0" name="tuition_amount" value="{{ val(program.tuition_amount) }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" /></div>
-        <div><label class="block text-sm font-medium text-slate-700">Currency</label>
-          <select name="tuition_currency" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            {% for c in currencies %}<option value="{{ c }}" {% if program.tuition_currency == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
-          </select></div>
-        <div><label class="block text-sm font-medium text-slate-700">Period</label>
-          <select name="tuition_period" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            {% for p in periods %}<option value="{{ p }}" {% if program.tuition_period == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
-          </select></div>
+      <div class="bg-steel-700 rounded-3xl p-5 text-white">
+        <div class="font-bold text-[15px]">Scope rule</div>
+        <p class="text-[13px] text-steel-100 mt-1">Only master's and PhD programs in the 10 approved IT subjects, in the USA, Canada, Australia or Germany.</p>
       </div>
-    </fieldset>
-
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="sm:col-span-2">
-        <label class="block text-sm font-medium text-slate-700">Official source link *</label>
-        <input type="url" name="source_url" value="{{ program.source_url or '' }}" required placeholder="https://..." class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Last verified</label>
-        <input type="date" name="last_verification_date" value="{{ '' if program.last_verification_date == 'Unknown' else (program.last_verification_date or '') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-    </div>
-
-    <div class="flex items-center gap-3 pt-2">
-      <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">{{ "Save Changes" if mode == "edit" else "Publish Program" }}</button>
-      <a href="{{ url_for('programs.admin_manage') }}" class="text-sm text-slate-600 hover:underline">Cancel</a>
-    </div>
-  </form>
+    </aside>
+  </div>
 </div>
 {% endblock %}

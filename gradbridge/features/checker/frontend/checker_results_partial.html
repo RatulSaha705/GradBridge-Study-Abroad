@@ -1,51 +1,52 @@
 {# Renders ranked check results. Needs: items, ref_date #}
 {% macro badge(status) -%}
-  {% if status == CK.MEETS %}{% set tone = "bg-emerald-50 text-emerald-700" %}
-  {% elif status == CK.NOT_MET %}{% set tone = "bg-red-50 text-red-700" %}
-  {% else %}{% set tone = "bg-amber-100 text-amber-800" %}{% endif %}
-  <span class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap {{ tone }}">{{ status }}</span>
+  {% if status == CK.MEETS %}{% set tone = "bg-moss-50 text-moss-700" %}{% set icon = "check" %}
+  {% elif status == CK.NOT_MET %}{% set tone = "bg-brick-50 text-brick-700" %}{% set icon = "x" %}
+  {% else %}{% set tone = "bg-saffron-50 text-saffron-700" %}{% set icon = "circle-help" %}{% endif %}
+  <span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap {{ tone }}"><i data-lucide="{{ icon }}" class="w-3.5 h-3.5"></i>{{ status }}</span>
 {%- endmacro %}
 
-<div class="space-y-6">
+<div class="flex flex-col gap-6">
   {% for item in items %}
-  <section class="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div class="flex items-start gap-3">
-        {% set rank_class = "bg-indigo-600 text-white" if item.rank else "bg-slate-100 text-slate-500" %}
+  <section class="bg-white border border-sand-200 rounded-[28px] overflow-hidden">
+    <div class="px-[22px] py-5 flex flex-wrap items-start justify-between gap-3">
+      <div class="flex items-start gap-3.5">
+        {% set rank_class = "bg-clay-500 text-white" if item.rank else "bg-sand-100 text-sand-500" %}
         {% set rank_title = ("Rank " ~ item.rank) if item.rank else "Not ranked" %}
-        <div class="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold {{ rank_class }}" title="{{ rank_title }}">
+        <div class="shrink-0 w-11 h-11 rounded-[14px] flex items-center justify-center font-display font-extrabold text-base {{ rank_class }}" title="{{ rank_title }}">
           {% if item.rank %}#{{ item.rank }}{% else %}—{% endif %}
         </div>
         <div>
-          <h2 class="text-lg font-bold text-slate-900">{{ item.program_name }}</h2>
-          <p class="text-sm text-slate-600">{{ item.institution_name }}, {{ item.country }} • {{ item.degree_level }} • Intake: {{ item.intake }}</p>
+          <h2 class="font-display font-bold text-xl text-sand-900">{{ item.program_name }}</h2>
+          <p class="text-sm text-sand-500 mt-0.5">{{ item.institution_name }}, {{ item.country }} • {{ item.degree_level }} • Intake: {{ item.intake }}</p>
         </div>
       </div>
-      {% set group_class = ["bg-emerald-50 text-emerald-700", "bg-amber-100 text-amber-800", "bg-red-50 text-red-700"][item.hard_summary.group] %}
-      <span class="text-xs font-semibold px-3 py-1 rounded-full {{ group_class }}">{{ item.hard_summary.label }}</span>
+      {% set group_class = ["bg-moss-50 text-moss-700", "bg-saffron-50 text-saffron-700", "bg-brick-50 text-brick-700"][item.hard_summary.group] %}
+      {% set group_icon = ["check", "circle-help", "x"][item.hard_summary.group] %}
+      <span class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full {{ group_class }}"><i data-lucide="{{ group_icon }}" class="w-3.5 h-3.5"></i>{{ item.hard_summary.label }}</span>
     </div>
 
     <div class="overflow-x-auto">
-      <table class="w-full text-sm text-left">
-        <thead class="border-b border-slate-200 text-xs uppercase text-slate-500">
+      <table class="min-w-[760px] w-full text-[13px] leading-[1.45] text-left">
+        <thead class="bg-sand-100 text-xs font-bold tracking-[0.06em] text-sand-600 uppercase">
           <tr>
-            <th class="py-2 pr-3">Condition</th>
-            <th class="py-2 pr-3">Your value</th>
-            <th class="py-2 pr-3">Published</th>
-            <th class="py-2 pr-3">Result</th>
-            <th class="py-2">Why</th>
+            <th class="px-3.5 py-3">Condition</th>
+            <th class="px-3.5 py-3">Your value</th>
+            <th class="px-3.5 py-3">Published</th>
+            <th class="px-3.5 py-3">Result</th>
+            <th class="px-3.5 py-3">Why</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-100 align-top">
+        <tbody class="align-top">
           {% for c in item.conditions %}
-          <tr>
-            <td class="py-3 pr-3 font-medium text-slate-900">{{ c.label }}</td>
-            <td class="py-3 pr-3 text-slate-700">{{ c.student_value }}</td>
-            <td class="py-3 pr-3 text-slate-700">{{ c.required_value }}</td>
-            <td class="py-3 pr-3">{{ badge(c.status) }}</td>
-            <td class="py-3 text-slate-600 min-w-[16rem]">
+          <tr class="border-t border-sand-100">
+            <td class="px-3.5 py-3 font-bold text-sand-900">{{ c.label }}</td>
+            <td class="px-3.5 py-3 text-sand-700">{{ c.student_value }}</td>
+            <td class="px-3.5 py-3 text-sand-700">{{ c.required_value }}</td>
+            <td class="px-3.5 py-3">{{ badge(c.status) }}</td>
+            <td class="px-3.5 py-3 text-sand-600 min-w-[16rem]">
               {{ c.explanation }}
-              {% if c.source %}<a href="{{ c.source }}" target="_blank" rel="noopener" class="block text-xs text-indigo-600 hover:underline mt-1">Source: official program page ↗</a>{% endif %}
+              {% if c.source %}<a href="{{ c.source }}" target="_blank" rel="noopener" class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-teal-600 hover:underline">Source: official program page <i data-lucide="arrow-up-right" class="w-3 h-3"></i></a>{% endif %}
             </td>
           </tr>
           {% endfor %}
@@ -53,22 +54,24 @@
       </table>
     </div>
 
-    <div class="pt-3 border-t border-slate-100">
+    <div class="px-[22px] py-4 border-t border-sand-100 bg-sand-50">
       {% if item.hard_summary.group == 2 %}
-        <p class="text-sm text-slate-500">Preference ranking was skipped because a hard requirement is not met.</p>
+        <p class="text-sm text-sand-500">Preference ranking was skipped because a hard requirement is not met.</p>
       {% elif item.preference_score is none %}
-        <p class="text-sm text-slate-500">Choose preferences (or add research interests to your profile) to see a preference match.</p>
+        <p class="text-sm text-sand-500">Choose preferences (or add research interests to your profile) to see a preference match.</p>
       {% else %}
-        <div class="flex items-center gap-3">
-          <p class="text-sm font-semibold text-slate-800">Preference match: {{ item.preference_score }} / 100</p>
-          <meter class="flex-1 max-w-xs h-2" min="0" max="100" value="{{ item.preference_score }}"></meter>
+        <div class="flex flex-wrap items-center gap-3">
+          <p class="text-sm font-bold text-sand-900">Preference match: {{ item.preference_score }} / 100</p>
+          <div class="flex-1 min-w-[8rem] max-w-xs h-2.5 rounded-full bg-sand-100 overflow-hidden" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ item.preference_score }}" aria-label="Preference match">
+            <div class="h-full rounded-full bg-clay-500" style="width: {{ item.preference_score }}%"></div>
+          </div>
         </div>
-        <ul class="mt-2 text-xs text-slate-600 space-y-0.5">
+        <ul class="mt-2 text-xs text-sand-600 space-y-0.5">
           {% for b in item.preference_breakdown %}<li>{{ b.name }}: {{ b.earned }} of {{ b.weight }} points — {{ b.detail }}</li>{% endfor %}
         </ul>
       {% endif %}
     </div>
   </section>
   {% endfor %}
-  <p class="text-xs text-slate-500">Results use the published records and your profile as of {{ ref_date }}. Preference scores show how well a program fits what you asked for. They are not admission probabilities, and admission decisions remain with each university.</p>
+  <p class="text-xs text-sand-500">Results use the published records and your profile as of {{ ref_date }}. Preference scores show how well a program fits what you asked for. They are not admission probabilities, and admission decisions remain with each university.</p>
 </div>

@@ -1,64 +1,232 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}GradBridge{% endblock %}</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}GradBridge — Study Abroad &amp; Scholarship Platform{% endblock %}</title>
+
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='brand/favicon.svg') }}">
+
+  <!-- Google Fonts: Bricolage Grotesque, Plus Jakarta Sans, Hind Siliguri -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind Play CDN + Locked GradBridge Design Tokens -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            clay: {
+              50: '#FBF1EC', 100: '#F5DDD1', 200: '#EBBBA3', 300: '#DF9573',
+              400: '#CF7350', 500: '#B9522F', 600: '#9E4327', 700: '#843726',
+              800: '#632A1E', 900: '#431D15'
+            },
+            steel: {
+              50: '#F1F4F7', 100: '#DDE3EA', 200: '#BCC7D3', 300: '#94A3B5',
+              400: '#6B7E94', 500: '#4C5F75', 600: '#3A4C61', 700: '#2A3B4D',
+              800: '#1F2C3A', 900: '#151E28'
+            },
+            teal: {
+              50: '#EAF4F2', 100: '#CFE6E2', 200: '#A0CDC6', 300: '#6AAFA6',
+              400: '#3F9187', 500: '#23766D', 600: '#1A5F58', 700: '#164C47',
+              800: '#123B37', 900: '#0C2826'
+            },
+            origin: {
+              400: '#4CAF7D', 500: '#1A7A4C'
+            },
+            saffron: {
+              50: '#FFF7E6', 100: '#FDEBC2', 200: '#FBD889', 300: '#F7C14F',
+              400: '#F2A922', 500: '#E08E0B', 600: '#BA7008', 700: '#92560B',
+              800: '#6F420E', 900: '#4A2D0C'
+            },
+            sand: {
+              50: '#FBF7F0', 100: '#F3EBDD', 200: '#E7DAC5', 300: '#D3C3AA',
+              400: '#A89A86', 500: '#6B5F52', 600: '#544A3F', 700: '#3D342C',
+              800: '#2D2620', 900: '#221C17'
+            },
+            moss: {
+              50: '#EEF4E8', 100: '#D8E6CA', 200: '#B4CF98', 300: '#8DB466',
+              400: '#6B9845', 500: '#4D7C2E', 600: '#3D6424', 700: '#2F4E1C',
+              800: '#223915', 900: '#16260E'
+            },
+            brick: {
+              50: '#FDECEA', 200: '#F3C1BC', 300: '#E9A49C',
+              500: '#B42318', 700: '#7A1A12'
+            }
+          },
+          fontFamily: {
+            display: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            bangla: ['"Hind Siliguri"', '"Plus Jakarta Sans"', 'sans-serif']
+          },
+          borderRadius: {
+            xl2: '20px',
+            card: '24px',
+            panel: '28px',
+            arch: '999px 999px 20px 20px'
+          },
+          boxShadow: {
+            lift: '0 6px 16px rgba(158,67,39,0.28)',
+            soft: '0 1px 3px rgba(34,28,23,0.12)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    .skeleton {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      background-color: #F3EBDD;
+      border-radius: 0.5rem;
+    }
+  </style>
+  {% block head_extra %}{% endblock %}
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
-  <nav class="bg-white border-b border-slate-200">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-      <a href="{{ url_for('main.home') }}" class="text-xl font-bold text-indigo-700">GradBridge</a>
-      <div class="flex items-center space-x-4 text-sm font-medium text-slate-600">
-        {% if current_user %}
-            <a href="{{ url_for('dashboard.home') }}" class="hover:text-indigo-700">Dashboard</a>
-            {% if current_user.role == 'admin' %}
-              <a href="{{ url_for('admin_panel.verification_queue') }}" class="hover:text-indigo-700">Admin Panel</a>
-              <a href="{{ url_for('programs.admin_manage') }}" class="hover:text-indigo-700">Programs</a>
-              <a href="{{ url_for('checker.admin_insights_page') }}" class="hover:text-indigo-700">Checker Insights</a>
-            {% else %}
-              <a href="{{ url_for('profile.view_profile') }}" class="hover:text-indigo-700">My Profile</a>
-              <a href="{{ url_for('scholarships.catalog_search') }}" class="hover:text-indigo-700">Scholarships</a>
-              <a href="{{ url_for('programs.directory') }}" class="hover:text-indigo-700">Programs</a>
-              <a href="{{ url_for('communities.index') }}" class="hover:text-indigo-700">Communities</a>
-              {% if current_user.role == 'student' %}
-                <a href="{{ url_for('checker.home') }}" class="hover:text-indigo-700">Requirement Checker</a>
-              {% elif current_user.role == 'mentor' %}
-                <a href="{{ url_for('checker.what_if') }}" class="hover:text-indigo-700">What-if Check</a>
-              {% endif %}
-            {% endif %}
-            <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 uppercase">
-              {{ current_user.role }}
-            </span>
-            <form method="POST" action="{{ url_for('auth.logout') }}" class="inline">
-              <button type="submit" class="text-red-600 hover:text-red-700">Logout</button>
-            </form>
+<body class="{% block body_class %}bg-sand-50 text-sand-900 font-sans antialiased min-h-screen flex flex-col{% endblock %}">
+
+  {% block shell %}
+    {% block navbar %}
+    <!-- SH-1 · Public Top Bar -->
+    <header class="sticky top-0 z-40 h-[72px] bg-white/90 backdrop-blur border-b border-sand-200">
+      <div class="max-w-[1280px] mx-auto px-6 lg:px-10 h-[72px] flex items-center gap-6 lg:gap-9">
+        <a href="{{ url_for('main.home') }}" class="flex items-center gap-2.5 shrink-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500 rounded-lg">
+          <img src="{{ url_for('static', filename='brand/logo-mark.svg') }}" alt="" aria-hidden="true" class="w-[34px] h-[34px]" onerror="this.style.display='none'">
+          <span class="font-display font-extrabold text-[22px] tracking-[-0.02em]">
+            <span class="text-steel-700">Grad</span><span class="text-saffron-600">Bridge</span>
+          </span>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-7 text-[15px] font-semibold text-sand-700" aria-label="Primary navigation">
+          <a href="/scholarships/" class="hover:text-sand-900 transition {% if request.path.startswith('/scholarships') %}relative text-sand-900 after:absolute after:left-0 after:right-0 after:-bottom-2 after:h-[3px] after:rounded after:bg-saffron-400{% endif %}">Scholarships</a>
+          <a href="{{ url_for('auth.register') }}" class="hover:text-sand-900 transition">Programs</a>
+          <a href="{{ url_for('auth.register') }}" class="hover:text-sand-900 transition">Professors &amp; labs</a>
+          <a href="{{ url_for('auth.register') }}" class="hover:text-sand-900 transition">Mentors</a>
+          <a href="{{ url_for('auth.register') }}" class="hover:text-sand-900 transition">Communities</a>
+        </nav>
+
+        <div class="ml-auto flex items-center gap-2 sm:gap-3">
+          {% if current_user %}
+            <a href="{{ url_for('dashboard.home') }}" class="h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+              <span>Dashboard</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </a>
           {% else %}
-          <a href="{{ url_for('auth.login') }}" class="hover:text-indigo-700">Log In</a>
-          <a href="{{ url_for('auth.register') }}" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700">Register</a>
-        {% endif %}
-      </div>
-    </div>
-  </nav>
-
-  <main class="max-w-6xl mx-auto w-full px-4 py-8 flex-1">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <div class="mb-6 space-y-2">
-          {% for category, message in messages %}
-            <div class="px-4 py-3 rounded-lg text-sm font-medium
-              {% if category == 'error' %}bg-red-50 text-red-700 border border-red-200
-              {% elif category == 'warning' %}bg-amber-50 text-amber-800 border border-amber-200
-              {% else %}bg-emerald-50 text-emerald-800 border border-emerald-200{% endif %}">
-              {{ message }}
-            </div>
-          {% endfor %}
+            <a href="{{ url_for('auth.login') }}" class="text-[15px] font-semibold text-teal-600 hover:bg-teal-50 px-4 py-2.5 rounded-full transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+              Log in
+            </a>
+            <a href="{{ url_for('auth.register') }}" class="bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold px-[22px] py-3 rounded-full transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+              Create free account
+            </a>
+          {% endif %}
         </div>
-      {% endif %}
-    {% endwith %}
+      </div>
+    </header>
+    {% endblock %}
 
-    {% block content %}{% endblock %}
-  </main>
+    {% block flash_container %}
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="max-w-[1280px] w-full mx-auto px-6 lg:px-10 pt-5 flex flex-col gap-2.5" role="status" aria-live="polite">
+            {% for category, message in messages %}
+              {% if category in ['error', 'danger'] %}
+                <div class="flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold bg-brick-50 border-brick-200 text-brick-700">
+                  <i data-lucide="circle-x" class="w-[18px] h-[18px] text-brick-500 shrink-0"></i>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif category == 'warning' %}
+                <div class="flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold bg-saffron-50 border-saffron-200 text-saffron-800">
+                  <i data-lucide="triangle-alert" class="w-[18px] h-[18px] text-saffron-600 shrink-0"></i>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif category == 'info' %}
+                <div class="flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold bg-teal-50 border-teal-200 text-teal-700">
+                  <i data-lucide="info" class="w-[18px] h-[18px] text-teal-600 shrink-0"></i>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold bg-moss-50 border-moss-200 text-moss-700">
+                  <i data-lucide="check" class="w-[18px] h-[18px] text-moss-500 shrink-0"></i>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+    {% endblock %}
+
+    <main class="{% block main_class %}flex-1{% endblock %}">
+      {% block content %}{% endblock %}
+    </main>
+
+    {% block footer %}
+    <!-- SH-2 · Public Footer -->
+    <footer class="bg-steel-800 text-steel-200">
+      <div class="max-w-[1280px] mx-auto px-6 lg:px-10 pt-16 pb-8 flex flex-col gap-10">
+        <div class="flex flex-wrap gap-12">
+          <div class="flex-[1_1_280px]">
+            <a href="{{ url_for('main.home') }}" class="inline-flex items-center gap-2.5">
+              <img src="{{ url_for('static', filename='brand/logo-reversed.svg') }}" alt="" aria-hidden="true" class="w-9 h-9" onerror="this.style.display='none'">
+              <span class="font-display font-extrabold text-[22px] tracking-[-0.02em]">
+                <span class="text-white">Grad</span><span class="text-saffron-300">Bridge</span>
+              </span>
+            </a>
+            <p class="mt-3.5 text-sm leading-[1.6] max-w-[320px] text-steel-200">
+              Scholarship matcher, study-abroad planner and alumni mentorship for Bangladeshi postgraduate students in IT.
+            </p>
+          </div>
+
+          <div class="flex-[1_1_140px] flex flex-col gap-2.5">
+            <h3 class="text-[13px] font-bold tracking-[0.1em] text-white uppercase">Explore</h3>
+            <a href="/scholarships/" class="text-sm text-steel-200 hover:text-white transition">Scholarships</a>
+            <a href="{{ url_for('auth.register') }}" class="text-sm text-steel-200 hover:text-white transition">Programs</a>
+            <a href="{{ url_for('auth.register') }}" class="text-sm text-steel-200 hover:text-white transition">Professors &amp; labs</a>
+            <a href="{{ url_for('auth.register') }}" class="text-sm text-steel-200 hover:text-white transition">Communities</a>
+          </div>
+
+          <div class="flex-[1_1_140px] flex flex-col gap-2.5">
+            <h3 class="text-[13px] font-bold tracking-[0.1em] text-white uppercase">Plan</h3>
+            <a href="{{ url_for('auth.register') }}" class="text-sm text-steel-200 hover:text-white transition">Budget planner</a>
+            <a href="{{ url_for('auth.register') }}" class="text-sm text-steel-200 hover:text-white transition">Requirement checker</a>
+            <a href="{{ url_for('auth.register') }}" class="text-sm text-steel-200 hover:text-white transition">Applications</a>
+            <a href="{{ url_for('auth.register') }}" class="text-sm text-steel-200 hover:text-white transition">Gemini assistant</a>
+          </div>
+
+          <div class="flex-[1_1_140px] flex flex-col gap-2.5">
+            <h3 class="text-[13px] font-bold tracking-[0.1em] text-white uppercase">Mentors</h3>
+            <a href="{{ url_for('auth.register') }}" class="text-sm text-steel-200 hover:text-white transition">Find a mentor</a>
+            <a href="{{ url_for('auth.register') }}" class="text-sm text-steel-200 hover:text-white transition">Become a mentor</a>
+            <a href="{{ url_for('auth.register') }}" class="text-sm text-steel-200 hover:text-white transition">SOP &amp; CV reviews</a>
+          </div>
+
+          <div class="flex-[1_1_140px] flex flex-col gap-2.5">
+            <h3 class="text-[13px] font-bold tracking-[0.1em] text-white uppercase">About</h3>
+            <a href="{{ url_for('main.home') }}#honesty" class="text-sm text-steel-200 hover:text-white transition">How sourcing works</a>
+            <a href="{{ url_for('auth.login') }}" class="text-sm text-steel-200 hover:text-white transition">Log in</a>
+            <a href="{{ url_for('auth.register') }}" class="text-sm text-steel-200 hover:text-white transition">Create account</a>
+          </div>
+        </div>
+
+        <div class="border-t border-steel-600 pt-[22px] flex flex-wrap justify-between gap-x-8 gap-y-3 text-xs leading-[1.6] text-steel-200">
+          <span>&copy; 2026 GradBridge &middot; Admissions and scholarship decisions remain with universities and funders.</span>
+          <span>Campus photos: Unsplash: R. Gareth, A. Chinchure, A. Wang, A. Smagin, K. Taylor</span>
+        </div>
+      </div>
+    </footer>
+    {% endblock %}
+  {% endblock %}
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  </script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

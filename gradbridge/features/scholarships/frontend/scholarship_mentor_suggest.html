@@ -1,108 +1,147 @@
-{% extends "base.html" %}
+{% extends "app_base.html" if current_user else "base.html" %}
+{% set active_nav = "suggest" %}
+{% set page_crumb = "Suggest a scholarship" %}
 {% block title %}Suggest a Scholarship — GradBridge Mentor{% endblock %}
 
 {% block content %}
-<div class="space-y-8">
-  <div class="bg-white rounded-xl border border-slate-200 p-6">
-    <h1 class="text-2xl font-bold text-slate-900">Submit a Scholarship Suggestion</h1>
-    <p class="text-sm text-slate-600 mt-1">Verified mentors can suggest sourced IT scholarships for Admin review and publication.</p>
+{% set input_cls = "h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none" %}
+{% set label_cls = "text-sm font-semibold text-sand-700" %}
 
-    {% if not mentor.is_verified %}
-      <div class="mt-4 bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-4 text-sm">
-        Your mentor account is currently <strong>pending Admin verification</strong>. Once verified, you can submit suggestions here.
-      </div>
-    {% else %}
-      <form method="POST" class="mt-6 space-y-4">
-        <div>
-          <label class="block text-sm font-medium text-slate-700">Scholarship Title *</label>
-          <input type="text" name="title" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-slate-700">Destination *</label>
-            <select name="destination" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-              {% for d in destinations %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700">Degree Level *</label>
-            <select name="degree_level" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-              {% for deg in degree_levels %}<option value="{{ deg }}">{{ deg }}</option>{% endfor %}
-            </select>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-slate-700">Institution</label>
-            <input type="text" name="institution" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700">Intake</label>
-            <input type="text" name="intake" placeholder="e.g., Fall 2027" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">IT Subject Tags</label>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-            {% for sub in subjects %}
-              <label class="inline-flex items-center gap-2"><input type="checkbox" name="subject_tags" value="{{ sub }}" /> {{ sub }}</label>
-            {% endfor %}
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-slate-700">Funding Coverage</label>
-            <select name="funding_coverage" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-              {% for f in funding_options %}<option value="{{ f }}">{{ f }}</option>{% endfor %}
-            </select>
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700">Nationality Restrictions</label>
-            <input type="text" name="nationality_restrictions" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-sm font-medium text-slate-700">Deadline</label>
-            <input type="date" name="deadline" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-sm font-medium text-slate-700">Timezone</label>
-            <input type="text" name="deadline_timezone" placeholder="e.g., UTC" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-slate-700">Official Application URL</label>
-          <input type="url" name="official_url" placeholder="https://..." class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-        </div>
-        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">
-          Submit for Approval
-        </button>
-      </form>
-    {% endif %}
+<div class="flex flex-col gap-6">
+  <!-- Header -->
+  <div>
+    <div class="text-xs font-bold tracking-[0.12em] uppercase text-saffron-600">Catalog</div>
+    <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">Suggest a scholarship</h1>
+    <p class="text-sm text-sand-500 mt-1 max-w-[680px]">Verified mentors can suggest sourced IT scholarships. An admin checks the official source before anything is published.</p>
   </div>
 
-  <!-- Mentor's Submission History -->
-  <div class="bg-white rounded-xl border border-slate-200 p-6">
-    <h2 class="text-lg font-bold text-slate-900 mb-3">My Submitted Suggestions ({{ suggestions | length }})</h2>
-    <ul class="divide-y divide-slate-100 text-sm">
-      {% for sg in suggestions %}
-        <li class="py-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p class="font-medium text-slate-900">{{ sg.title }} ({{ sg.destination }})</p>
-            {% if sg.review_note %}<p class="text-xs text-red-600">Admin note: {{ sg.review_note }}</p>{% endif %}
-          </div>
-          <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full uppercase
-            {% if sg.status == 'approved' %}bg-emerald-50 text-emerald-700
-            {% elif sg.status == 'rejected' %}bg-red-50 text-red-700
-            {% else %}bg-amber-50 text-amber-800{% endif %}">
-            {{ sg.status }}
-          </span>
-        </li>
+  <div class="flex flex-wrap gap-[22px] items-start">
+    <!-- Form card -->
+    <section class="flex-[1_1_560px] min-w-0 bg-white border border-sand-200 rounded-[28px] p-[26px]">
+      {% if not mentor.is_verified %}
+        <div class="bg-saffron-50 border border-saffron-200 rounded-[18px] px-[18px] py-3.5 flex items-start gap-3 text-sm text-saffron-800">
+          <i data-lucide="clock" class="w-5 h-5 text-saffron-600 shrink-0"></i>
+          <p>Your mentor account is <strong>pending admin verification</strong>. Once verified, you can submit scholarship suggestions here.</p>
+        </div>
       {% else %}
-        <li class="py-2 text-slate-500">You haven't submitted any scholarship suggestions yet.</li>
-      {% endfor %}
-    </ul>
+        <form method="POST" class="flex flex-col gap-[18px]">
+          <div class="flex flex-col gap-1.5">
+            <label for="title" class="{{ label_cls }}">Scholarship title <span class="text-brick-500">*</span></label>
+            <input id="title" type="text" name="title" required class="{{ input_cls }}" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="flex flex-col gap-1.5">
+              <label for="destination" class="{{ label_cls }}">Destination <span class="text-brick-500">*</span></label>
+              <div class="relative">
+                <select id="destination" name="destination" required class="{{ input_cls }} appearance-none pr-10">
+                  {% for d in destinations %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+                </select>
+                <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-[15px] text-sand-500 pointer-events-none"></i>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="degree_level" class="{{ label_cls }}">Degree level <span class="text-brick-500">*</span></label>
+              <div class="relative">
+                <select id="degree_level" name="degree_level" required class="{{ input_cls }} appearance-none pr-10">
+                  {% for deg in degree_levels %}<option value="{{ deg }}">{{ deg }}</option>{% endfor %}
+                </select>
+                <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-[15px] text-sand-500 pointer-events-none"></i>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="institution" class="{{ label_cls }}">Institution</label>
+              <input id="institution" type="text" name="institution" class="{{ input_cls }}" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="intake" class="{{ label_cls }}">Intake</label>
+              <input id="intake" type="text" name="intake" placeholder="e.g. Fall 2027" class="{{ input_cls }}" />
+            </div>
+          </div>
+
+          <fieldset class="flex flex-col gap-1.5">
+            <legend class="{{ label_cls }} mb-1.5">IT subject tags</legend>
+            <div class="flex flex-wrap gap-2">
+              {% for sub in subjects %}
+                <label class="h-[38px] px-3.5 rounded-full border-[1.5px] border-sand-200 bg-white text-[13px] font-semibold text-sand-700 inline-flex items-center gap-2 cursor-pointer transition hover:border-sand-300 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 has-[:checked]:text-teal-700 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-teal-100">
+                  <input type="checkbox" name="subject_tags" value="{{ sub }}" class="w-4 h-4 rounded-[5px] border-sand-300 accent-teal-600" />
+                  {{ sub }}
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="flex flex-col gap-1.5">
+              <label for="funding_coverage" class="{{ label_cls }}">Funding coverage</label>
+              <div class="relative">
+                <select id="funding_coverage" name="funding_coverage" class="{{ input_cls }} appearance-none pr-10">
+                  {% for f in funding_options %}<option value="{{ f }}">{{ f }}</option>{% endfor %}
+                </select>
+                <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-[15px] text-sand-500 pointer-events-none"></i>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="nationality_restrictions" class="{{ label_cls }}">Nationality restrictions</label>
+              <input id="nationality_restrictions" type="text" name="nationality_restrictions" placeholder="e.g. Bangladeshi citizens" class="{{ input_cls }}" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="deadline" class="{{ label_cls }}">Deadline</label>
+              <input id="deadline" type="date" name="deadline" class="{{ input_cls }}" />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="deadline_timezone" class="{{ label_cls }}">Time zone</label>
+              <input id="deadline_timezone" type="text" name="deadline_timezone" placeholder="e.g. UTC" class="{{ input_cls }}" />
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="official_url" class="{{ label_cls }}">Official application URL</label>
+            <input id="official_url" type="url" name="official_url" placeholder="https://..." class="{{ input_cls }}" />
+            <span class="text-xs text-sand-500">Suggestions without an official source are usually rejected.</span>
+          </div>
+
+          <button type="submit" class="w-full h-[50px] rounded-full bg-saffron-400 hover:bg-saffron-500 text-sand-900 text-[15px] font-bold inline-flex items-center justify-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            Submit for approval
+          </button>
+        </form>
+      {% endif %}
+    </section>
+
+    <!-- Aside -->
+    <aside class="flex-[0_0_340px] max-w-full flex flex-col gap-4">
+      <div class="bg-white border border-sand-200 rounded-[28px] p-5 flex flex-col gap-3">
+        <h2 class="font-display font-bold text-[20px] text-sand-900">My suggestions &middot; {{ suggestions | length }}</h2>
+        {% for sg in suggestions %}
+          <div class="border border-sand-100 rounded-2xl px-3.5 py-3 flex flex-col gap-1">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-sm font-bold text-sand-900">{{ sg.title }} <span class="font-normal text-sand-500">({{ sg.destination }})</span></p>
+              <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase
+                {% if sg.status == 'approved' %}bg-moss-50 text-moss-700
+                {% elif sg.status == 'rejected' %}bg-brick-50 text-brick-700
+                {% else %}bg-saffron-50 text-saffron-700{% endif %}">{{ sg.status }}</span>
+            </div>
+            {% if sg.created_at and sg.created_at is not string %}
+              <p class="text-xs text-sand-500">Submitted {{ sg.created_at.strftime('%d %b %Y') }}</p>
+            {% endif %}
+            {% if sg.review_note %}
+              <p class="mt-1 bg-brick-50 text-brick-700 rounded-[10px] px-2 py-1.5 text-xs">Admin note: {{ sg.review_note }}</p>
+            {% endif %}
+          </div>
+        {% else %}
+          <p class="text-sm text-sand-500">You haven't submitted any scholarship suggestions yet.</p>
+        {% endfor %}
+      </div>
+
+      <div class="bg-steel-700 rounded-[28px] p-5 text-white flex flex-col gap-3">
+        <h2 class="text-[15px] font-bold">How review works</h2>
+        <ol class="flex flex-col gap-2.5 text-[13px] text-steel-100">
+          <li class="flex items-center gap-2.5"><span class="w-[26px] h-[26px] rounded-full bg-saffron-400 text-sand-900 font-bold inline-flex items-center justify-center shrink-0">1</span>You submit with an official link</li>
+          <li class="flex items-center gap-2.5"><span class="w-[26px] h-[26px] rounded-full bg-steel-600 text-white font-bold inline-flex items-center justify-center shrink-0">2</span>An admin checks the source and scope</li>
+          <li class="flex items-center gap-2.5"><span class="w-[26px] h-[26px] rounded-full bg-steel-600 text-white font-bold inline-flex items-center justify-center shrink-0">3</span>Published, or rejected with a note</li>
+        </ol>
+      </div>
+    </aside>
   </div>
 </div>
 {% endblock %}

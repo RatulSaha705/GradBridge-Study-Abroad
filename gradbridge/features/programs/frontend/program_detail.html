@@ -1,50 +1,165 @@
-{% extends "base.html" %}
+{% extends "app_base.html" if current_user else "base.html" %}
+{% set active_nav = "programs" %}
+{% set page_crumb = "Program detail" %}
 {% block title %}{{ program.program_name }} — GradBridge{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto space-y-6">
-  <a href="{{ url_for('programs.directory') }}" class="text-sm text-indigo-600 hover:underline">← Back to directory</a>
+{% set ckeys = {'USA': 'usa', 'United States': 'usa', 'Canada': 'canada', 'Australia': 'australia', 'Germany': 'germany'} %}
+{% set cchip = {'usa': 'bg-clay-500', 'canada': 'bg-teal-600', 'australia': 'bg-saffron-600', 'germany': 'bg-moss-500'} %}
+{% set ctint = {'usa': 'bg-clay-500/15', 'canada': 'bg-teal-600/15', 'australia': 'bg-saffron-600/15', 'germany': 'bg-moss-500/15'} %}
+{% set calt = {'usa': 'Sandstone campus building, USA', 'canada': 'Stone library façade, Canada', 'australia': 'Sandstone quadrangle, Australia', 'germany': 'Campus behind autumn trees, Germany'} %}
+{% set ck = ckeys.get(program.country, '') %}
+{% set eq = program.equivalence_status %}
+<div class="{% if not current_user %}max-w-[1200px] w-full mx-auto px-6 lg:px-10 py-10 {% endif %}flex flex-col gap-[22px]">
 
-  <div class="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
-    <div class="flex flex-wrap gap-2">
-      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ program.country }}</span>
-      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ program.degree_level }}</span>
-    </div>
-    <h1 class="text-2xl font-bold text-slate-900">{{ program.program_name }}</h1>
-    <p class="text-sm text-slate-600">{{ program.institution_name }}{% if institution and institution.city != 'Unknown' %} • {{ institution.city }}{% endif %} • Intake: {{ program.intake }}</p>
-    <div class="flex flex-wrap gap-1.5">
-      {% for tag in program.subject_tags %}<span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600">{{ tag }}</span>{% endfor %}
-    </div>
-    <div class="flex flex-wrap items-center gap-3 pt-2">
-      <a href="{{ program.source_url }}" target="_blank" rel="noopener" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">Official source ↗</a>
-      {% if current_user and current_user.role == 'student' %}
-        <form method="POST" action="{{ url_for('programs.toggle_save', program_id=program.id) }}">
-          <button type="submit" class="text-sm font-semibold px-4 py-2 rounded-lg border {% if is_saved %}bg-amber-50 border-amber-300 text-amber-800{% else %}bg-white border-slate-300 text-slate-700 hover:bg-slate-50{% endif %}">{{ "★ Saved" if is_saved else "☆ Save program" }}</button>
-          <a href="{{ url_for('checker.home', program=program.id) }}" class="text-sm font-semibold px-4 py-2 rounded-lg border bg-white border-indigo-300 text-indigo-700 hover:bg-indigo-50">Check my profile against this program</a>
-        </form>
-      {% endif %}
+  <a href="{{ url_for('programs.directory') }}" class="self-start text-sm font-semibold text-teal-600 hover:underline inline-flex items-center gap-1.5">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to directory
+  </a>
+
+  <!-- Hero -->
+  <div class="relative rounded-[30px] overflow-hidden min-h-[260px] {{ ctint.get(ck, 'bg-sand-100') }}">
+    {% if ck %}
+      <img src="/assets/images/Module-1/b3-program-detail-hero-{{ ck }}.jpg" alt="{{ calt[ck] }}" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover" />
+    {% endif %}
+    <div class="absolute inset-0 bg-gradient-to-t from-[rgba(31,44,58,0.92)] via-[rgba(31,44,58,0.35)] to-[rgba(31,44,58,0.05)]"></div>
+    <div class="relative min-h-[260px] px-8 pb-7 pt-16 flex flex-wrap justify-between items-end gap-5">
+      <div class="flex flex-col gap-2.5 max-w-[680px] text-white">
+        <div class="flex flex-wrap gap-2">
+          <span class="rounded-full px-2.5 py-1 text-xs font-bold text-white {{ cchip.get(ck, 'bg-steel-700') }}">{{ program.country }}</span>
+          <span class="rounded-full px-2.5 py-1 text-xs font-bold bg-sand-100 text-sand-900">{{ program.degree_level }}</span>
+        </div>
+        <h1 class="font-display font-bold text-[32px] sm:text-[40px] leading-[1.08] tracking-[-0.02em]">{{ program.program_name }}</h1>
+        <p class="text-[15px] text-steel-100">{{ program.institution_name }}{% if institution and institution.city != 'Unknown' %} · {{ institution.city }}{% endif %} · Intake: {{ program.intake }}</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a href="{{ program.source_url }}" target="_blank" rel="noopener" class="h-[46px] px-5 rounded-full bg-white hover:bg-sand-50 text-steel-700 text-sm font-bold inline-flex items-center gap-2 transition">
+          Official source <i data-lucide="external-link" class="w-4 h-4"></i>
+        </a>
+        {% if current_user and current_user.role == 'student' %}
+          <form method="POST" action="{{ url_for('programs.toggle_save', program_id=program.id) }}">
+            <button type="submit" class="h-[46px] px-5 rounded-full bg-saffron-400 hover:bg-saffron-500 text-sand-900 text-sm font-bold inline-flex items-center gap-2 transition">
+              <i data-lucide="bookmark" class="w-4 h-4 {% if is_saved %}fill-sand-900{% endif %}"></i>
+              {{ "Saved" if is_saved else "Save program" }}
+            </button>
+          </form>
+          <a href="{{ url_for('checker.home', program=program.id) }}" class="h-[46px] px-5 rounded-full border-[1.5px] border-white/70 text-white hover:bg-white/10 text-sm font-bold inline-flex items-center gap-2 transition">
+            <i data-lucide="list-checks" class="w-4 h-4"></i> Check my profile against this program
+          </a>
+        {% endif %}
+      </div>
     </div>
   </div>
 
-  <div class="bg-white rounded-xl border border-slate-200 p-6">
-    <h2 class="text-lg font-bold text-slate-900 mb-3">Published entry requirements</h2>
-    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
-      <div><dt class="text-xs font-semibold uppercase text-slate-500">Original grade requirement</dt><dd>{{ program.original_grade_requirement or 'Unknown' }}</dd></div>
-      <div><dt class="text-xs font-semibold uppercase text-slate-500">Universal CGPA (4.0 scale)</dt>
-        <dd>{{ program.min_cgpa_4 if program.min_cgpa_4 is not none else 'Unknown' }}
-          <span class="ml-1 text-xs px-2 py-0.5 rounded-full {% if program.equivalence_status == 'Converted to universal 4.0 CGPA' %}bg-emerald-50 text-emerald-700{% else %}bg-amber-100 text-amber-800{% endif %}">{{ program.equivalence_status }}</span></dd></div>
-      <div><dt class="text-xs font-semibold uppercase text-slate-500">IELTS minimum</dt><dd>{{ program.ielts_min if program.ielts_min is not none else 'Unknown' }}</dd></div>
-      <div><dt class="text-xs font-semibold uppercase text-slate-500">GRE policy</dt><dd>{{ program.gre_policy }}{% if program.gre_min is not none %} (min {{ program.gre_min }}){% endif %}</dd></div>
-      <div><dt class="text-xs font-semibold uppercase text-slate-500">Test validity</dt><dd>{{ (program.test_validity_years ~ ' year(s)') if program.test_validity_years is not none else 'Unknown' }}</dd></div>
-      <div><dt class="text-xs font-semibold uppercase text-slate-500">Tuition</dt>
-        <dd>{% if program.tuition_amount is not none %}{{ program.tuition_amount }} {{ program.tuition_currency }} ({{ program.tuition_period }}){% else %}Unknown{% endif %}</dd></div>
-      <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase text-slate-500">Prerequisite subjects</dt>
-        <dd>{% if program.prerequisite_subjects %}{{ program.prerequisite_subjects | join(', ') }}{% else %}None listed / Unknown{% endif %}</dd></div>
+  <!-- Subjects -->
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="text-[13px] font-bold text-sand-900 mr-1">Subjects</span>
+    {% for tag in program.subject_tags %}<span class="rounded-full px-3 py-1.5 text-[13px] font-semibold bg-teal-50 text-teal-700">{{ tag }}</span>{% endfor %}
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] gap-5 items-start">
+    <!-- Requirements card -->
+    <div class="bg-white border border-sand-200 rounded-[28px] px-6 pt-2 pb-5">
+      <h2 class="font-display font-bold text-[22px] text-sand-900 mt-4 mb-1.5">Published entry requirements</h2>
+
+      <div class="flex gap-3.5 items-start py-3.5 border-t border-sand-100">
+        <div class="w-[38px] h-[38px] rounded-xl bg-clay-50 text-clay-600 flex items-center justify-center shrink-0"><i data-lucide="graduation-cap" class="w-[18px] h-[18px]"></i></div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-bold tracking-[0.06em] uppercase text-sand-500">Original grade requirement</div>
+          <div class="text-[15px] font-bold leading-[1.45] {{ 'text-sand-900' if program.original_grade_requirement else 'text-sand-500' }}">{{ program.original_grade_requirement or 'Unknown' }}</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-3.5 items-start py-3.5 border-t border-sand-100">
+        <div class="w-[38px] h-[38px] rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0"><i data-lucide="scale" class="w-[18px] h-[18px]"></i></div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-bold tracking-[0.06em] uppercase text-sand-500">Universal CGPA (4.0 scale)</div>
+          <div class="text-[15px] font-bold leading-[1.45] {{ 'text-sand-500' if program.min_cgpa_4 is none else 'text-sand-900' }}">{{ program.min_cgpa_4 if program.min_cgpa_4 is not none else 'Unknown' }}</div>
+        </div>
+        {% if eq == 'Converted to universal 4.0 CGPA' %}
+          <span class="rounded-full px-[9px] py-1 text-[11px] font-bold bg-moss-50 text-moss-700 border border-moss-200">{{ eq }}</span>
+        {% elif eq == 'Unknown' %}
+          <span class="rounded-full px-[9px] py-1 text-[11px] font-bold bg-sand-100 text-sand-600 border border-dashed border-sand-300">{{ eq }}</span>
+        {% else %}
+          <span class="rounded-full px-[9px] py-1 text-[11px] font-bold bg-saffron-50 text-saffron-700 border border-saffron-200">{{ eq }}</span>
+        {% endif %}
+      </div>
+
+      <div class="flex gap-3.5 items-start py-3.5 border-t border-sand-100">
+        <div class="w-[38px] h-[38px] rounded-xl bg-saffron-50 text-saffron-600 flex items-center justify-center shrink-0"><i data-lucide="message-square" class="w-[18px] h-[18px]"></i></div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-bold tracking-[0.06em] uppercase text-sand-500">IELTS minimum</div>
+          <div class="text-[15px] font-bold leading-[1.45] {{ 'text-sand-500' if program.ielts_min is none else 'text-sand-900' }}">{{ program.ielts_min if program.ielts_min is not none else 'Unknown' }}</div>
+        </div>
+      </div>
+
+      <div class="flex gap-3.5 items-start py-3.5 border-t border-sand-100">
+        <div class="w-[38px] h-[38px] rounded-xl bg-steel-50 text-steel-700 flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-[18px] h-[18px]"></i></div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-bold tracking-[0.06em] uppercase text-sand-500">GRE policy</div>
+          <div class="text-[15px] font-bold leading-[1.45] {{ 'text-sand-500' if program.gre_policy == 'Unknown' else 'text-sand-900' }}">{{ program.gre_policy }}{% if program.gre_min is not none %} (min {{ program.gre_min }}){% endif %}</div>
+        </div>
+      </div>
+
+      <div class="flex gap-3.5 items-start py-3.5 border-t border-sand-100">
+        <div class="w-[38px] h-[38px] rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0"><i data-lucide="clock" class="w-[18px] h-[18px]"></i></div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-bold tracking-[0.06em] uppercase text-sand-500">Test validity</div>
+          <div class="text-[15px] font-bold leading-[1.45] {{ 'text-sand-500' if program.test_validity_years is none else 'text-sand-900' }}">{{ (program.test_validity_years ~ ' year(s)') if program.test_validity_years is not none else 'Unknown' }}</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-3.5 items-start py-3.5 border-t border-sand-100">
+        <div class="w-[38px] h-[38px] rounded-xl bg-clay-50 text-clay-600 flex items-center justify-center shrink-0"><i data-lucide="wallet" class="w-[18px] h-[18px]"></i></div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-bold tracking-[0.06em] uppercase text-sand-500">Tuition</div>
+          <div class="text-[15px] font-bold leading-[1.45] {{ 'text-sand-500' if program.tuition_amount is none else 'text-sand-900' }}">{% if program.tuition_amount is not none %}{{ program.tuition_amount }} {{ program.tuition_currency }} ({{ program.tuition_period }}){% else %}Unknown{% endif %}</div>
+        </div>
+        {% if program.tuition_amount is none %}
+          <span class="rounded-full px-[9px] py-1 text-[11px] font-bold bg-sand-100 text-sand-600 border border-dashed border-sand-300">Amount unknown</span>
+        {% endif %}
+      </div>
+
+      <div class="flex gap-3.5 items-start py-3.5 border-t border-sand-100">
+        <div class="w-[38px] h-[38px] rounded-xl bg-saffron-50 text-saffron-600 flex items-center justify-center shrink-0"><i data-lucide="list" class="w-[18px] h-[18px]"></i></div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-bold tracking-[0.06em] uppercase text-sand-500">Prerequisite subjects</div>
+          <div class="text-[15px] font-bold leading-[1.45] {{ 'text-sand-900' if program.prerequisite_subjects else 'text-sand-500' }}">{% if program.prerequisite_subjects %}{{ program.prerequisite_subjects | join(', ') }}{% else %}None listed / Unknown{% endif %}</div>
+        </div>
+      </div>
+
       {% if program.entry_requirements %}
-      <div class="sm:col-span-2"><dt class="text-xs font-semibold uppercase text-slate-500">Other published requirements</dt><dd class="whitespace-pre-line">{{ program.entry_requirements }}</dd></div>
+      <div class="flex gap-3.5 items-start py-3.5 border-t border-sand-100">
+        <div class="w-[38px] h-[38px] rounded-xl bg-steel-50 text-steel-700 flex items-center justify-center shrink-0"><i data-lucide="book-open" class="w-[18px] h-[18px]"></i></div>
+        <div class="flex-1 min-w-0">
+          <div class="text-xs font-bold tracking-[0.06em] uppercase text-sand-500">Other published requirements</div>
+          <div class="text-[15px] font-semibold leading-[1.45] text-sand-900 whitespace-pre-line">{{ program.entry_requirements }}</div>
+        </div>
+      </div>
       {% endif %}
-    </dl>
-    <p class="text-xs text-slate-500 mt-4">Last verified: {{ program.last_verification_date }}. GradBridge shows sourced information only; admission decisions remain with the university.</p>
+    </div>
+
+    <!-- Aside -->
+    <div class="flex flex-col gap-5">
+      <div class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-3.5">
+        <h3 class="font-display font-bold text-lg text-sand-900">How grade equivalence works</h3>
+        <div class="flex flex-col gap-1.5">
+          <span class="self-start rounded-full px-[9px] py-1 text-[11px] font-bold bg-moss-50 text-moss-700 border border-moss-200">Converted</span>
+          <p class="text-[13px] text-sand-600">The university's grade rule was converted to the universal 4.0 CGPA scale.</p>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <span class="self-start rounded-full px-[9px] py-1 text-[11px] font-bold bg-saffron-50 text-saffron-700 border border-saffron-200">Needs confirmation</span>
+          <p class="text-[13px] text-sand-600">The conversion is ambiguous. Ask the university before relying on it.</p>
+        </div>
+      </div>
+
+      <div class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-2">
+        <div class="flex items-center gap-2 text-sm font-bold text-sand-900">
+          <i data-lucide="shield-check" class="w-[18px] h-[18px] text-teal-600"></i>
+          Last verified {{ program.last_verification_date }}
+        </div>
+        <p class="text-[13px] text-sand-500">GradBridge shows sourced information only. Admission decisions remain with the university.</p>
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}

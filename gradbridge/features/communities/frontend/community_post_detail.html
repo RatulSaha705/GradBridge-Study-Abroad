@@ -1,64 +1,95 @@
-{% extends "base.html" %}
-{% from "community_macros.html" import badge, report_form %}
+{% extends "app_base.html" if current_user else "base.html" %}
+{% from "community_macros.html" import badge, report_form, avatar, type_chip %}
+{% set active_nav = "communities" %}
+{% set page_crumb = "Discussion" %}
 {% block title %}{{ post.title }} — GradBridge{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto space-y-5">
-  <a href="{{ url_for('communities.view_community', slug=community.slug) }}" class="text-sm text-indigo-600 hover:underline">← {{ community.name }}</a>
+<div class="w-full max-w-[900px] flex flex-col gap-5">
+  <a href="{{ url_for('communities.view_community', slug=community.slug) }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-600 hover:underline self-start"><i data-lucide="arrow-left" class="w-4 h-4"></i>{{ community.name }}</a>
 
-  <article class="bg-white rounded-xl border border-slate-200 p-6 space-y-3">
+  <!-- Article -->
+  <article class="bg-white border border-sand-200 rounded-[28px] p-6 sm:p-7 flex flex-col gap-4">
     <div class="flex flex-wrap gap-2">
-      <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ post_types[post.post_type] }}</span>
-      <span class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ post.topic }}</span>
+      {{ type_chip(post.post_type, post_types[post.post_type]) }}
+      <span class="inline-flex items-center h-6 px-2.5 rounded-full text-xs font-semibold bg-sand-100 text-sand-600">{{ post.topic }}</span>
     </div>
-    <h1 class="text-2xl font-bold text-slate-900 break-words">{{ post.title }}</h1>
-    <p class="text-xs text-slate-500">{{ post.author_name }}{{ badge(post.badge) }} • {{ post.created_at.strftime('%Y-%m-%d %H:%M UTC') }}{% if post.edited %} • edited{% endif %}</p>
-    <p class="text-sm text-slate-700 whitespace-pre-line break-words">{{ post.body }}</p>
+    <h1 class="font-display font-bold text-[28px] sm:text-[32px] leading-[1.2] text-sand-900 break-words">{{ post.title }}</h1>
+    <div class="flex items-center gap-3">
+      {{ avatar(post.author_name) }}
+      <div class="min-w-0">
+        <p class="text-sm font-bold text-sand-900">{{ post.author_name }}{{ badge(post.badge) }}</p>
+        <p class="text-[13px] text-sand-500">{{ post.created_at.strftime('%Y-%m-%d %H:%M UTC') }}{% if post.edited %} &middot; edited{% endif %}</p>
+      </div>
+    </div>
+    <p class="text-base leading-[1.75] text-sand-700 whitespace-pre-line break-words">{{ post.body }}</p>
 
-    <div class="flex flex-wrap items-start gap-4 pt-3 border-t border-slate-100 text-sm">
+    <div class="border-t border-sand-100 pt-4 flex flex-wrap gap-2.5 items-center">
       <form method="POST" action="{{ url_for('communities.save_post', post_id=post.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-        <button type="submit" class="text-amber-700 font-medium">{{ "★ Saved" if saved else "☆ Save" }}</button>
+        {% if saved %}
+          <button type="submit" class="h-9 px-4 inline-flex items-center gap-1.5 rounded-full bg-saffron-100 text-saffron-800 text-[13px] font-semibold hover:bg-saffron-200 transition"><i data-lucide="bookmark" class="w-4 h-4 fill-current text-saffron-600"></i>Saved</button>
+        {% else %}
+          <button type="submit" class="h-9 px-4 inline-flex items-center gap-1.5 rounded-full bg-white border-[1.5px] border-sand-200 text-sand-700 text-[13px] font-semibold hover:border-sand-300 transition"><i data-lucide="bookmark" class="w-4 h-4"></i>Save</button>
+        {% endif %}
       </form>
-      {% if post.author_id == my_id %}
-        <a href="{{ url_for('communities.edit_post', post_id=post.id) }}" class="text-indigo-600">Edit</a>
-        <form method="POST" action="{{ url_for('communities.delete_post', post_id=post.id) }}" onsubmit="return confirm('Delete this post?')">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-          <button type="submit" class="text-red-600">Delete</button>
-        </form>
-      {% else %}
-        {{ report_form('post', post.id, reasons, csrf_token()) }}
-      {% endif %}
+      <span class="inline-flex items-center gap-1.5 text-[13px] text-sand-500"><i data-lucide="message-square" class="w-3.5 h-3.5"></i>{{ comments | length }} repl{{ 'y' if comments | length == 1 else 'ies' }}</span>
+      <div class="ml-auto flex flex-wrap items-start gap-3">
+        {% if post.author_id == my_id %}
+          <a href="{{ url_for('communities.edit_post', post_id=post.id) }}" class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-teal-600 hover:underline"><i data-lucide="pencil" class="w-3.5 h-3.5"></i>Edit</a>
+          <form method="POST" action="{{ url_for('communities.delete_post', post_id=post.id) }}" onsubmit="return confirm('Delete this post?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brick-500 hover:underline"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>Delete</button>
+          </form>
+        {% else %}
+          {{ report_form('post', post.id, reasons, csrf_token()) }}
+        {% endif %}
+      </div>
     </div>
   </article>
 
-  <h2 class="text-lg font-bold text-slate-900">Replies ({{ comments | length }})</h2>
+  <!-- Replies -->
+  <h2 class="font-display font-bold text-[22px] text-sand-900">Replies &middot; {{ comments | length }}</h2>
   {% for c in comments %}
-    <div class="bg-white rounded-xl border {% if c.badge %}border-emerald-200{% else %}border-slate-200{% endif %} p-4 space-y-2">
-      <p class="text-xs text-slate-500"><strong class="text-slate-700">{{ c.author_name }}</strong>{{ badge(c.badge) }} • {{ c.created_at.strftime('%Y-%m-%d %H:%M UTC') }}{% if c.edited %} • edited{% endif %}</p>
-      <p class="text-sm text-slate-700 whitespace-pre-line break-words">{{ c.body }}</p>
-      <div class="flex flex-wrap items-start gap-3 text-xs">
-        {% if c.author_id == my_id %}
-          <a href="{{ url_for('communities.edit_comment', comment_id=c.id) }}" class="text-indigo-600">Edit</a>
-          <form method="POST" action="{{ url_for('communities.delete_comment', comment_id=c.id) }}" onsubmit="return confirm('Delete this comment?')">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-            <button type="submit" class="text-red-600">Delete</button>
-          </form>
-        {% else %}
-          {{ report_form('comment', c.id, reasons, csrf_token()) }}
-        {% endif %}
+    {% set is_prof = c.badge == 'Verified Professor' %}
+    <div class="rounded-[22px] border px-5 py-[18px] flex gap-3.5 {% if is_prof %}bg-teal-50 border-teal-200{% else %}bg-white border-sand-200{% endif %}">
+      {{ avatar(c.author_name, tone='bg-teal-600 text-white' if is_prof else 'bg-steel-100 text-steel-700') }}
+      <div class="min-w-0 flex-1 flex flex-col gap-1.5">
+        <p class="text-[13px] text-sand-500"><strong class="text-sm font-bold {% if is_prof %}text-teal-800{% else %}text-sand-900{% endif %}">{{ c.author_name }}{% if c.author_id == my_id %} (you){% endif %}</strong>{{ badge(c.badge) }} &middot; {{ c.created_at.strftime('%Y-%m-%d %H:%M UTC') }}{% if c.edited %} &middot; edited{% endif %}</p>
+        <p class="text-[15px] leading-[1.65] whitespace-pre-line break-words {% if is_prof %}text-teal-800{% else %}text-sand-700{% endif %}">{{ c.body }}</p>
+        <div class="flex flex-wrap items-start gap-3 text-xs pt-1">
+          {% if c.author_id == my_id %}
+            <a href="{{ url_for('communities.edit_comment', comment_id=c.id) }}" class="text-xs font-bold text-teal-600 hover:underline">Edit</a>
+            <form method="POST" action="{{ url_for('communities.delete_comment', comment_id=c.id) }}" onsubmit="return confirm('Delete this comment?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="text-xs font-bold text-brick-500 hover:underline">Delete</button>
+            </form>
+          {% else %}
+            {{ report_form('comment', c.id, reasons, csrf_token()) }}
+          {% endif %}
+        </div>
       </div>
     </div>
   {% endfor %}
 
   {% if may_comment %}
-    <form method="POST" action="{{ url_for('communities.add_comment', post_id=post.id) }}" class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+    <form method="POST" action="{{ url_for('communities.add_comment', post_id=post.id) }}" class="bg-white border border-sand-200 rounded-3xl p-5 flex flex-col gap-2.5">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-      <textarea name="body" rows="3" required maxlength="{{ comment_max }}" placeholder="Write a reply" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
-      <button type="submit" class="bg-indigo-600 text-white text-sm font-medium px-4 py-2 rounded-lg">Reply</button>
+      <label for="reply-body" class="text-sm font-bold text-sand-900">Write a reply</label>
+      <textarea id="reply-body" name="body" rows="3" required maxlength="{{ comment_max }}" placeholder="Share what you know. Link official sources where you can." class="h-[110px] w-full rounded-2xl border-[1.5px] border-sand-200 bg-sand-50 px-3.5 py-3 text-[15px] leading-relaxed text-sand-900 placeholder:text-[#8A7C69] resize-none focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100"></textarea>
+      <div class="flex items-center justify-between gap-3">
+        <span class="text-xs text-sand-500"><span id="reply-count">0</span> / {{ comment_max }}</span>
+        <button type="submit" class="h-11 px-[22px] inline-flex items-center gap-2 rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500"><i data-lucide="send" class="w-4 h-4"></i>Reply</button>
+      </div>
     </form>
+    <script>
+      (function () {
+        var t = document.getElementById('reply-body'), n = document.getElementById('reply-count');
+        if (t && n) t.addEventListener('input', function () { n.textContent = t.value.length; });
+      })();
+    </script>
   {% else %}
-    <p class="text-sm text-slate-500">Students can reply after joining. Professors and mentors can reply after admin verification.</p>
+    <p class="bg-steel-50 border border-dashed border-steel-200 rounded-[18px] px-4 py-3 text-[13px] text-steel-700">Students can reply after joining. Professors and mentors can reply after admin verification.</p>
   {% endif %}
 </div>
 {% endblock %}
