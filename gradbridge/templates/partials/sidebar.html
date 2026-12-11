@@ -48,7 +48,6 @@
       <div class="flex flex-col gap-1">
         {{ nav_item('dashboard', 'Dashboard', 'layout-dashboard', '/dashboard/') }}
         {{ nav_item('profile', 'My profile', 'user', '/profile/') }}
-        {{ nav_item('alerts', 'Alerts', 'bell', '#', True) }}
       </div>
       <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Discover</div>
@@ -57,37 +56,21 @@
         {{ nav_item('programs', 'Programs', 'landmark', '/programs/') }}
         {{ nav_item('saved_programs', 'Saved programs', 'bookmark-check', '/programs/saved') }}
         {{ nav_item('professors', 'Professors & labs', 'flask-conical', '/professors') }}
-        {{ nav_item('board', 'Research board', 'layout-grid', '#', True) }}
       </div>
       <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Plan</div>
-        {{ nav_item('applications', 'Applications', 'clipboard-check', '#', True) }}
-        {{ nav_item('budget', 'Budget planner (৳)', 'wallet', '#', True) }}
         {{ nav_item('checker', 'Requirement checker', 'square-check', '/checker/') }}
         {{ nav_item('reading', 'Reading list', 'book-open', '/reading-workspace') }}
       </div>
       <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Connect &amp; AI</div>
-        {{ nav_item('mentors', 'Mentors', 'compass', '#', True) }}
         {{ nav_item('communities', 'Communities', 'users', '/communities/') }}
-        {{ nav_item('assistant', 'Gemini assistant', 'sparkles', '#', True) }}
       </div>
 
     {% elif role == 'professor' %}
       <div class="flex flex-col gap-1">
         {{ nav_item('dashboard', 'Dashboard', 'layout-dashboard', '/dashboard/') }}
         {{ nav_item('profile', 'Research profile', 'user', '/profile/') }}
-      </div>
-      <div class="flex flex-col gap-1">
-        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Research</div>
-        {{ nav_item('reading', 'Reading stream (DOIs)', 'book-open', '#', True) }}
-        {{ nav_item('openings', 'RA/TA openings', 'layout-grid', '#', True) }}
-      </div>
-      <div class="flex flex-col gap-1">
-        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Students</div>
-        {{ nav_item('interest', 'Interest inbox', 'inbox', '#', True) }}
-        {{ nav_item('requests', 'Connection requests', 'send', '#', True) }}
-        {{ nav_item('letters', 'Letter requests', 'mail', '#', True) }}
       </div>
       <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Community</div>
@@ -102,13 +85,6 @@
         {{ nav_item('profile', 'Mentor profile', 'user', '/profile/') }}
       </div>
       <div class="flex flex-col gap-1">
-        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Mentoring</div>
-        {{ nav_item('slots', 'Session slots', 'calendar', '#', True) }}
-        {{ nav_item('bookings', 'Bookings', 'list', '#', True) }}
-        {{ nav_item('reviews', 'Review queue', 'file-text', '#', True) }}
-        {{ nav_item('labreviews', 'Lab reviews', 'star', '#', True) }}
-      </div>
-      <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Catalog</div>
         {{ nav_item('suggest', 'Suggest scholarship', 'graduation-cap', '/scholarships/mentor/suggestions') }}
         {{ nav_item('scholarships', 'Browse catalog', 'search', '/scholarships/') }}
@@ -116,7 +92,6 @@
       </div>
       <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Account</div>
-        {{ nav_item('earnings', 'Earnings (sandbox)', 'badge-dollar-sign', '#', True) }}
         {{ nav_item('communities', 'Communities', 'users', '/communities/') }}
       </div>
 
@@ -137,13 +112,11 @@
         {{ nav_item('professors', 'Professor directory', 'flask-conical', '/professors') }}
         {{ nav_item('insights', 'Checker insights', 'chart-column', '/checker/admin/insights') }}
         {{ nav_item('whatif', 'What-if checker', 'square-check', '/checker/what-if') }}
-        {{ nav_item('quality', 'Catalog quality', 'square-check', '#', True) }}
       </div>
       <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Community</div>
         {{ nav_item('moderation', 'Moderation', 'flag', '/communities/admin') }}
         {{ nav_item('communities', 'Communities', 'users', '/communities/') }}
-        {{ nav_item('subscriptions', 'Subscriptions & alerts', 'bell', '#', True) }}
       </div>
     {% endif %}
   </nav>
