@@ -1,69 +1,175 @@
-{% extends "base.html" %}
+{% extends "app_base.html" if current_user else "base.html" %}
+{% set active_nav = "scholarships" %}
+{% set page_crumb = "Scholarship detail" %}
 {% block title %}{{ scholarship.title }} — GradBridge{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto bg-white rounded-xl border border-slate-200 p-8 space-y-6">
-  <div class="flex flex-wrap items-start justify-between gap-4">
-    <div>
-      <div class="flex flex-wrap gap-2 mb-2">
-        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ scholarship.destination }}</span>
-        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ scholarship.degree_level }}</span>
-        {% if scholarship.is_expired %}
-          <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">Expired</span>
-        {% endif %}
-      </div>
-      <h1 class="text-2xl font-bold text-slate-900">{{ scholarship.title }}</h1>
-      <p class="text-sm text-slate-600 mt-1">{{ scholarship.institution }}</p>
-    </div>
+{% set country = {
+  'USA': {'code': 'USA', 'city': 'WASHINGTON DC', 'bg': 'bg-clay-500', 'arch': 'bg-clay-600', 'tint': 'text-clay-100'},
+  'Canada': {'code': 'CAN', 'city': 'OTTAWA', 'bg': 'bg-teal-600', 'arch': 'bg-teal-700', 'tint': 'text-teal-100'},
+  'Australia': {'code': 'AUS', 'city': 'CANBERRA', 'bg': 'bg-saffron-600', 'arch': 'bg-saffron-700', 'tint': 'text-saffron-100'},
+  'Germany': {'code': 'DEU', 'city': 'BERLIN', 'bg': 'bg-moss-500', 'arch': 'bg-moss-600', 'tint': 'text-moss-100'}
+} %}
+{% set s = scholarship %}
+{% set c = country[s.destination] if s.destination in country else {'code': (s.destination or '—')[:3] | upper, 'city': '', 'bg': 'bg-steel-700', 'arch': 'bg-steel-600', 'tint': 'text-steel-100'} %}
+{% set fc = s.funding_coverage or 'Unknown' %}
+{% set is_student = current_user and current_user.role == 'student' %}
+{% set unknown_chip = '<span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold bg-sand-100 text-sand-600 border border-dashed border-sand-300"><i data-lucide="circle-help" class="w-3.5 h-3.5"></i>Unknown</span>' %}
 
-    {% if current_user and current_user.role == 'student' %}
-      <form method="POST" action="{{ url_for('scholarships.toggle_shortlist_route', scholarship_id=scholarship.id) }}">
-        <button type="submit" class="text-sm font-semibold px-4 py-2 rounded-lg border
-          {% if is_shortlisted %}bg-amber-50 border-amber-300 text-amber-800{% else %}bg-white border-slate-300 text-slate-700 hover:bg-slate-50{% endif %}">
-          {{ "★ Shortlisted" if is_shortlisted else "☆ Add to Shortlist" }}
-        </button>
-      </form>
-    {% endif %}
-  </div>
+<div class="{% if not current_user %}w-full max-w-[1200px] mx-auto px-5 sm:px-8 pt-7 pb-12 {% endif %}flex flex-col gap-6">
 
-  <dl class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm border-y border-slate-100 py-5">
-    <div><dt class="text-xs uppercase font-semibold text-slate-500">Intake</dt><dd class="mt-1 font-medium">{{ scholarship.intake }}</dd></div>
-    <div><dt class="text-xs uppercase font-semibold text-slate-500">Funding Coverage</dt><dd class="mt-1 font-medium">{{ scholarship.funding_coverage }}</dd></div>
-    <div><dt class="text-xs uppercase font-semibold text-slate-500">Nationality Restrictions</dt><dd class="mt-1 font-medium">{{ scholarship.nationality_restrictions }}</dd></div>
-    <div><dt class="text-xs uppercase font-semibold text-slate-500">Deadline &amp; Timezone</dt><dd class="mt-1 font-medium">{{ scholarship.deadline }} ({{ scholarship.deadline_timezone }})</dd></div>
-    <div><dt class="text-xs uppercase font-semibold text-slate-500">Last Verified Date</dt><dd class="mt-1 font-medium">{{ scholarship.last_verification_date }}</dd></div>
-    <div>
-      <dt class="text-xs uppercase font-semibold text-slate-500">Official Application URL</dt>
-      <dd class="mt-1">
-        {% if scholarship.official_url %}
-          <a href="{{ scholarship.official_url }}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline break-all">{{ scholarship.official_url }}</a>
-        {% else %}
-          <span class="text-slate-500">Unknown</span>
-        {% endif %}
-      </dd>
-    </div>
-  </dl>
+  <a href="{{ url_for('scholarships.catalog_search') }}" class="self-start text-sm font-semibold text-teal-600 hover:underline inline-flex items-center gap-1.5">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to scholarship catalog
+  </a>
 
-  <div>
-    <h2 class="text-xs uppercase font-semibold text-slate-500 mb-2">Approved IT Subject Tags</h2>
-    <div class="flex flex-wrap gap-2">
-      {% for tag in scholarship.subject_tags %}
-        <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">{{ tag }}</span>
-      {% else %}
-        <span class="text-sm text-slate-500">Unknown</span>
-      {% endfor %}
-    </div>
-  </div>
-
-  {% if scholarship.notes %}
-    <div>
-      <h2 class="text-xs uppercase font-semibold text-slate-500 mb-1">Additional Sourced Notes</h2>
-      <p class="text-sm text-slate-700 leading-relaxed">{{ scholarship.notes }}</p>
+  {% if s.is_expired %}
+    <div class="bg-brick-50 border border-brick-200 rounded-[18px] px-[18px] py-3.5 flex flex-wrap items-center gap-3">
+      <i data-lucide="clock" class="w-5 h-5 text-brick-500 shrink-0"></i>
+      <p class="text-sm text-brick-700 flex-1 min-w-[240px]"><strong>This deadline has passed.</strong> The listing stays visible for reference and is hidden from active search results.</p>
+      <a href="{{ url_for('scholarships.catalog_search') }}" class="text-sm font-semibold text-brick-700 hover:underline">Find open scholarships</a>
     </div>
   {% endif %}
 
-  <div class="pt-2">
-    <a href="{{ url_for('scholarships.catalog_search') }}" class="text-sm text-indigo-600 hover:underline">← Back to Scholarship Catalog</a>
+  <!-- Hero ticket -->
+  <section class="relative flex flex-col md:flex-row bg-white border border-sand-200 rounded-[30px] min-h-[280px]">
+    <div class="md:w-[210px] shrink-0 rounded-t-[29px] md:rounded-tr-none md:rounded-l-[29px] px-6 py-7 flex flex-col justify-between gap-6 text-white relative overflow-hidden {{ 'bg-sand-400' if s.is_expired else c.bg }}">
+      {% if not s.is_expired %}
+        <span aria-hidden="true" class="absolute -right-10 -bottom-10 w-36 h-40 rounded-arch {{ c.arch }} opacity-80"></span>
+      {% endif %}
+      <div class="relative text-[11px] font-bold tracking-[0.16em] {{ 'text-sand-100' if s.is_expired else c.tint }}">
+        DHAKA &rarr;{% if c.city %} {{ c.city }}{% endif %}
+      </div>
+      <div class="relative">
+        <div class="font-display text-[64px] font-extrabold leading-[0.9]">{{ c.code }}</div>
+        <div class="text-sm font-semibold mt-1">{{ s.destination }}</div>
+      </div>
+      <div class="relative text-[13px]">
+        <div class="font-bold">{{ s.intake }}</div>
+        <div>{{ s.degree_level }}</div>
+      </div>
+    </div>
+    <span aria-hidden="true" class="hidden md:block absolute left-[197px] -top-[14px] w-[26px] h-[26px] rounded-full bg-sand-50 border border-sand-200 [clip-path:inset(50%_0_0_0)]"></span>
+    <span aria-hidden="true" class="hidden md:block absolute left-[197px] -bottom-[14px] w-[26px] h-[26px] rounded-full bg-sand-50 border border-sand-200 [clip-path:inset(0_0_50%_0)]"></span>
+
+    <div class="flex-1 min-w-0 px-6 md:px-[30px] py-7 md:border-l-2 border-dashed border-sand-200 flex flex-wrap gap-[26px]">
+      <div class="flex-[1_1_420px] min-w-0 flex flex-col gap-3">
+        <div class="flex flex-wrap gap-2">
+          {% if s.is_expired %}
+            <span class="inline-flex items-center gap-1.5 h-7 px-[11px] rounded-full border text-[13px] font-semibold bg-brick-50 text-brick-700 border-brick-200"><i data-lucide="x" class="w-3.5 h-3.5"></i>Expired</span>
+          {% endif %}
+          {% if fc == 'Unknown' %}
+            <span class="inline-flex items-center gap-1.5 h-7 px-[11px] rounded-full border border-dashed text-[13px] font-semibold bg-sand-100 text-sand-600 border-sand-300"><i data-lucide="circle-help" class="w-3.5 h-3.5"></i>Coverage unknown</span>
+          {% elif fc.startswith('Partial') %}
+            <span class="inline-flex items-center gap-1.5 h-7 px-[11px] rounded-full border text-[13px] font-semibold bg-saffron-50 text-saffron-700 border-saffron-200">{{ fc }}</span>
+          {% else %}
+            <span class="inline-flex items-center gap-1.5 h-7 px-[11px] rounded-full border text-[13px] font-semibold bg-moss-50 text-moss-700 border-moss-200"><i data-lucide="check" class="w-3.5 h-3.5"></i>{{ fc }}</span>
+          {% endif %}
+          {% if s.last_verification_date and s.last_verification_date != 'Unknown' %}
+            <span class="inline-flex items-center gap-1.5 h-7 px-[11px] rounded-full border text-[13px] font-semibold bg-teal-50 text-teal-700 border-teal-200"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i>Verified {{ s.last_verification_date }}</span>
+          {% endif %}
+          <span class="inline-flex items-center gap-1.5 h-7 px-[11px] rounded-full border text-[13px] font-semibold bg-sand-100 text-sand-600 border-sand-300">{{ s.degree_level }}</span>
+        </div>
+        <h1 class="font-display font-bold text-[30px] sm:text-[34px] leading-[1.15] tracking-[-0.02em] text-sand-900">{{ s.title }}</h1>
+        <p class="text-[15px] text-sand-600">{{ s.institution }}</p>
+        <div class="mt-1.5 flex flex-wrap gap-2.5">
+          {% if s.official_url %}
+            <a href="{{ s.official_url }}" target="_blank" rel="noopener noreferrer" class="h-[46px] px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+              Official application page <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+            </a>
+          {% endif %}
+          {% if is_student %}
+            <form method="POST" action="{{ url_for('scholarships.toggle_shortlist_route', scholarship_id=s.id) }}">
+              <button type="submit" aria-pressed="{{ 'true' if is_shortlisted else 'false' }}"
+                class="h-[46px] px-[22px] rounded-full text-[15px] font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500
+                {% if is_shortlisted %}bg-saffron-100 text-saffron-800 hover:bg-saffron-200{% else %}bg-white border-[1.5px] border-sand-200 text-sand-700 hover:bg-sand-50{% endif %}">
+                <i data-lucide="bookmark" class="w-4 h-4 {% if is_shortlisted %}text-saffron-600 fill-saffron-600{% endif %}"></i>
+                <span>{{ "Shortlisted" if is_shortlisted else "Add to shortlist" }}</span>
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Deadline box -->
+      <div class="flex-[0_0_210px] self-start bg-saffron-50 border border-saffron-200 rounded-[22px] p-5 flex flex-col gap-1.5">
+        <div class="text-[11px] font-bold tracking-[0.1em] uppercase text-saffron-700">Deadline</div>
+        {% if not s.deadline or s.deadline == 'Unknown' %}
+          <div class="font-display font-extrabold text-[30px] leading-tight text-sand-600">Unknown</div>
+        {% else %}
+          <div class="font-display font-extrabold text-[30px] leading-tight {{ 'text-brick-700' if s.is_expired else 'text-saffron-800' }}">{{ s.deadline }}</div>
+          {% if s.deadline_timezone and s.deadline_timezone != 'Unknown' %}
+            <div class="text-[13px] text-saffron-700">{{ s.deadline_timezone }}</div>
+          {% else %}
+            <div class="text-[13px] text-saffron-700">Timezone unknown</div>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Two columns -->
+  <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-5 items-start">
+    <div class="flex flex-col gap-5">
+      <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
+        <h2 class="font-display font-bold text-[22px] text-sand-900">Key facts</h2>
+        <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-sand-50 rounded-2xl px-4 py-3.5">
+            <dt class="text-[11px] font-bold tracking-[0.1em] uppercase text-sand-500">Intake</dt>
+            <dd class="mt-1 text-base font-bold text-sand-900">{% if not s.intake or s.intake == 'Unknown' %}{{ unknown_chip | safe }}{% else %}{{ s.intake }}{% endif %}</dd>
+          </div>
+          <div class="bg-sand-50 rounded-2xl px-4 py-3.5">
+            <dt class="text-[11px] font-bold tracking-[0.1em] uppercase text-sand-500">Funding coverage</dt>
+            <dd class="mt-1 text-base font-bold text-sand-900">{% if fc == 'Unknown' %}{{ unknown_chip | safe }}{% else %}{{ fc }}{% endif %}</dd>
+          </div>
+          <div class="bg-sand-50 rounded-2xl px-4 py-3.5">
+            <dt class="text-[11px] font-bold tracking-[0.1em] uppercase text-sand-500">Nationality restrictions</dt>
+            {% set nat = s.nationality_restrictions or 'Unknown' %}
+            <dd class="mt-1 text-base font-bold {{ 'text-moss-600' if ('bangladesh' in nat | lower or 'all' in nat | lower) else 'text-sand-900' }}">{% if nat == 'Unknown' %}{{ unknown_chip | safe }}{% else %}{{ nat }}{% endif %}</dd>
+          </div>
+          <div class="bg-sand-50 rounded-2xl px-4 py-3.5">
+            <dt class="text-[11px] font-bold tracking-[0.1em] uppercase text-sand-500">Last verified</dt>
+            <dd class="mt-1 text-base font-bold text-sand-900">{% if not s.last_verification_date or s.last_verification_date == 'Unknown' %}{{ unknown_chip | safe }}{% else %}{{ s.last_verification_date }}{% endif %}</dd>
+          </div>
+          <div class="bg-sand-50 rounded-2xl px-4 py-3.5 sm:col-span-2">
+            <dt class="text-[11px] font-bold tracking-[0.1em] uppercase text-sand-500">Official application URL</dt>
+            <dd class="mt-1">
+              {% if s.official_url %}
+                <a href="{{ s.official_url }}" target="_blank" rel="noopener noreferrer" class="text-[15px] font-semibold text-teal-600 hover:underline break-all">{{ s.official_url }}</a>
+              {% else %}
+                {{ unknown_chip | safe }}
+              {% endif %}
+            </dd>
+          </div>
+        </dl>
+        <div class="flex flex-col gap-2">
+          <h3 class="text-[13px] font-bold text-sand-900">Approved IT subject tags</h3>
+          <div class="flex flex-wrap gap-2">
+            {% for tag in s.subject_tags %}
+              <span class="rounded-full px-3 py-1.5 text-[13px] font-semibold bg-teal-50 text-teal-700">{{ tag }}</span>
+            {% else %}
+              {{ unknown_chip | safe }}
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      {% if s.notes %}
+        <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-3">
+          <h2 class="font-display font-bold text-[22px] text-sand-900">Additional sourced notes</h2>
+          <p class="text-[15px] leading-[1.7] text-sand-700">{{ s.notes }}</p>
+        </section>
+      {% endif %}
+    </div>
+
+    <aside class="flex flex-col gap-5">
+      <div class="bg-steel-700 rounded-[28px] p-6 text-white flex flex-col gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-5 h-5 text-saffron-300"></i>
+          <h2 class="font-display font-bold text-[20px]">Honest data</h2>
+        </div>
+        <p class="text-sm text-steel-100 leading-relaxed">Unknown values are never guessed. GradBridge shares sourced information; the funder decides who receives the award.</p>
+      </div>
+    </aside>
   </div>
 </div>
 {% endblock %}

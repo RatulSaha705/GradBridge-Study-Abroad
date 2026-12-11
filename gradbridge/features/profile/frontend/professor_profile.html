@@ -1,37 +1,133 @@
-{% extends "base.html" %}
+{% extends "app_base.html" %}
+{% set active_nav = "profile" %}
+{% set page_crumb = "Research profile" %}
+{% set u = user if user is defined and user else (current_user if current_user is defined and current_user else {}) %}
+{% set p = u.profile if u and u.profile else {} %}
+{% set name_parts = (u.name or 'P').split() %}
+{% set initials = (name_parts[0][0] ~ (name_parts[1][0] if name_parts|length > 1 else '')) | upper %}
+{% set areas_val = (p.research_areas | join(', ')) if (p.research_areas is iterable and p.research_areas is not string) else (p.research_areas or '') %}
+{% set pubs_val = (p.publications | join('\n')) if (p.publications is iterable and p.publications is not string) else (p.publications or '') %}
+{% set funding_val = p.funding_availability or 'Unknown' %}
+
 {% block title %}Professor Profile — GradBridge{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto bg-white rounded-xl border border-slate-200 p-8">
-  <h1 class="text-2xl font-bold text-slate-900">Professor Research Profile</h1>
-  <form method="POST" class="mt-6 space-y-4">
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Full Name</label>
-      <input type="text" name="name" value="{{ user.name }}" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+<div class="flex flex-wrap justify-between items-end gap-4">
+  <div>
+    <div class="text-xs font-bold tracking-[0.12em] text-teal-600 uppercase">Profile</div>
+    <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">Research profile</h1>
+  </div>
+  <a href="/dashboard/" class="text-sm font-semibold text-teal-600 hover:underline">&larr; Back to dashboard</a>
+</div>
+
+<div class="flex flex-wrap gap-[22px] items-start">
+  <!-- Aside -->
+  <aside class="w-full lg:flex-[0_0_300px] flex flex-col gap-4">
+    <div class="bg-white border border-sand-200 rounded-[28px] p-[26px] flex flex-col items-center text-center gap-2.5">
+      <div class="w-[104px] h-[124px] rounded-[999px_999px_26px_26px] bg-teal-600 text-white font-display font-extrabold text-[36px] flex items-end justify-center pb-[22px]">
+        {{ initials }}
+      </div>
+      <h2 class="font-display font-bold text-2xl mt-1.5 text-sand-900">{{ u.name }}</h2>
+      <p class="text-sm text-sand-500">{{ p.institution if p.institution else 'Institution not set' }}</p>
+      {% if u.is_verified %}
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-200">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>Professor &middot; Verified</span>
+        </span>
+      {% else %}
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-saffron-50 text-saffron-700 border border-saffron-200">
+          <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+          <span>Pending verification</span>
+        </span>
+      {% endif %}
     </div>
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Institution</label>
-      <input type="text" name="institution" value="{{ user.profile.institution or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+
+    <div class="bg-steel-700 rounded-3xl p-5 text-white flex flex-col gap-2">
+      <div class="text-sm font-bold">Shown publicly in the directory</div>
+      <p class="text-[13px] leading-[1.55] text-steel-100">
+        Institution, research areas, lab, publications with links and funding status. Your email is never shown; students use connection requests.
+      </p>
     </div>
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Research Areas (comma-separated)</label>
-      <input type="text" name="research_areas" value="{{ (user.profile.research_areas or []) | join(', ') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-    </div>
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Selected Publications (comma-separated titles or DOIs)</label>
-      <input type="text" name="publications" value="{{ (user.profile.publications or []) | join(', ') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-    </div>
-    <div>
-      <label class="block text-sm font-medium text-slate-700">RA/TA Funding Availability</label>
-      <select name="funding_availability" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-        {% for opt in ["Available", "Limited", "Not Currently Available", "Unknown"] %}
-          <option value="{{ opt }}" {% if user.profile.funding_availability == opt %}selected{% endif %}>{{ opt }}</option>
+  </aside>
+
+  <!-- Form -->
+  <form method="POST" id="profile-form" class="flex-[1_1_520px] min-w-0 flex flex-col gap-4">
+    <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
+      <h2 class="font-display font-bold text-xl">Identity &amp; institution</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="name" class="text-sm font-semibold text-sand-700">Full name</label>
+          <input id="name" name="name" type="text" required value="{{ u.name or '' }}"
+                 class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="institution" class="text-sm font-semibold text-sand-700">Institution</label>
+          <input id="institution" name="institution" type="text" value="{{ p.institution or '' }}" placeholder="e.g. University of Toronto"
+                 class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="research_areas" class="text-sm font-semibold text-sand-700">Research areas</label>
+        <input id="research_areas" name="research_areas" type="text" value="{{ areas_val }}" placeholder="NLP, Distributed Systems, Computer Vision"
+               class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+        <span class="text-xs text-sand-500">Only approved IT subjects appear in search filters.</span>
+      </div>
+    </section>
+
+    <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-3.5">
+      <h2 class="font-display font-bold text-xl">Selected publications</h2>
+      <div class="flex flex-col gap-1.5">
+        <label for="publications" class="text-sm font-semibold text-sand-700">Publications (one per line or DOI)</label>
+        <textarea id="publications" name="publications" rows="4" placeholder="Paste a DOI (10.xxxx/…) or publication title per line"
+                  class="w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 p-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100 resize-none">{{ pubs_val }}</textarea>
+      </div>
+    </section>
+
+    <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-3.5">
+      <h2 class="font-display font-bold text-xl">RA/TA funding availability</h2>
+      <div role="radiogroup" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        {% for val, title, note, is_dashed in [
+          ('Available', 'Available', 'Funded openings now', False),
+          ('Limited', 'Limited', 'Partial or competitive', False),
+          ('Not Currently Available', 'Not currently', 'No funding this cycle', False),
+          ('Unknown', 'Unknown', 'Shown as Unknown', True)
+        ] %}
+        <label class="cursor-pointer">
+          <input type="radio" name="funding_availability" value="{{ val }}" {% if funding_val == val %}checked{% endif %} class="peer sr-only">
+          <div class="h-full p-3 rounded-2xl border-[1.5px] {% if is_dashed %}border-dashed border-sand-300{% else %}border-sand-200{% endif %} bg-white peer-checked:border-2 peer-checked:border-solid peer-checked:border-saffron-600 peer-checked:bg-saffron-50 flex flex-col gap-1 transition">
+            <span class="text-sm font-bold text-sand-900">{{ title }}</span>
+            <span class="text-xs text-sand-500">{{ note }}</span>
+          </div>
+        </label>
         {% endfor %}
-      </select>
+      </div>
+    </section>
+
+    <!-- Save Bar -->
+    <div class="bg-white border border-sand-200 rounded-[22px] px-[18px] py-3.5 flex items-center gap-3 flex-wrap">
+      <div id="save-status" class="text-[13px] text-sand-500 flex items-center gap-2">
+        <span>All changes saved</span>
+      </div>
+      <div class="ml-auto flex items-center gap-2.5">
+        <a href="/profile/" class="h-11 px-4 rounded-full text-sm font-semibold text-teal-600 hover:bg-teal-50 inline-flex items-center transition">Discard</a>
+        <button type="submit" class="h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-sm font-bold transition">
+          Save Professor Profile
+        </button>
+      </div>
     </div>
-    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">
-      Save Professor Profile
-    </button>
   </form>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const form = document.getElementById('profile-form');
+  const statusEl = document.getElementById('save-status');
+  if (form && statusEl) {
+    form.addEventListener('input', () => {
+      statusEl.innerHTML = '<span class="w-2 h-2 rounded-full bg-saffron-400"></span><span class="font-semibold text-saffron-700">Unsaved changes</span>';
+    });
+  }
+</script>
 {% endblock %}

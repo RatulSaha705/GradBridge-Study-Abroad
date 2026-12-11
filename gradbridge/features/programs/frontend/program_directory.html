@@ -1,93 +1,166 @@
-{% extends "base.html" %}
+{% extends "app_base.html" if current_user else "base.html" %}
+{% set active_nav = "programs" %}
+{% set page_crumb = "Program directory" %}
 {% block title %}Program Requirements Directory — GradBridge{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
-  <div class="flex flex-wrap items-center justify-between gap-4">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900">University &amp; Program Requirements Directory</h1>
-      <p class="text-sm text-slate-600 mt-1">Master's and PhD programs in approved IT subjects across the USA, Canada, Australia, and Germany. Always confirm details on the official source link.</p>
+{% set ckeys = {'USA': 'usa', 'United States': 'usa', 'Canada': 'canada', 'Australia': 'australia', 'Germany': 'germany'} %}
+{% set cchip = {'usa': 'bg-clay-500', 'canada': 'bg-teal-600', 'australia': 'bg-saffron-600', 'germany': 'bg-moss-500'} %}
+{% set ctint = {'usa': 'bg-clay-500/15', 'canada': 'bg-teal-600/15', 'australia': 'bg-saffron-600/15', 'germany': 'bg-moss-500/15'} %}
+{% set calt = {'usa': 'Sandstone campus building, USA', 'canada': 'Stone library façade, Canada', 'australia': 'Sandstone quadrangle, Australia', 'germany': 'Campus behind autumn trees, Germany'} %}
+<div class="{% if not current_user %}max-w-[1200px] w-full mx-auto px-6 lg:px-10 py-10 {% endif %}flex flex-col gap-[22px]">
+
+  <!-- Header -->
+  <div class="flex flex-wrap justify-between items-end gap-4">
+    <div class="max-w-[720px]">
+      <div class="text-xs font-bold tracking-[0.12em] uppercase text-clay-500">Module 1 · Programs</div>
+      <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">University &amp; program requirements</h1>
+      <p class="text-sm leading-[1.55] text-sand-500 mt-1">Master's and PhD programs in approved IT subjects across the USA, Canada, Australia and Germany. Always confirm details on the official source link.</p>
     </div>
     {% if current_user and current_user.role == 'student' %}
-      <a href="{{ url_for('programs.saved_programs') }}" class="bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 text-sm font-medium px-4 py-2 rounded-lg">
-        My Saved Programs ({{ saved_ids | length }})
+      <a href="{{ url_for('programs.saved_programs') }}" class="h-11 px-5 rounded-full bg-steel-50 border-[1.5px] border-steel-100 text-steel-700 text-sm font-bold inline-flex items-center gap-2 hover:bg-steel-100 transition">
+        <i data-lucide="bookmark" class="w-4 h-4 fill-steel-700"></i>
+        My saved programs · {{ saved_ids | length }}
       </a>
     {% endif %}
   </div>
 
-  <form method="GET" class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-      <input type="text" name="q" value="{{ filters.q }}" placeholder="Search program, university, or subject..." class="md:col-span-2 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      <select name="country" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-        <option value="">All 4 Countries</option>
-        {% for c in countries %}<option value="{{ c }}" {% if filters.country == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
-      </select>
-      <select name="degree_level" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-        <option value="">Master's &amp; PhD</option>
-        {% for d in degree_levels %}<option value="{{ d }}" {% if filters.degree_level == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
-      </select>
+  <!-- Filter card (M1-a) -->
+  <form method="GET" class="bg-white border border-sand-200 rounded-3xl p-[18px] flex flex-col gap-3">
+    <div class="grid grid-cols-1 md:grid-cols-[2.2fr_1fr_1fr_1fr] gap-3">
+      <div class="relative">
+        <i data-lucide="search" class="w-[17px] h-[17px] text-sand-500 absolute left-3.5 top-[14px] pointer-events-none"></i>
+        <input type="text" name="q" value="{{ filters.q }}" placeholder="Search program, university or subject…" class="h-[46px] w-full rounded-full border-[1.5px] border-sand-200 bg-sand-50 pl-[42px] pr-4 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none" />
+      </div>
+      <div class="relative">
+        <select name="country" class="h-[46px] w-full appearance-none rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 pr-10 text-sm text-sand-900 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none">
+          <option value="">All 4 countries</option>
+          {% for c in countries %}<option value="{{ c }}" {% if filters.country == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+        <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-[15px] text-sand-500 pointer-events-none"></i>
+      </div>
+      <div class="relative">
+        <select name="degree_level" class="h-[46px] w-full appearance-none rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 pr-10 text-sm text-sand-900 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none">
+          <option value="">Master's &amp; PhD</option>
+          {% for d in degree_levels %}<option value="{{ d }}" {% if filters.degree_level == d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+        </select>
+        <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-[15px] text-sand-500 pointer-events-none"></i>
+      </div>
+      <div class="relative">
+        <select name="subject" class="h-[46px] w-full appearance-none rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 pr-10 text-sm text-sand-900 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none">
+          <option value="">All IT subjects</option>
+          {% for s in subjects %}<option value="{{ s }}" {% if filters.subject == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+        </select>
+        <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-[15px] text-sand-500 pointer-events-none"></i>
+      </div>
     </div>
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-      <select name="subject" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-        <option value="">All IT Subjects</option>
-        {% for s in subjects %}<option value="{{ s }}" {% if filters.subject == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
-      </select>
-      <input type="text" name="intake" value="{{ filters.intake }}" placeholder="Intake (e.g., Fall 2027)" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      <select name="gre_policy" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-        <option value="">Any GRE policy</option>
-        {% for g in gre_policies %}<option value="{{ g }}" {% if filters.gre_policy == g %}selected{% endif %}>GRE: {{ g }}</option>{% endfor %}
-      </select>
-      <select name="sort_by" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-        <option value="name_asc" {% if filters.sort_by == 'name_asc' %}selected{% endif %}>Sort: Program (A–Z)</option>
-        <option value="institution_asc" {% if filters.sort_by == 'institution_asc' %}selected{% endif %}>Sort: University (A–Z)</option>
-        <option value="verified_desc" {% if filters.sort_by == 'verified_desc' %}selected{% endif %}>Sort: Recently Verified</option>
-      </select>
-    </div>
-    <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
-      <a href="{{ url_for('programs.directory') }}" class="text-sm text-slate-600 hover:underline px-3 py-2">Reset</a>
-      <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2 rounded-lg">Search</button>
+    <div class="flex flex-wrap items-center gap-3">
+      <input type="text" name="intake" value="{{ filters.intake }}" placeholder="Intake (e.g. Fall 2027)" class="h-[42px] w-full sm:w-[200px] rounded-xl border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-sm text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none" />
+      <div class="relative">
+        <select name="gre_policy" class="h-[42px] appearance-none rounded-xl border-[1.5px] border-sand-200 bg-sand-50 px-3.5 pr-10 text-sm text-sand-900 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none">
+          <option value="">Any GRE policy</option>
+          {% for g in gre_policies %}<option value="{{ g }}" {% if filters.gre_policy == g %}selected{% endif %}>GRE: {{ g }}</option>{% endfor %}
+        </select>
+        <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-[13px] text-sand-500 pointer-events-none"></i>
+      </div>
+      <div class="relative">
+        <select name="sort_by" class="h-[42px] appearance-none rounded-xl border-[1.5px] border-sand-200 bg-sand-50 px-3.5 pr-10 text-sm text-sand-900 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none">
+          <option value="name_asc" {% if filters.sort_by == 'name_asc' %}selected{% endif %}>Sort: program A–Z</option>
+          <option value="institution_asc" {% if filters.sort_by == 'institution_asc' %}selected{% endif %}>Sort: university A–Z</option>
+          <option value="verified_desc" {% if filters.sort_by == 'verified_desc' %}selected{% endif %}>Sort: recently verified</option>
+        </select>
+        <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-[13px] text-sand-500 pointer-events-none"></i>
+      </div>
+      <div class="ml-auto flex items-center gap-2">
+        <a href="{{ url_for('programs.directory') }}" class="h-[42px] px-4 rounded-full inline-flex items-center text-sm font-semibold text-teal-600 hover:bg-teal-50 transition">Reset</a>
+        <button type="submit" class="h-[42px] px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-sm font-bold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+          <i data-lucide="search" class="w-4 h-4"></i> Search
+        </button>
+      </div>
     </div>
   </form>
 
-  <p class="text-sm text-slate-500">Showing <strong>{{ programs | length }}</strong> program(s)</p>
+  <!-- Results meta -->
+  <div class="flex flex-wrap justify-between items-center gap-3 text-sm text-sand-500">
+    <p>Showing <strong class="text-sand-900">{{ programs | length }}</strong> program(s)</p>
+    <div class="flex flex-wrap items-center gap-4 text-xs">
+      <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-[3px] bg-saffron-50 border border-saffron-200"></span>Needs institutional confirmation</span>
+      <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-[3px] bg-sand-100 border border-dashed border-sand-300"></span>Unknown</span>
+    </div>
+  </div>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <!-- Grid -->
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
     {% for p in programs %}
-      <div class="bg-white rounded-xl border border-slate-200 p-5 flex flex-col justify-between gap-4">
-        <div>
-          <div class="flex flex-wrap items-center gap-2 mb-2">
-            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ p.country }}</span>
-            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">{{ p.degree_level }}</span>
-            {% if p.equivalence_status != 'Converted to universal 4.0 CGPA' %}
-              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">{{ p.equivalence_status }}</span>
-            {% endif %}
-          </div>
-          <a href="{{ url_for('programs.program_detail', program_id=p.id) }}" class="text-lg font-bold text-slate-900 hover:text-indigo-700">{{ p.program_name }}</a>
-          <p class="text-sm text-slate-600 mt-0.5">{{ p.institution_name }} • Intake: {{ p.intake }}</p>
-          <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
-            <div><dt class="font-semibold text-slate-500">Min CGPA (4.0)</dt><dd>{{ p.min_cgpa_4 if p.min_cgpa_4 is not none else 'Unknown' }}</dd></div>
-            <div><dt class="font-semibold text-slate-500">IELTS</dt><dd>{{ p.ielts_min if p.ielts_min is not none else 'Unknown' }}</dd></div>
-            <div><dt class="font-semibold text-slate-500">GRE</dt><dd>{{ p.gre_policy }}</dd></div>
-            <div><dt class="font-semibold text-slate-500">Tuition</dt>
-              <dd>{% if p.tuition_amount is not none %}{{ p.tuition_amount }} {{ p.tuition_currency }} ({{ p.tuition_period }}){% else %}Unknown{% endif %}</dd></div>
-          </dl>
-          <div class="mt-3 flex flex-wrap gap-1.5">
-            {% for tag in p.subject_tags %}<span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600">{{ tag }}</span>{% endfor %}
-          </div>
-        </div>
-        <div class="flex items-center justify-between pt-3 border-t border-slate-100 text-sm">
-          <a href="{{ url_for('programs.program_detail', program_id=p.id) }}" class="text-indigo-600 font-medium hover:underline">View Requirements →</a>
+      {% set ck = ckeys.get(p.country, '') %}
+      <div class="bg-white border border-sand-200 rounded-[26px] overflow-hidden flex flex-col">
+        <div class="relative h-[140px] rounded-b-[120px_34px] overflow-hidden {{ ctint.get(ck, 'bg-sand-100') }}">
+          {% if ck %}
+            <img src="/assets/images/Module-1/b3-program-card-cover-{{ ck }}.jpg" alt="{{ calt[ck] }}" onerror="this.style.display='none'" class="w-full h-[140px] object-cover rounded-b-[120px_34px]" />
+          {% endif %}
+          <span class="absolute top-3.5 left-3.5 rounded-full px-2.5 py-1 text-xs font-bold text-white {{ cchip.get(ck, 'bg-steel-700') }}">{{ p.country }}</span>
           {% if current_user and current_user.role == 'student' %}
-            <form method="POST" action="{{ url_for('programs.toggle_save', program_id=p.id) }}">
-              <button type="submit" class="text-xs font-semibold px-3 py-1.5 rounded-lg border {% if p.id in saved_ids %}bg-amber-50 border-amber-300 text-amber-800{% else %}bg-white border-slate-300 text-slate-700 hover:bg-slate-50{% endif %}">
-                {{ "★ Saved" if p.id in saved_ids else "☆ Save" }}
+            <form method="POST" action="{{ url_for('programs.toggle_save', program_id=p.id) }}" class="absolute top-3 right-3">
+              <button type="submit" aria-label="{{ 'Remove from saved programs' if p.id in saved_ids else 'Save program' }}" class="w-9 h-9 rounded-full inline-flex items-center justify-center transition {% if p.id in saved_ids %}bg-saffron-300 hover:bg-saffron-400{% else %}bg-white/90 hover:bg-white{% endif %}">
+                <i data-lucide="bookmark" class="w-4 h-4 text-steel-700 {% if p.id in saved_ids %}fill-steel-700{% endif %}"></i>
               </button>
             </form>
           {% endif %}
         </div>
+        <div class="px-[18px] pt-3.5 pb-[18px] flex flex-col gap-2.5 flex-1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="rounded-full px-2.5 py-1 text-[11px] font-bold bg-sand-100 text-sand-700">{{ p.degree_level }}</span>
+            {% if p.equivalence_status != 'Converted to universal 4.0 CGPA' %}
+              <span class="rounded-full px-2.5 py-1 text-[11px] font-bold bg-saffron-50 text-saffron-700 border border-saffron-200">{{ p.equivalence_status }}</span>
+            {% endif %}
+          </div>
+          <div>
+            <a href="{{ url_for('programs.program_detail', program_id=p.id) }}" class="font-display font-bold text-[19px] leading-[1.25] text-sand-900 hover:text-clay-600">{{ p.program_name }}</a>
+            <p class="text-[13px] text-sand-500 mt-[3px]">{{ p.institution_name }} · Intake: {{ p.intake }}</p>
+          </div>
+          <dl class="grid grid-cols-2 gap-2 bg-sand-50 rounded-[14px] px-3 py-2.5">
+            <div>
+              <dt class="text-[10px] font-bold tracking-[0.08em] uppercase text-sand-500">Min CGPA (4.0)</dt>
+              <dd class="text-sm font-bold {{ 'text-sand-500' if p.min_cgpa_4 is none else 'text-sand-900' }}">{{ p.min_cgpa_4 if p.min_cgpa_4 is not none else 'Unknown' }}</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] font-bold tracking-[0.08em] uppercase text-sand-500">IELTS</dt>
+              <dd class="text-sm font-bold {{ 'text-sand-500' if p.ielts_min is none else 'text-sand-900' }}">{{ p.ielts_min if p.ielts_min is not none else 'Unknown' }}</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] font-bold tracking-[0.08em] uppercase text-sand-500">GRE</dt>
+              <dd class="text-sm font-bold {% if p.gre_policy == 'Required' %}text-clay-500{% elif p.gre_policy == 'Unknown' %}text-sand-500{% else %}text-sand-900{% endif %}">{{ p.gre_policy }}</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] font-bold tracking-[0.08em] uppercase text-sand-500">Tuition</dt>
+              <dd class="text-[13px] font-bold {{ 'text-sand-500' if p.tuition_amount is none else 'text-sand-900' }}">{% if p.tuition_amount is not none %}{{ p.tuition_amount }} {{ p.tuition_currency }} <span class="font-semibold text-sand-500">({{ p.tuition_period }})</span>{% else %}Unknown{% endif %}</dd>
+            </div>
+          </dl>
+          <div class="flex flex-wrap gap-1.5">
+            {% for tag in p.subject_tags %}<span class="rounded-full px-[9px] py-[3px] text-[11px] font-semibold bg-teal-50 text-teal-700">{{ tag }}</span>{% endfor %}
+          </div>
+          <a href="{{ url_for('programs.program_detail', program_id=p.id) }}" class="mt-auto h-10 rounded-full border-[1.5px] border-teal-600 bg-white text-teal-600 hover:bg-teal-50 hover:text-teal-700 text-sm font-semibold inline-flex items-center justify-center gap-2 transition">
+            View requirements <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </a>
+        </div>
       </div>
     {% else %}
-      <div class="md:col-span-2 bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">No programs matched your filters.</div>
+      <div class="md:col-span-2 xl:col-span-3 bg-white border-[1.5px] border-dashed border-sand-300 rounded-3xl p-[26px] flex flex-wrap gap-[22px] items-center">
+        <svg width="130" height="86" viewBox="0 0 130 86" fill="none" aria-hidden="true" class="shrink-0">
+          <ellipse cx="62" cy="78" rx="52" ry="6" fill="#F3EBDD"/>
+          <path d="M22 76V40a32 32 0 0 1 64 0v36" stroke="#EBBBA3" stroke-width="10" fill="none"/>
+          <rect x="14" y="70" width="80" height="8" rx="3" fill="#A0CDC6"/>
+          <circle cx="96" cy="34" r="13" stroke="#B9522F" stroke-width="5" fill="none"/>
+          <path d="M105 44l12 12" stroke="#B9522F" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+        <div class="flex-1 min-w-[220px]">
+          <h3 class="font-display font-bold text-[22px] text-sand-900">No programs matched your filters.</h3>
+          <p class="text-sm text-sand-500 mt-1">Try another country, subject or intake.</p>
+        </div>
+        <a href="{{ url_for('programs.directory') }}" class="h-[42px] px-5 rounded-full border-[1.5px] border-teal-600 bg-white text-teal-600 hover:bg-teal-50 text-sm font-semibold inline-flex items-center gap-2 transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset filters
+        </a>
+      </div>
     {% endfor %}
   </div>
 </div>

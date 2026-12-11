@@ -1,16 +1,37 @@
-{% extends "base.html" %}
+{% extends "app_base.html" if current_user else "base.html" %}
+{% set active_nav = "communities" %}
+{% set page_crumb = "Edit reply" %}
 {% block title %}Edit comment — GradBridge{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto bg-white rounded-xl border border-slate-200 p-8">
-  <h1 class="text-2xl font-bold text-slate-900">Edit comment</h1>
-  <form method="POST" class="mt-5 space-y-4">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-    <textarea name="body" rows="5" required maxlength="{{ comment_max }}" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">{{ comment.body }}</textarea>
-    <div class="flex items-center gap-3">
-      <button type="submit" class="bg-indigo-600 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">Save changes</button>
-      <a href="{{ url_for('communities.view_post', post_id=post._id) }}" class="text-sm text-slate-600">Cancel</a>
-    </div>
-  </form>
+<div class="w-full max-w-[900px] flex flex-col gap-5">
+  <a href="{{ url_for('communities.view_post', post_id=post._id) }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-600 hover:underline self-start"><i data-lucide="arrow-left" class="w-4 h-4"></i>Back to the post</a>
+
+  <div class="bg-steel-50 border border-steel-100 rounded-[20px] px-[18px] py-3.5">
+    <div class="text-[11px] font-bold tracking-[0.08em] uppercase text-steel-600">Replying to</div>
+    <p class="text-[15px] font-bold text-sand-900 mt-0.5 break-words">{{ post.title }}</p>
+  </div>
+
+  <div class="bg-white border border-sand-200 rounded-[28px] p-6 sm:p-[26px] flex flex-col gap-3.5">
+    <h1 class="font-display font-bold text-[28px] tracking-[-0.02em] text-sand-900">Edit your reply</h1>
+    <form method="POST" class="flex flex-col gap-3.5">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <label for="comment-body" class="sr-only">Reply text</label>
+      <textarea id="comment-body" name="body" rows="5" required maxlength="{{ comment_max }}" class="h-[160px] w-full rounded-2xl border-[1.5px] border-sand-200 bg-sand-50 px-3.5 py-3 text-[15px] leading-[1.6] text-sand-900 resize-y focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">{{ comment.body }}</textarea>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span class="text-xs text-sand-500"><span id="comment-count">{{ (comment.body or '') | length }}</span> / {{ comment_max }} &middot; the reply will show "edited"</span>
+        <div class="flex items-center gap-2.5">
+          <a href="{{ url_for('communities.view_post', post_id=post._id) }}" class="h-11 px-4 inline-flex items-center rounded-full text-[15px] font-semibold text-teal-600 hover:bg-teal-50 transition">Cancel</a>
+          <button type="submit" class="h-11 px-[22px] inline-flex items-center rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">Save changes</button>
+        </div>
+      </div>
+    </form>
+  </div>
 </div>
+<script>
+  (function () {
+    var t = document.getElementById('comment-body'), n = document.getElementById('comment-count');
+    if (t && n) t.addEventListener('input', function () { n.textContent = t.value.length; });
+  })();
+</script>
 {% endblock %}

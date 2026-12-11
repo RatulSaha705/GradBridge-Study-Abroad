@@ -1,36 +1,127 @@
-{% extends "base.html" %}
+{% extends "app_base.html" %}
+{% set active_nav = "verify" %}
+{% set page_crumb = "Verification queue" %}
+{% set queue = pending_users if pending_users is defined else [] %}
+{% set prof_count = queue | selectattr('role', 'equalto', 'professor') | list | length %}
+{% set mentor_count = queue | selectattr('role', 'equalto', 'mentor') | list | length %}
+
 {% block title %}Verification Queue — GradBridge Admin{% endblock %}
 
 {% block content %}
-<div class="bg-white rounded-xl border border-slate-200 p-6">
-  <div class="flex items-center justify-between mb-4">
-    <h1 class="text-2xl font-bold text-slate-900">Professor &amp; Mentor Verification Queue</h1>
-    <a href="{{ url_for('dashboard.admin_dashboard') }}" class="text-sm text-indigo-600 hover:underline">Back to Dashboard</a>
+<!-- Header -->
+<div class="flex flex-wrap justify-between items-end gap-4">
+  <div>
+    <div class="text-xs font-bold tracking-[0.12em] text-steel-700 uppercase">People</div>
+    <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">Professor &amp; mentor verification</h1>
+    <p class="text-sm text-sand-500 mt-1">Check identity and affiliation before approving. Approved users get a visible role badge.</p>
   </div>
+  <a href="/dashboard/" class="text-sm font-semibold text-teal-600 hover:underline">&larr; Back to control center</a>
+</div>
 
-  {% if pending_users %}
-    <div class="space-y-3">
-      {% for u in pending_users %}
-        <div class="border border-slate-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p class="font-semibold text-slate-900">{{ u.name }} <span class="text-xs uppercase px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 ml-1">{{ u.role }}</span></p>
-            <p class="text-sm text-slate-600">{{ u.email }}</p>
-            {% if u.role == 'professor' %}
-              <p class="text-xs text-slate-500 mt-1">Institution: {{ u.profile.institution or 'N/A' }} • Research: {{ (u.profile.research_areas or []) | join(', ') or 'N/A' }}</p>
+<!-- Filter Row -->
+<div class="flex flex-wrap justify-between items-center gap-3">
+  <div role="tablist" class="inline-flex bg-sand-100 rounded-full p-1">
+    <button type="button" onclick="filterQueue('all', this)" class="q-tab h-[38px] px-5 rounded-full text-sm font-bold bg-white text-sand-900 shadow-soft transition">
+      All &middot; {{ queue|length }}
+    </button>
+    <button type="button" onclick="filterQueue('professor', this)" class="q-tab h-[38px] px-5 rounded-full text-sm font-semibold text-sand-600 transition">
+      Professors &middot; {{ prof_count }}
+    </button>
+    <button type="button" onclick="filterQueue('mentor', this)" class="q-tab h-[38px] px-5 rounded-full text-sm font-semibold text-sand-600 transition">
+      Mentors &middot; {{ mentor_count }}
+    </button>
+  </div>
+  <span class="text-[13px] text-sand-500">Sorted by oldest request first</span>
+</div>
+
+{% if queue %}
+  <div id="queue-list" class="flex flex-col gap-3.5">
+    {% for person in queue %}
+      {% set parts = (person.name or 'U').split() %}
+      {% set init = (parts[0][0] ~ (parts[1][0] if parts|length > 1 else '')) | upper %}
+      {% set prof = person.profile if person.profile else {} %}
+      <article data-role="{{ person.role }}" class="queue-card bg-white border border-sand-200 rounded-3xl px-[22px] py-5 flex flex-wrap gap-[18px] items-center">
+        <!-- Arch Avatar -->
+        <div class="w-14 h-[66px] rounded-[999px_999px_16px_16px] flex items-end justify-center pb-2.5 font-display font-extrabold text-lg shrink-0
+          {% if person.role == 'professor' %}bg-teal-600 text-white{% else %}bg-saffron-400 text-sand-900{% endif %}">
+          {{ init }}
+        </div>
+
+        <!-- Identity -->
+        <div class="flex-[1_1_300px] min-w-0 flex flex-col gap-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-[17px] font-bold text-sand-900">{{ person.name }}</h2>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full {% if person.role == 'professor' %}bg-teal-50 text-teal-700{% else %}bg-saffron-50 text-saffron-700{% endif %}">
+              {{ person.role | capitalize }}
+            </span>
+          </div>
+          <div class="text-[13px] text-sand-500">{{ person.email }}</div>
+          <div class="text-[13px] text-sand-700">
+            {% if person.role == 'professor' %}
+              Institution: <strong>{{ prof.institution or 'Not provided' }}</strong>
+              {% if prof.research_areas or prof.research_area %}
+                &middot; Research: {{ (prof.research_areas | join(', ')) if (prof.research_areas is iterable and prof.research_areas is not string) else (prof.research_areas or prof.research_area) }}
+              {% endif %}
             {% else %}
-              <p class="text-xs text-slate-500 mt-1">University: {{ u.profile.university or 'N/A' }} ({{ u.profile.graduation_year or 'N/A' }})</p>
+              University: <strong>{{ prof.university or 'Not provided' }}</strong>
+              {% if prof.graduation_year %} &middot; Graduated {{ prof.graduation_year }}{% endif %}
             {% endif %}
           </div>
-          <form method="POST" action="{{ url_for('admin_panel.approve_verification', user_id=u._id) }}">
-            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
-              Approve &amp; Verify
+        </div>
+
+        <!-- Checks -->
+        <div class="min-w-[170px] flex flex-col gap-1.5 text-xs text-sand-600">
+          <span class="inline-flex items-center gap-1.5">
+            <i data-lucide="check" class="w-3.5 h-3.5 text-moss-500"></i>
+            <span>Email verified (OTP)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-saffron-600"></i>
+            <span>Requested {{ person.created_at.strftime('%d %b %Y') if person.created_at is defined and person.created_at and person.created_at is not string else 'recently' }}</span>
+          </span>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2.5">
+          <form method="POST" action="{{ url_for('admin_panel.approve_verification', user_id=person._id) }}">
+            <button type="submit" class="h-[42px] px-5 rounded-full bg-moss-500 hover:bg-moss-600 text-white text-sm font-bold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+              <span>Approve &amp; verify</span>
             </button>
           </form>
         </div>
-      {% endfor %}
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <!-- Empty State -->
+  <div class="bg-white border-[1.5px] border-dashed border-sand-300 rounded-3xl p-7 flex flex-wrap gap-[22px] items-center">
+    <svg class="w-[120px] h-20 shrink-0" viewBox="0 0 120 80" aria-hidden="true">
+      <ellipse cx="60" cy="70" rx="46" ry="7" fill="#F3EBDD"/>
+      <path d="M24 68 Q60 12 96 68" fill="none" stroke="#B4CF98" stroke-width="10" stroke-linecap="round"/>
+      <line x1="16" y1="68" x2="104" y2="68" stroke="#2A3B4D" stroke-width="4" stroke-linecap="round"/>
+      <path d="M50 48 L57 55 L72 38" fill="none" stroke="#4D7C2E" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="flex flex-col gap-1">
+      <h2 class="font-display font-bold text-[22px] text-sand-900">Everyone is verified</h2>
+      <p class="text-sm text-sand-500 max-w-[520px]">
+        All professor and mentor accounts are currently verified. New requests appear here after the person confirms their email.
+      </p>
     </div>
-  {% else %}
-    <p class="text-sm text-slate-500">All professor and mentor accounts are currently verified.</p>
-  {% endif %}
-</div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function filterQueue(role, btn) {
+    document.querySelectorAll('.q-tab').forEach(b => {
+      b.className = 'q-tab h-[38px] px-5 rounded-full text-sm font-semibold text-sand-600 transition';
+    });
+    btn.className = 'q-tab h-[38px] px-5 rounded-full text-sm font-bold bg-white text-sand-900 shadow-soft transition';
+    document.querySelectorAll('.queue-card').forEach(card => {
+      card.classList.toggle('hidden', role !== 'all' && card.dataset.role !== role);
+    });
+  }
+</script>
 {% endblock %}
