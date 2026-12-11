@@ -1,34 +1,76 @@
-{% extends "base.html" %}
+{% extends "app_base.html" if current_user else "base.html" %}
+{% set active_nav = "programs" %}
+{% set page_crumb = "Edit institution" if mode == "edit" else "Add institution" %}
 {% block title %}{{ "Edit" if mode == "edit" else "Add" }} Institution — GradBridge{% endblock %}
 
 {% block content %}
-<div class="max-w-xl mx-auto bg-white rounded-xl border border-slate-200 p-8">
-  <h1 class="text-2xl font-bold text-slate-900">{{ "Edit Institution" if mode == "edit" else "Add Institution" }}</h1>
-  <form method="POST" class="mt-6 space-y-4">
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Institution name *</label>
-      <input type="text" name="name" value="{{ institution.name or '' }}" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-    </div>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Country *</label>
-        <select name="country" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-          {% for c in countries %}<option value="{{ c }}" {% if institution.country == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
-        </select>
+{% set inp = "mt-1.5 h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none" %}
+{% set lbl = "block text-sm font-semibold text-sand-700" %}
+{% set cdot = {'USA': 'bg-clay-500', 'United States': 'bg-clay-500', 'Canada': 'bg-teal-600', 'Australia': 'bg-saffron-600', 'Germany': 'bg-moss-500'} %}
+{% set csel = {'USA': 'has-[:checked]:border-clay-500 has-[:checked]:bg-clay-50 has-[:checked]:text-clay-700', 'United States': 'has-[:checked]:border-clay-500 has-[:checked]:bg-clay-50 has-[:checked]:text-clay-700', 'Canada': 'has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 has-[:checked]:text-teal-700', 'Australia': 'has-[:checked]:border-saffron-600 has-[:checked]:bg-saffron-50 has-[:checked]:text-saffron-700', 'Germany': 'has-[:checked]:border-moss-500 has-[:checked]:bg-moss-50 has-[:checked]:text-moss-700'} %}
+<div class="{% if not current_user %}max-w-[1200px] w-full mx-auto px-6 lg:px-10 py-10 {% endif %}flex flex-col gap-[22px]">
+
+  <a href="{{ url_for('programs.admin_manage') }}" class="self-start text-sm font-semibold text-teal-600 hover:underline inline-flex items-center gap-1.5">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to program management
+  </a>
+
+  <div class="flex flex-wrap gap-[22px] items-start">
+    <form method="POST" class="flex-[1_1_560px] max-w-[720px] bg-white border border-sand-200 rounded-[30px] p-[30px] flex flex-col gap-[18px]">
+      <div class="flex items-center gap-4">
+        <div class="w-14 h-[66px] rounded-[999px_999px_14px_14px] bg-steel-700 flex items-end justify-center pb-3 shrink-0">
+          <i data-lucide="landmark" class="w-[26px] h-[26px] text-saffron-300"></i>
+        </div>
+        <div>
+          <div class="text-xs font-bold tracking-[0.12em] uppercase text-clay-500">Catalog</div>
+          <h1 class="font-display font-bold text-[32px] tracking-[-0.02em] text-sand-900">{{ "Edit institution" if mode == "edit" else "Add institution" }}</h1>
+        </div>
       </div>
+
       <div>
-        <label class="block text-sm font-medium text-slate-700">City</label>
-        <input type="text" name="city" value="{{ '' if institution.city == 'Unknown' else (institution.city or '') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <label class="{{ lbl }}">Institution name <span class="text-brick-500">*</span></label>
+        <input type="text" name="name" value="{{ institution.name or '' }}" required class="{{ inp }}" />
       </div>
-    </div>
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Official website</label>
-      <input type="url" name="website" value="{{ institution.website or '' }}" placeholder="https://..." class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-    </div>
-    <div class="flex items-center gap-3 pt-2">
-      <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">{{ "Save Changes" if mode == "edit" else "Add Institution" }}</button>
-      <a href="{{ url_for('programs.admin_manage') }}" class="text-sm text-slate-600 hover:underline">Cancel</a>
-    </div>
-  </form>
+
+      <div>
+        <span class="{{ lbl }}">Country <span class="text-brick-500">*</span></span>
+        <div class="mt-1.5 grid grid-cols-2 sm:grid-cols-4 gap-2.5" role="radiogroup" aria-label="Country">
+          {% for c in countries %}
+            <label class="h-[46px] rounded-[14px] border-[1.5px] border-sand-200 bg-white text-sand-700 text-sm font-semibold inline-flex items-center gap-2 px-3.5 cursor-pointer transition hover:border-sand-300 has-[:checked]:border-2 has-[:checked]:font-bold has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-teal-100 {{ csel.get(c, '') }}">
+              <input type="radio" name="country" value="{{ c }}" required class="sr-only" {% if institution.country == c or (not institution.country and loop.first) %}checked{% endif %} />
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ cdot.get(c, 'bg-steel-700') }}"></span>
+              {{ c }}
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-[1fr_1.4fr] gap-4">
+        <div>
+          <label class="{{ lbl }}">City</label>
+          <input type="text" name="city" value="{{ '' if institution.city == 'Unknown' else (institution.city or '') }}" class="{{ inp }}" />
+        </div>
+        <div>
+          <label class="{{ lbl }}">Official website</label>
+          <input type="url" name="website" value="{{ institution.website or '' }}" placeholder="https://..." class="{{ inp }}" />
+        </div>
+      </div>
+
+      <div class="border-t border-sand-100 pt-[18px] flex justify-end gap-2.5">
+        <a href="{{ url_for('programs.admin_manage') }}" class="h-11 px-4 rounded-full inline-flex items-center text-[15px] font-semibold text-teal-600 hover:bg-teal-50 transition">Cancel</a>
+        <button type="submit" class="h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">{{ "Save changes" if mode == "edit" else "Add institution" }}</button>
+      </div>
+    </form>
+
+    <aside class="flex-[0_1_320px] min-w-[240px] flex flex-col gap-4">
+      <div class="bg-white border border-sand-200 rounded-3xl p-5">
+        <div class="text-[15px] font-bold text-sand-900">After you add it</div>
+        <p class="text-[13px] text-sand-600 mt-1">The institution appears in the program form's dropdown. Students only see it through its published programs.</p>
+      </div>
+      <div class="bg-brick-50 border border-brick-200 rounded-3xl p-5">
+        <div class="text-[15px] font-bold text-brick-700 flex items-center gap-2"><i data-lucide="triangle-alert" class="w-4 h-4"></i> Deleting an institution</div>
+        <p class="text-[13px] text-brick-700 mt-1">Only possible when it has no programs. The table asks "Delete this institution?" first.</p>
+      </div>
+    </aside>
+  </div>
 </div>
 {% endblock %}

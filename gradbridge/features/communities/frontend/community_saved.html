@@ -1,15 +1,39 @@
-{% extends "base.html" %}
+{% extends "app_base.html" if current_user else "base.html" %}
 {% from "community_macros.html" import post_card %}
+{% set active_nav = "communities" %}
+{% set page_crumb = "Saved discussions" %}
 {% block title %}Saved discussions — GradBridge{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto space-y-3">
-  <a href="{{ url_for('communities.index') }}" class="text-sm text-indigo-600 hover:underline">← All communities</a>
-  <h1 class="text-2xl font-bold text-slate-900">Saved discussions</h1>
-  {% for p in posts %}
-    {{ post_card(p, post_types) }}
-  {% else %}
-    <p class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">Nothing saved yet.</p>
-  {% endfor %}
+<div class="w-full max-w-[900px] flex flex-col gap-5">
+  <a href="{{ url_for('communities.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-600 hover:underline self-start"><i data-lucide="arrow-left" class="w-4 h-4"></i>All communities</a>
+
+  <div>
+    <div class="text-xs font-bold tracking-[0.12em] uppercase text-moss-600">Communities</div>
+    <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">Saved discussions</h1>
+    <p class="text-sm text-sand-500 mt-1">Threads you bookmarked across all hubs, newest first.</p>
+  </div>
+
+  <div class="flex flex-col gap-3">
+    {% for p in posts %}
+      <div class="relative [&>a]:pr-16">
+        {{ post_card(p, post_types) }}
+        <span class="pointer-events-none absolute right-4 top-4 w-[38px] h-[38px] rounded-full bg-saffron-100 inline-flex items-center justify-center" aria-hidden="true">
+          <i data-lucide="bookmark" class="w-4 h-4 fill-current text-saffron-600"></i>
+        </span>
+      </div>
+    {% else %}
+      <div class="bg-white border-[1.5px] border-dashed border-sand-300 rounded-[22px] p-8 flex flex-col items-center text-center gap-2">
+        <svg width="110" height="76" viewBox="0 0 110 76" aria-hidden="true">
+          <path d="M20 70 V38 a35 35 0 0 1 70 0 V70 Z" class="fill-moss-200"></path>
+          <rect x="8" y="64" width="94" height="8" rx="4" class="fill-steel-700"></rect>
+          <path d="M47 22 h16 v26 l-8 -6 l-8 6 Z" class="fill-clay-500"></path>
+        </svg>
+        <h2 class="font-display font-bold text-xl text-sand-900 mt-1">Nothing saved yet</h2>
+        <p class="text-sm text-sand-500">Tap Save on any post to keep it here.</p>
+        <a href="{{ url_for('communities.index') }}" class="mt-2 h-11 px-[22px] inline-flex items-center gap-2 rounded-full bg-white border-[1.5px] border-teal-600 text-teal-600 text-[15px] font-semibold hover:bg-teal-50 hover:text-teal-700 transition">Browse hubs</a>
+      </div>
+    {% endfor %}
+  </div>
 </div>
 {% endblock %}

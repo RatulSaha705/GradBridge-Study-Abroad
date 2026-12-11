@@ -1,53 +1,93 @@
-{% extends "base.html" %}
-{% from "community_macros.html" import post_card %}
+{% extends "app_base.html" if current_user else "base.html" %}
+{% from "community_macros.html" import post_card, stamp %}
+{% set active_nav = "communities" %}
+{% set page_crumb = community.name %}
 {% block title %}{{ community.name }} — GradBridge{% endblock %}
 
 {% block content %}
-<div class="space-y-5">
-  <a href="{{ url_for('communities.index') }}" class="text-sm text-indigo-600 hover:underline">← All communities</a>
+{% set banner_tint = {'USA': 'bg-clay-500', 'Canada': 'bg-teal-600', 'Australia': 'bg-saffron-600', 'Germany': 'bg-moss-500'} %}
+{% set img_country = (community.country or '') | lower %}
+{% set field_cls = "h-11 rounded-full border-[1.5px] border-sand-200 bg-sand-50 text-sm text-sand-900 focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100" %}
 
-  <div class="bg-white rounded-xl border border-slate-200 p-6 flex flex-wrap items-center justify-between gap-4">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900">{{ community.name }}</h1>
-      <p class="text-sm text-slate-600">{{ community.country }} • {{ members }} member(s)</p>
+<a href="{{ url_for('communities.index') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-600 hover:underline self-start"><i data-lucide="arrow-left" class="w-4 h-4"></i>All communities</a>
+
+<!-- Banner -->
+<div class="relative min-h-[210px] rounded-[30px] overflow-hidden {{ banner_tint.get(community.country, 'bg-steel-700') }}">
+  <img src="/assets/images/Module-1/b3-community-hub-banner-{{ img_country }}.jpg" alt="" class="absolute inset-0 w-full h-full object-cover" onerror="this.style.display='none'" />
+  <div class="absolute inset-0 bg-gradient-to-r from-[rgba(31,44,58,0.88)] from-30% to-[rgba(31,44,58,0.25)]"></div>
+  <div class="relative min-h-[210px] px-[30px] py-6 flex items-center gap-[22px] flex-wrap">
+    {{ stamp(community.country, size='w-[92px] h-[92px] text-[22px]') }}
+    <div class="flex-1 min-w-[220px]">
+      <h1 class="font-display font-bold text-[32px] sm:text-[40px] leading-tight text-white break-words">{{ community.name }}</h1>
+      <p class="text-[15px] text-steel-100 mt-1">{{ community.country }} &middot; {{ members }} member{{ '' if members == 1 else 's' }}{% if joined %} &middot; <strong class="text-moss-200 inline-flex items-center gap-1"><i data-lucide="check" class="w-4 h-4"></i>Joined</strong>{% endif %}</p>
     </div>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
       {% if current_user.role == 'student' %}
         <form method="POST" action="{{ url_for('communities.leave' if joined else 'communities.join', slug=community.slug) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-          <button type="submit" class="border border-slate-300 text-sm px-4 py-2 rounded-lg">{{ "Leave" if joined else "Join" }}</button>
+          <button type="submit" class="h-[46px] px-[22px] rounded-full border-[1.5px] border-white text-white text-[15px] font-semibold hover:bg-white/10 transition">{{ "Leave" if joined else "Join" }}</button>
         </form>
       {% endif %}
       {% if may_post %}
-        <a href="{{ url_for('communities.new_post', slug=community.slug) }}" class="bg-indigo-600 text-white text-sm font-medium px-4 py-2 rounded-lg">+ New post</a>
+        <a href="{{ url_for('communities.new_post', slug=community.slug) }}" class="h-[46px] px-[22px] inline-flex items-center gap-2 rounded-full bg-saffron-400 hover:bg-saffron-500 text-sand-900 text-[15px] font-bold transition"><i data-lucide="plus" class="w-4 h-4"></i>New post</a>
       {% endif %}
     </div>
   </div>
+</div>
 
-  <form method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-2 text-sm">
-    <input type="text" name="q" value="{{ filters.q }}" placeholder="Search posts" class="border border-slate-300 rounded-lg px-3 py-2" />
-    <select name="post_type" class="border border-slate-300 rounded-lg px-3 py-2">
-      <option value="">All types</option>
-      {% for key, label in post_types.items() %}<option value="{{ key }}" {% if filters.post_type == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
-    </select>
-    <select name="topic" class="border border-slate-300 rounded-lg px-3 py-2">
-      <option value="">All topics</option>
-      {% for t in topics %}<option value="{{ t }}" {% if filters.topic == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
-    </select>
-    <button type="submit" class="bg-slate-800 text-white rounded-lg px-4 py-2">Filter</button>
-  </form>
+<div class="flex flex-wrap gap-[22px] items-start">
+  <!-- Feed -->
+  <div class="flex-[1_1_560px] min-w-0 flex flex-col gap-4">
+    <form method="GET" class="bg-white border border-sand-200 rounded-[22px] p-3 flex flex-wrap gap-2.5">
+      <div class="relative flex-[1_1_200px]">
+        <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-3.5 text-sand-500 pointer-events-none"></i>
+        <input type="text" name="q" value="{{ filters.q }}" placeholder="Search posts" aria-label="Search posts" class="{{ field_cls }} w-full pl-[42px] pr-4 placeholder:text-[#8A7C69]" />
+      </div>
+      <div class="relative">
+        <select name="post_type" aria-label="Post type" class="{{ field_cls }} appearance-none pl-4 pr-10">
+          <option value="">All types</option>
+          {% for key, label in post_types.items() %}<option value="{{ key }}" {% if filters.post_type == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-3.5 text-sand-500 pointer-events-none"></i>
+      </div>
+      <div class="relative">
+        <select name="topic" aria-label="Topic" class="{{ field_cls }} appearance-none pl-4 pr-10 max-w-[240px]">
+          <option value="">All topics</option>
+          {% for t in topics %}<option value="{{ t }}" {% if filters.topic == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select>
+        <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-3.5 text-sand-500 pointer-events-none"></i>
+      </div>
+      <button type="submit" class="h-11 px-5 rounded-full bg-steel-700 hover:bg-steel-800 text-white text-sm font-bold transition">Filter</button>
+    </form>
 
-  <div class="space-y-3">
-    {% for p in posts %}
-      {{ post_card(p, post_types) }}
-    {% else %}
-      <p class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">No posts found.</p>
-    {% endfor %}
+    <div class="flex flex-col gap-3">
+      {% for p in posts %}
+        {{ post_card(p, post_types) }}
+      {% else %}
+        <div class="bg-white border-[1.5px] border-dashed border-sand-300 rounded-[22px] p-8 flex flex-col items-center text-center gap-2">
+          <i data-lucide="message-square" class="w-10 h-10 text-sand-300"></i>
+          <p class="text-sm text-sand-500">No posts found.</p>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="flex justify-between gap-3">
+      {% if page > 1 %}<a class="h-[42px] px-5 inline-flex items-center gap-1.5 rounded-full bg-white border-[1.5px] border-sand-200 text-sm font-semibold text-steel-700 hover:border-sand-300 transition" href="{{ url_for('communities.view_community', slug=community.slug, page=page-1, **filters) }}"><i data-lucide="arrow-left" class="w-4 h-4"></i>Newer</a>{% else %}<span></span>{% endif %}
+      {% if has_next %}<a class="h-[42px] px-5 inline-flex items-center gap-1.5 rounded-full bg-white border-[1.5px] border-sand-200 text-sm font-semibold text-steel-700 hover:border-sand-300 transition" href="{{ url_for('communities.view_community', slug=community.slug, page=page+1, **filters) }}">Older posts<i data-lucide="arrow-right" class="w-4 h-4"></i></a>{% endif %}
+    </div>
   </div>
 
-  <div class="flex justify-between text-sm">
-    {% if page > 1 %}<a class="text-indigo-600" href="{{ url_for('communities.view_community', slug=community.slug, page=page-1, **filters) }}">← Newer</a>{% else %}<span></span>{% endif %}
-    {% if has_next %}<a class="text-indigo-600" href="{{ url_for('communities.view_community', slug=community.slug, page=page+1, **filters) }}">Older →</a>{% endif %}
-  </div>
+  <!-- Aside -->
+  <aside class="flex-[1_1_300px] lg:flex-[0_0_300px] flex flex-col gap-4">
+    <div class="bg-white border border-sand-200 rounded-[22px] p-5 flex flex-col gap-3">
+      <h2 class="font-display font-bold text-lg text-sand-900">About this community</h2>
+      <p class="text-[13px] text-sand-600">Postgraduate IT study and application preparation for {{ community.country }}.</p>
+      <ul class="flex flex-col gap-2 text-[13px] text-sand-700">
+        <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-moss-500"></i>Questions &amp; experiences only</li>
+        <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-moss-500"></i>Postgraduate IT topics</li>
+        <li class="flex items-center gap-2"><i data-lucide="x" class="w-4 h-4 text-brick-500"></i>No agents, no undergraduate posts</li>
+      </ul>
+    </div>
+  </aside>
 </div>
 {% endblock %}

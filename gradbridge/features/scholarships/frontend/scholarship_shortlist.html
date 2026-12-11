@@ -1,40 +1,97 @@
-{% extends "base.html" %}
+{% extends "app_base.html" if current_user else "base.html" %}
+{% set active_nav = "shortlist" %}
+{% set page_crumb = "My shortlist" %}
 {% block title %}My Scholarship Shortlist — GradBridge{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
-  <div class="flex items-center justify-between">
+{% set country_bg = {'USA': 'bg-clay-500', 'Canada': 'bg-teal-600', 'Australia': 'bg-saffron-600', 'Germany': 'bg-moss-500'} %}
+{% set months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'] %}
+{% set expired_count = scholarships | selectattr('is_expired') | list | length %}
+
+<div class="flex flex-col gap-6">
+  <!-- Header -->
+  <div class="flex flex-wrap justify-between items-end gap-4">
     <div>
-      <h1 class="text-2xl font-bold text-slate-900">My Scholarship Shortlist</h1>
-      <p class="text-sm text-slate-600 mt-1">Saved IT postgraduate scholarships you are tracking.</p>
+      <div class="text-xs font-bold tracking-[0.12em] uppercase text-clay-500">Scholarships</div>
+      <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">My scholarship shortlist</h1>
+      <p class="text-sm text-sand-500 mt-1">Saved IT postgraduate scholarships you're tracking, soonest deadline first.</p>
     </div>
-    <a href="{{ url_for('scholarships.catalog_search') }}" class="text-sm text-indigo-600 hover:underline">Browse All Scholarships</a>
+    <a href="{{ url_for('scholarships.catalog_search') }}" class="h-11 px-[22px] rounded-full border-[1.5px] border-teal-600 text-teal-600 bg-white hover:bg-teal-50 hover:text-teal-700 text-[15px] font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+      <i data-lucide="search" class="w-4 h-4"></i>
+      Browse all scholarships
+    </a>
   </div>
 
   {% if scholarships %}
-    <div class="space-y-3">
+    <!-- Stats -->
+    <div class="grid grid-cols-2 gap-3.5 max-w-[520px]">
+      <div class="rounded-[20px] px-[18px] py-4 bg-clay-50">
+        <div class="text-[13px] font-bold text-clay-700">Saved</div>
+        <div class="font-display font-extrabold text-[32px] text-sand-900 leading-tight">{{ scholarships | length }}</div>
+      </div>
+      <div class="rounded-[20px] px-[18px] py-4 bg-white border border-sand-200">
+        <div class="text-[13px] font-bold text-sand-600">Expired</div>
+        <div class="font-display font-extrabold text-[32px] text-sand-900 leading-tight">{{ expired_count }}</div>
+      </div>
+    </div>
+
+    <!-- List card -->
+    <div class="bg-white border border-sand-200 rounded-[28px] px-[22px] pt-2.5 pb-3.5">
       {% for s in scholarships %}
-        <div class="bg-white rounded-xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2 mb-1">
-              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ s.destination }}</span>
-              <span class="text-xs text-slate-500">{{ s.degree_level }} • Deadline: {{ s.deadline }} ({{ s.deadline_timezone }})</span>
-              {% if s.is_expired %}
-                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-700">Expired</span>
-              {% endif %}
-            </div>
-            <a href="{{ url_for('scholarships.scholarship_detail', scholarship_id=s.id) }}" class="text-lg font-bold text-slate-900 hover:text-indigo-700">{{ s.title }}</a>
-            <p class="text-sm text-slate-600">{{ s.institution }} • {{ s.funding_coverage }}</p>
+        {% set dl = s.deadline or '' %}
+        {% set has_date = dl | length == 10 and dl[4] == '-' and dl[7] == '-' %}
+        <div class="flex flex-wrap sm:flex-nowrap gap-4 items-center py-3.5 {% if not loop.last %}border-b border-sand-100{% endif %} {% if s.is_expired %}opacity-70{% endif %}">
+          <!-- Date tile -->
+          <div class="w-[70px] h-[70px] rounded-[18px] shrink-0 flex flex-col items-center justify-center text-white {{ 'bg-sand-400' if s.is_expired else country_bg.get(s.destination, 'bg-steel-700') }}">
+            {% if has_date %}
+              <span class="text-[11px] font-bold tracking-[0.08em]">{{ months[(dl[5:7] | int) - 1] if 1 <= (dl[5:7] | int) <= 12 else '' }}</span>
+              <span class="font-display font-extrabold text-[26px] leading-none">{{ dl[8:10] | int }}</span>
+            {% else %}
+              <span class="text-[11px] font-bold tracking-[0.08em]">DATE</span>
+              <span class="font-display font-extrabold text-[20px] leading-none">?</span>
+            {% endif %}
           </div>
-          <form method="POST" action="{{ url_for('scholarships.toggle_shortlist_route', scholarship_id=s.id) }}">
-            <button type="submit" class="text-xs font-semibold text-red-600 hover:underline">Remove</button>
+
+          <!-- Text -->
+          <div class="flex-1 min-w-0 flex flex-col gap-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white {{ 'bg-sand-400' if s.is_expired else country_bg.get(s.destination, 'bg-steel-700') }}">{{ s.destination }}</span>
+              <span class="text-xs text-sand-500">{{ s.degree_level }} &middot; Deadline {{ s.deadline }} ({{ s.deadline_timezone }})</span>
+            </div>
+            <a href="{{ url_for('scholarships.scholarship_detail', scholarship_id=s.id) }}" class="text-base font-bold text-sand-900 hover:text-clay-600 truncate">{{ s.title }}</a>
+            <p class="text-[13px] text-sand-600">{{ s.institution }} &middot; {{ s.funding_coverage }}</p>
+          </div>
+
+          {% if s.is_expired %}
+            <span class="shrink-0 rounded-full border px-[11px] py-[5px] text-xs font-bold bg-brick-50 text-brick-700 border-brick-200">Expired</span>
+          {% elif not has_date %}
+            <span class="shrink-0 rounded-full border border-dashed px-[11px] py-[5px] text-xs font-bold bg-sand-100 text-sand-600 border-sand-300">Unknown</span>
+          {% endif %}
+
+          <form method="POST" action="{{ url_for('scholarships.toggle_shortlist_route', scholarship_id=s.id) }}" class="shrink-0">
+            <button type="submit" class="h-10 px-4 rounded-full bg-white border-[1.5px] border-brick-300 text-brick-500 hover:bg-brick-50 hover:border-brick-500 hover:text-brick-700 text-[13px] font-semibold inline-flex items-center gap-1.5 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              Remove
+            </button>
           </form>
         </div>
       {% endfor %}
     </div>
   {% else %}
-    <div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-      Your shortlist is empty. Explore the <a href="{{ url_for('scholarships.catalog_search') }}" class="text-indigo-600 underline">Scholarship Catalog</a> to save opportunities.
+    <!-- Empty state -->
+    <div class="bg-white border-[1.5px] border-dashed border-sand-300 rounded-3xl p-[30px] flex flex-col items-center text-center gap-3">
+      <svg class="w-[220px] h-[140px]" viewBox="0 0 220 140" aria-hidden="true">
+        <ellipse cx="110" cy="124" rx="80" ry="10" fill="#F3EBDD"/>
+        <path d="M44 122 Q110 14 176 122" fill="none" stroke="#EBBBA3" stroke-width="14" stroke-linecap="round"/>
+        <line x1="30" y1="122" x2="190" y2="122" stroke="#2A3B4D" stroke-width="5" stroke-linecap="round"/>
+        <path d="M96 60 h28 v40 l-14 -10 l-14 10 z" fill="#F2A922" stroke="#BA7008" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+      <h3 class="font-display font-bold text-[22px] text-sand-900">Your shortlist is empty</h3>
+      <p class="text-sm text-sand-500 max-w-[440px]">Save scholarships from the catalog to track their deadlines in one place.</p>
+      <a href="{{ url_for('scholarships.catalog_search') }}" class="mt-2 h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+        <i data-lucide="compass" class="w-4 h-4"></i>
+        Explore the catalog
+      </a>
     </div>
   {% endif %}
 </div>

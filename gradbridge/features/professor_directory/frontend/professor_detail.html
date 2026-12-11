@@ -1,164 +1,187 @@
-{% extends "base.html" %}
+{% extends "app_base.html" if current_user else "base.html" %}
+{% set active_nav = "professors" %}
+{% set page_crumb = "Lab view" %}
+
+{% block title %}{{ professor.name }} · Lab view — GradBridge{% endblock %}
+
 {% block content %}
-<div class="max-w-5xl mx-auto py-8 px-4 sm:px-6">
-  <!-- Top Breadcrumb Header (Matches Figma Frame 2) -->
-  <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-    <div class="flex items-center gap-3 text-sm">
-      <a href="{{ url_for('professor_directory.directory_page') }}" class="text-slate-600 hover:text-blue-600 font-medium">
-        &larr; Back to Directory
+<div class="{{ '' if current_user else 'w-full max-w-[1200px] mx-auto px-5 sm:px-8 pt-7 pb-12' }} flex flex-col gap-6">
+
+  <!-- Breadcrumb -->
+  <nav class="flex flex-wrap items-center gap-2 text-sm" aria-label="Breadcrumb">
+    <a href="{{ url_for('professor_directory.directory_page') }}" class="font-semibold text-teal-600 hover:underline inline-flex items-center gap-1">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to directory
+    </a>
+    <span class="text-steel-300">/</span>
+    <span class="text-sand-500">{{ professor.name }}</span>
+    <span class="text-steel-300">/</span>
+    <span class="font-bold text-sand-900" aria-current="page">Lab view</span>
+  </nav>
+
+  <!-- Hero -->
+  <section class="bg-steel-700 rounded-[30px] p-[30px] text-white flex flex-wrap gap-[26px] items-center relative overflow-hidden">
+    <svg class="absolute -right-[90px] -top-[180px] w-[420px] h-[420px] text-steel-600 pointer-events-none" viewBox="0 0 420 420" fill="none" aria-hidden="true">
+      <path d="M40 420 V210 A170 170 0 0 1 380 210 V420" stroke="currentColor" stroke-width="40"/>
+    </svg>
+
+    <div class="relative w-[116px] h-[136px] rounded-[999px_999px_20px_20px] bg-teal-600 border-4 border-steel-600 flex items-end justify-center pb-6 font-display font-extrabold text-[40px] shrink-0" aria-hidden="true">
+      {{ professor.initials }}
+    </div>
+
+    <div class="relative flex-[1_1_380px] flex flex-col gap-2 min-w-0">
+      <div class="flex flex-wrap items-center gap-3">
+        <h1 class="font-display font-bold text-[36px] tracking-[-0.02em] leading-tight">{{ professor.name }}</h1>
+        {% if professor.verification_status == 'Verified Faculty' %}
+          <span class="inline-flex items-center gap-1 h-7 px-3 rounded-full bg-teal-100 text-teal-700 text-xs font-bold">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Verified faculty
+          </span>
+        {% else %}
+          <span class="inline-flex items-center h-7 px-3 rounded-full border border-dashed border-steel-300 text-steel-100 text-xs font-bold">
+            {{ professor.verification_status }}
+          </span>
+        {% endif %}
+      </div>
+      <p class="text-base text-steel-100">{{ professor.title }}</p>
+      <p class="text-sm text-steel-200">{{ professor.institution }} · {{ professor.department }} ({{ professor.country }})</p>
+      <p class="text-sm text-steel-100">Lab affiliation: <strong class="text-saffron-300 font-bold">{{ professor.lab_name }}</strong></p>
+    </div>
+
+    <!-- Action column -->
+    <div class="relative min-w-[240px] flex flex-col gap-2.5 items-stretch">
+      {% if professor.ra_ta_available and professor.ra_positions_label %}
+        <span class="self-end inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-saffron-300 text-saffron-900 text-[13px] font-bold">
+          <i data-lucide="badge-dollar-sign" class="w-[14px] h-[14px]"></i>
+          {{ professor.ra_positions_label }}
+        </span>
+      {% endif %}
+
+      <button type="button" onclick="document.getElementById('detailPipelineModal').classList.remove('hidden')"
+        class="h-11 px-5 rounded-full text-sm font-bold inline-flex items-center justify-center gap-2 transition {{ 'border-[1.5px] border-saffron-300 bg-transparent text-saffron-300 hover:bg-steel-600' if pipeline_item else 'border-[1.5px] border-steel-300 bg-transparent text-white hover:bg-steel-600' }}">
+        <i data-lucide="kanban" class="w-4 h-4"></i>
+        Pipeline: {{ '★ ' + pipeline_item.stage if pipeline_item else 'Not tracked' }}
+      </button>
+
+      <a href="/professors/{{ professor._id }}/reading-stream"
+        class="h-11 px-5 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition">
+        <i data-lucide="book-open" class="w-4 h-4"></i>
+        Explore Crossref publications
       </a>
-      <span class="text-slate-300">/</span>
-      <span class="font-semibold text-slate-900">{{ professor.name }}</span>
-      <span class="text-slate-300">/</span>
-      <span class="text-slate-500">Lab View</span>
     </div>
+  </section>
 
-    {% if professor.ra_ta_available and professor.ra_positions_label %}
-      <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-3 py-1 rounded-full">
-        {{ professor.ra_positions_label }}
-      </span>
-    {% endif %}
-  </div>
-
-  <!-- Main Lab & Faculty Card -->
-  <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-    <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-6 border-b border-slate-100">
-      <div class="flex items-start gap-4">
-        <div class="w-14 h-14 rounded-2xl bg-blue-50 text-blue-700 font-bold flex items-center justify-center text-base border border-blue-100 shrink-0">
-          {{ professor.initials }}
-        </div>
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-2xl font-bold text-slate-900">{{ professor.name }}</h1>
-            {% if professor.verification_status == 'Verified Faculty' %}
-              <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold px-2.5 py-0.5 rounded-full">
-                ✓ Verified Faculty
-              </span>
-            {% else %}
-              <span class="bg-slate-100 text-slate-600 text-xs font-medium px-2.5 py-0.5 rounded-full">
-                {{ professor.verification_status }}
-              </span>
-            {% endif %}
-          </div>
-          <p class="text-sm font-medium text-slate-700 mt-1">{{ professor.title }}</p>
-          <p class="text-xs text-slate-500 mt-0.5">
-            {{ professor.institution }} &bull; {{ professor.department }} ({{ professor.country }})
-          </p>
-          <p class="text-xs text-slate-600 mt-1">
-            Lab Affiliation: <strong class="text-slate-800">{{ professor.lab_name }}</strong>
-          </p>
-        </div>
-      </div>
-
-      <!-- Action Buttons: Pipeline Modal + Crossref Reading Stream -->
-      <div class="flex flex-wrap items-center gap-2.5">
-        <button type="button" onclick="document.getElementById('detailPipelineModal').classList.remove('hidden')"
-          class="px-4 py-2 rounded-xl border text-xs font-semibold transition {{ 'bg-amber-50 border-amber-200 text-amber-800' if pipeline_item else 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100' }}">
-          Pipeline: {{ '★ ' + pipeline_item.stage if pipeline_item else 'Not Tracked' }}
-        </button>
-
-        <a href="/professors/{{ professor._id }}/reading-stream"
-          class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition">
-          Explore Crossref Publications Tab &rarr;
-        </a>
-      </div>
-    </div>
-
-    <!-- Research Scope & Ongoing Grants Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 py-6 border-b border-slate-100">
-      <div>
-        <h2 class="text-[11px] font-bold tracking-wider uppercase text-slate-400 mb-2.5">Research Scope</h2>
-        <div class="flex flex-wrap gap-2">
-          {% for area in professor.research_areas %}
-            <span class="bg-slate-100 text-slate-700 text-xs font-medium px-3 py-1 rounded-lg">{{ area }}</span>
-          {% else %}
-            <span class="text-xs text-slate-400">No research areas listed.</span>
-          {% endfor %}
-        </div>
-      </div>
-
-      <div>
-        <h2 class="text-[11px] font-bold tracking-wider uppercase text-slate-400 mb-2.5">Ongoing Grants & Funding</h2>
-        <ul class="space-y-1.5 text-sm text-slate-700">
-          {% for grant in professor.ongoing_grants %}
-            <li class="flex items-center gap-2">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              <span>{{ grant }}</span>
-            </li>
-          {% else %}
-            <li class="text-xs text-slate-400">No active grants listed.</li>
-          {% endfor %}
-        </ul>
-      </div>
-    </div>
-
-    <!-- Institutional Contact Details -->
-    <div class="pt-5 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
-      <div>
-        <span class="font-semibold text-slate-800">Institutional Email:</span> {{ professor.contact_email }}
-      </div>
-      <div>
-        <span class="font-semibold text-slate-800">Official Faculty Page:</span>
-        <a href="{{ professor.official_url }}" target="_blank" class="text-blue-600 hover:underline ml-1">{{ professor.official_url }}</a>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Custom Pipeline Modal (Matches Figma Frame 2) -->
-<div id="detailPipelineModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
-  <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-xl border border-slate-200">
-    <div class="flex items-start justify-between">
-      <div>
-        <h3 class="text-lg font-bold text-slate-900">Manage Supervisor in Custom Pipeline</h3>
-        <p class="text-xs text-slate-500 mt-0.5">Tracking: {{ professor.name }}</p>
-      </div>
-      <button type="button" onclick="document.getElementById('detailPipelineModal').classList.add('hidden')"
-        class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
-    </div>
-
-    <form action="{{ url_for('professor_directory.save_pipeline_form', prof_id=professor._id) }}" method="POST" class="mt-5">
-      <p class="text-[11px] font-bold tracking-wider uppercase text-slate-500 mb-2">Current Pipeline Stage</p>
-      {% set active_stage = pipeline_item.stage if pipeline_item else 'Shortlisted' %}
-      <div class="grid grid-cols-3 gap-3">
-        {% for stg, sub in [
-          ('Shortlisted', 'Reviewing Papers'),
-          ('Contacted', 'Cold Email Sent'),
-          ('Interviewing', 'Meeting Scheduled')
-        ] %}
-        <label class="cursor-pointer">
-          <input type="radio" name="stage" value="{{ stg }}" {% if active_stage == stg %}checked{% endif %} class="peer sr-only">
-          <div class="border border-slate-200 rounded-xl p-3 text-center peer-checked:border-blue-600 peer-checked:bg-blue-50/60 transition">
-            <p class="text-sm font-bold text-slate-900">{{ stg }}</p>
-            <p class="text-[11px] text-slate-500 mt-0.5">{{ sub }}</p>
-          </div>
-        </label>
+  <!-- Research scope & grants -->
+  <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <div class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-3.5">
+      <h2 class="font-display font-bold text-xl text-sand-900">Research scope</h2>
+      <div class="flex flex-wrap gap-2">
+        {% for area in professor.research_areas %}
+          <span class="bg-teal-50 text-teal-700 text-sm font-semibold px-3.5 py-2 rounded-full">{{ area }}</span>
+        {% else %}
+          <span class="text-sm text-sand-500">No research areas listed.</span>
         {% endfor %}
       </div>
+    </div>
 
-      <div class="mt-4">
-        <label class="block text-[11px] font-bold tracking-wider uppercase text-slate-500 mb-1.5">Outreach Objective & Priority</label>
-        <input type="text" name="outreach_objective"
-          value="{{ pipeline_item.outreach_objective if pipeline_item else 'High Priority - Target Funded RA/TA Position' }}"
-          class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-800">
+    <div class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-3.5">
+      <h2 class="font-display font-bold text-xl text-sand-900">Ongoing grants &amp; funding</h2>
+      <ul class="flex flex-col gap-2 text-sm leading-[1.5] text-sand-800">
+        {% for grant in professor.ongoing_grants %}
+          <li class="flex items-start gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-saffron-400 shrink-0 mt-[5px]"></span>
+            <span>{{ grant }}</span>
+          </li>
+        {% else %}
+          <li class="text-sm text-sand-500">No active grants listed.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Contact & outreach rule -->
+  <section class="grid grid-cols-1 lg:grid-cols-[1fr_1.2fr] gap-5">
+    <div class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-3">
+      <h2 class="font-display font-bold text-xl text-sand-900">Institutional contact</h2>
+      <dl class="grid grid-cols-[150px_1fr] gap-x-3.5 gap-y-2.5 text-sm">
+        <dt class="text-sand-500">Institutional email</dt>
+        <dd class="font-semibold text-sand-900 break-all">{{ professor.contact_email }}</dd>
+        <dt class="text-sand-500">Official faculty page</dt>
+        <dd class="font-semibold break-all">
+          <a href="{{ professor.official_url }}" target="_blank" rel="noopener" class="text-teal-600 hover:underline">{{ professor.official_url }}</a>
+        </dd>
+      </dl>
+    </div>
+
+    <div class="bg-saffron-50 border border-saffron-200 rounded-[28px] p-6 flex gap-4 items-start">
+      <div class="w-11 h-11 rounded-xl bg-saffron-400 text-sand-900 flex items-center justify-center shrink-0">
+        <i data-lucide="triangle-alert" class="w-5 h-5"></i>
       </div>
-
-      <div class="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900">
-        <p class="font-bold">Official Faculty Outreach Rule:</p>
-        <p class="mt-0.5">GradBridge strictly prohibits automated mass-mailing. Read at least 1 recent DOI before drafting an inquiry.</p>
-      </div>
-
-      <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-        <a href="/professors/{{ professor._id }}/reading-stream" class="text-xs font-semibold text-blue-600 hover:underline">
-          Explore Crossref Publications Tab &rarr;
+      <div class="flex flex-col gap-1">
+        <p class="text-[15px] font-bold text-saffron-900">Official faculty outreach rule</p>
+        <p class="text-sm leading-[1.55] text-saffron-800">GradBridge strictly prohibits automated mass-mailing. Read at least one recent DOI before drafting an inquiry.</p>
+        <a href="/professors/{{ professor._id }}/reading-stream" class="mt-1 text-[13px] font-bold text-teal-600 hover:underline inline-flex items-center gap-1">
+          Explore Crossref publications tab <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
         </a>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="document.getElementById('detailPipelineModal').classList.add('hidden')"
-            class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm">
-            Save Pipeline State
-          </button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Manage supervisor in custom pipeline (modal) -->
+<div id="detailPipelineModal" class="hidden fixed inset-0 bg-[rgba(31,44,58,0.55)] z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="detailPipelineModalTitle">
+  <div class="bg-white rounded-[28px] max-w-[560px] w-full p-[26px] shadow-[0_24px_50px_rgba(31,44,58,0.3)] flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <h3 id="detailPipelineModalTitle" class="font-display font-bold text-[22px] text-sand-900">Manage supervisor in your pipeline</h3>
+        <p class="text-[13px] text-sand-500 mt-0.5">Tracking: {{ professor.name }}</p>
+      </div>
+      <button type="button" onclick="document.getElementById('detailPipelineModal').classList.add('hidden')" aria-label="Close"
+        class="w-9 h-9 rounded-full bg-sand-100 hover:bg-sand-200 text-sand-700 flex items-center justify-center shrink-0">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <form action="{{ url_for('professor_directory.save_pipeline_form', prof_id=professor._id) }}" method="POST" class="flex flex-col gap-4">
+      <div>
+        <p class="text-[13px] font-bold text-sand-900 mb-2">Current pipeline stage</p>
+        {% set active_stage = pipeline_item.stage if pipeline_item else 'Shortlisted' %}
+        <div class="grid grid-cols-3 gap-2.5">
+          {% for stg, sub in [
+            ('Shortlisted', 'Reviewing Papers'),
+            ('Contacted', 'Cold Email Sent'),
+            ('Interviewing', 'Meeting Scheduled')
+          ] %}
+          <label class="cursor-pointer">
+            <input type="radio" name="stage" value="{{ stg }}" {% if active_stage == stg %}checked{% endif %} class="peer sr-only">
+            <div class="h-full border-2 border-sand-200 rounded-2xl p-3 text-center transition hover:border-sand-300 peer-checked:border-saffron-600 peer-checked:bg-saffron-50 peer-checked:[&>p:first-child]:text-saffron-800 peer-focus-visible:ring-4 peer-focus-visible:ring-teal-100">
+              <p class="text-sm font-bold text-sand-900">{{ stg }}</p>
+              <p class="text-xs text-sand-500 mt-0.5">{{ sub }}</p>
+            </div>
+          </label>
+          {% endfor %}
         </div>
+      </div>
+
+      <div>
+        <label for="detailObjectiveInput" class="block text-[13px] font-bold text-sand-900 mb-1.5">Outreach objective &amp; priority</label>
+        <input type="text" name="outreach_objective" id="detailObjectiveInput"
+          value="{{ pipeline_item.outreach_objective if pipeline_item else 'High Priority - Target Funded RA/TA Position' }}"
+          class="w-full h-[46px] rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-sm text-sand-900 focus:outline-none focus:border-teal-600 focus:ring-4 focus:ring-teal-100">
+      </div>
+
+      <div class="flex gap-2.5 items-start rounded-2xl px-3 py-2.5 text-[13px] bg-saffron-50 border border-saffron-200 text-saffron-900">
+        <i data-lucide="triangle-alert" class="w-4 h-4 text-saffron-600 shrink-0 mt-0.5"></i>
+        <div>
+          <p><strong>Official faculty outreach rule:</strong> GradBridge strictly prohibits automated mass-mailing. Read at least one recent DOI before drafting an inquiry.</p>
+          <a href="/professors/{{ professor._id }}/reading-stream" class="inline-flex items-center gap-1 mt-1 font-bold text-teal-600 hover:underline">Explore Crossref publications <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></a>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-sand-100 flex items-center justify-end gap-2">
+        <button type="button" onclick="document.getElementById('detailPipelineModal').classList.add('hidden')"
+          class="h-11 px-5 rounded-full text-sm font-semibold text-sand-700 hover:bg-sand-100">Cancel</button>
+        <button type="submit" class="h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold">
+          Save pipeline state
+        </button>
       </div>
     </form>
   </div>
