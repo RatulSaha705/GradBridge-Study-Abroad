@@ -1,0 +1,890 @@
+{% extends "app_base.html" %}
+{% set active_nav = "budget" %}
+{% set page_crumb = "Budget Planner" %}
+
+{% macro render_one_time_row(cost={}, index=0) %}
+<div class="flex flex-col sm:flex-row gap-3 p-3 rounded-xl bg-sand-50 border border-sand-200 transition" data-row="one-time-{{ index }}" role="listitem">
+  <div class="flex-1 min-w-0">
+    <label class="block text-xs font-semibold text-sand-700 mb-1">Item</label>
+    <input type="text" name="one_time_item_{{ index }}" value="{{ cost.item or '' }}" placeholder="e.g., Tuition deposit, Visa fee, Airfare" maxlength="80" class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition">
+  </div>
+  <div class="w-full sm:w-[140px]">
+    <label class="block text-xs font-semibold text-sand-700 mb-1">Amount</label>
+    <input type="number" name="one_time_amount_{{ index }}" value="{{ cost.amount or '' }}" min="0" step="0.01" class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition" oninput="updateSummary()">
+  </div>
+  <div class="w-full sm:w-[100px]">
+    <label class="block text-xs font-semibold text-sand-700 mb-1">Currency</label>
+    <select name="one_time_currency_{{ index }}" class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition" onchange="updateSummary()">
+      {% for cur in ['BDT','USD','CAD','AUD','EUR'] %}<option value="{{ cur }}" {% if (cost.currency or 'BDT') == cur %}selected{% endif %}>{{ cur }}</option>{% endfor %}
+    </select>
+  </div>
+  <button type="button" class="self-start p-2 rounded-lg text-sand-400 hover:text-brick-500 hover:bg-brick-50 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brick-500" onclick="removeRow(this, 'one-time')" aria-label="Remove this cost"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+</div>
+{% endmacro %}
+
+{% macro render_recurring_row(cost={}, index=0) %}
+<div class="flex flex-col sm:flex-row gap-3 p-3 rounded-xl bg-sand-50 border border-sand-200 transition" data-row="recurring-{{ index }}" role="listitem">
+  <div class="flex-1 min-w-0">
+    <label class="block text-xs font-semibold text-sand-700 mb-1">Item</label>
+    <input type="text" name="recurring_item_{{ index }}" value="{{ cost.item or '' }}" placeholder="e.g., Rent, Insurance, Groceries, Tuition" maxlength="80" class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition">
+  </div>
+  <div class="w-full sm:w-[140px]">
+    <label class="block text-xs font-semibold text-sand-700 mb-1">Amount{% if scenario.destination %} ({{ destination_currency[scenario.destination] }}){% endif %}</label>
+    <input type="number" name="recurring_amount_{{ index }}" value="{{ cost.amount or '' }}" min="0" step="0.01" class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition" oninput="updateSummary()">
+  </div>
+  <div class="w-full sm:w-[100px]">
+    <label class="block text-xs font-semibold text-sand-700 mb-1">Period</label>
+    <select name="recurring_period_{{ index }}" class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition" onchange="updateSummary()">
+      <option value="month" {% if (cost.period or 'month') == 'month' %}selected{% endif %}>Monthly</option>
+      <option value="year" {% if cost.period == 'year' %}selected{% endif %}>Yearly</option>
+    </select>
+  </div>
+  <button type="button" class="self-start p-2 rounded-lg text-sand-400 hover:text-brick-500 hover:bg-brick-50 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brick-500" onclick="removeRow(this, 'recurring')" aria-label="Remove this cost"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+</div>
+{% endmacro %}
+
+{% macro render_funding_row(src={}, index=0) %}
+<div class="flex flex-col sm:flex-row gap-3 p-3 rounded-xl bg-sand-50 border border-sand-200 transition" data-row="funding-{{ index }}" role="listitem">
+  <div class="flex-1 min-w-0">
+    <label class="block text-xs font-semibold text-sand-700 mb-1">Source</label>
+    <input type="text" name="funding_source_{{ index }}" value="{{ src.source or '' }}" placeholder="e.g., Scholarship, Family, Savings, Part-time job" maxlength="80" class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition">
+  </div>
+  <div class="w-full sm:w-[140px]">
+    <label class="block text-xs font-semibold text-sand-700 mb-1">Amount (BDT)</label>
+    <div class="relative">
+      <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sand-400 font-medium">BDT</span>
+      <input type="number" name="funding_amount_{{ index }}" value="{{ src.amount_bdt or src.amount or '' }}" min="0" step="0.01" class="w-full pl-12 pr-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition" oninput="updateSummary()">
+    </div>
+  </div>
+  <div class="w-full sm:w-[110px]">
+    <label class="block text-xs font-semibold text-sand-700 mb-1">Status</label>
+    <select name="funding_status_{{ index }}" class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition" onchange="updateSummary()">
+      <option value="confirmed" {% if src.status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+      <option value="estimated" {% if (src.status or 'estimated') == 'estimated' %}selected{% endif %}>Estimated</option>
+    </select>
+  </div>
+  <button type="button" class="self-start p-2 rounded-lg text-sand-400 hover:text-brick-500 hover:bg-brick-50 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brick-500" onclick="removeRow(this, 'funding')" aria-label="Remove this funding source"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+</div>
+{% endmacro %}
+
+{% block title %}{% if is_new %}New Budget Scenario{% else %}Edit Budget Scenario{% endif %} — GradBridge{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+  <div>
+    <a href="{{ url_for('budget.budget_list') }}"
+       class="inline-flex items-center gap-1.5 text-sm font-bold text-sand-600 hover:text-sand-900 mb-3 transition">
+      <i data-lucide="chevron-left" class="w-4 h-4"></i>
+      Back to Budget Planner
+    </a>
+    <h1 class="font-display font-bold text-[28px] sm:text-[32px] tracking-[-0.02em] text-sand-900">
+      {% if is_new %}Create Budget Scenario{% else %}Edit Budget Scenario{% endif %}
+    </h1>
+    <p class="mt-1 text-sm text-sand-600">
+      Build a detailed BDT cost &amp; funding plan for your study destination.
+    </p>
+  </div>
+  {% if not is_new %}
+  <div class="flex items-center gap-2 self-start sm:self-auto">
+    <form method="POST" action="{{ url_for('budget.budget_duplicate', scenario_id=scenario.id) }}" class="inline">
+      <button type="submit"
+              class="h-11 px-[22px] rounded-full bg-white border-[1.5px] border-teal-600 hover:bg-teal-50 text-teal-600 text-sm font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500"
+              title="Duplicate scenario">
+        <i data-lucide="copy" class="w-4 h-4"></i>
+        <span>Duplicate</span>
+      </button>
+    </form>
+    <form method="POST" action="{{ url_for('budget.budget_delete', scenario_id=scenario.id) }}"
+          onsubmit="return confirm('Delete this budget scenario? This cannot be undone.')" class="inline">
+      <button type="submit"
+              class="h-11 px-[22px] rounded-full bg-white border-[1.5px] border-brick-300 hover:bg-brick-50 text-brick-600 text-sm font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brick-500"
+              title="Delete scenario">
+        <i data-lucide="trash-2" class="w-4 h-4"></i>
+        <span>Delete</span>
+      </button>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+<!-- Honesty Note -->
+<div class="flex items-start gap-2.5 rounded-xl bg-saffron-50 border border-saffron-200 p-4 text-sm text-saffron-800 mb-6" role="note">
+  <i data-lucide="info" class="w-5 h-5 shrink-0 mt-0.5 text-saffron-600"></i>
+  <div>
+    <p class="font-semibold">All figures are your own estimates.</p>
+    <p class="mt-0.5">This planner does not provide financial or visa advice. Exchange rates, tuition, living costs, and bank fees vary by institution, program, and time. Always verify with official sources and your bank before making decisions.</p>
+    <p class="mt-1.5 text-xs opacity-80"><strong>Formatting note:</strong> L = lakh (1,00,000), cr = crore (1,00,00,000). Bangladeshi grouping: last 3 digits, then groups of 2.</p>
+  </div>
+</div>
+
+<form method="POST" id="budget-form" novalidate>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6">
+    <!-- Main Editor Panel -->
+    <section class="space-y-6">
+      <!-- Basics Card -->
+      <article class="bg-white border border-sand-200 rounded-[24px] p-5 sm:p-6">
+        <header class="flex items-center justify-between mb-5">
+          <h2 class="font-display font-bold text-lg text-sand-900 flex items-center gap-2">
+            <i data-lucide="file-text" class="w-5 h-5 text-clay-500"></i>
+            Basics
+          </h2>
+        </header>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Scenario Name -->
+          <div class="sm:col-span-2">
+            <label for="name" class="block text-sm font-semibold text-sand-700 mb-1.5">Scenario name <span class="text-brick-500">*</span></label>
+            <input type="text" id="name" name="name"
+                   value="{{ scenario.name if scenario.name else '' }}"
+                   placeholder="e.g., Fall 2025 Master's — USA"
+                   maxlength="100"
+                   required
+                   class="w-full px-4 py-2.5 rounded-xl border border-sand-300 bg-white text-sand-900 placeholder-sand-400 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 transition"
+                   aria-describedby="name-help">
+            <p id="name-help" class="mt-1.5 text-xs text-sand-500">A short, recognizable name for this budget scenario.</p>
+            <p class="mt-1.5 text-xs text-brick-600 hidden" id="name-error" role="alert"></p>
+          </div>
+
+          <!-- Destination -->
+          <div>
+            <label for="destination" class="block text-sm font-semibold text-sand-700 mb-1.5">Destination <span class="text-brick-500">*</span></label>
+            <select id="destination" name="destination" required
+                    class="w-full px-4 py-2.5 rounded-xl border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 transition appearance-none bg-[url('data:image/svg+xml;charset=utf-8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%236B7E94%22 stroke-width=%222%22><path d=%22M6 9l6 6 6-6%22/%3E</svg>')] bg-right-3 bg-no-repeat pr-10">
+              <option value="" disabled {% if not scenario.destination %}selected{% endif %}>Select destination</option>
+              {% for dest in destinations %}
+              <option value="{{ dest.code }}" {% if scenario.destination == dest.code %}selected{% endif %}>
+                {{ dest.label }} ({{ dest.currency }})
+              </option>
+              {% endfor %}
+            </select>
+            <p class="mt-1.5 text-xs text-brick-600 hidden" id="destination-error" role="alert"></p>
+          </div>
+
+          <!-- Duration -->
+          <div>
+            <label for="duration_months" class="block text-sm font-semibold text-sand-700 mb-1.5">Study duration (months) <span class="text-brick-500">*</span></label>
+            <input type="number" id="duration_months" name="duration_months"
+                   value="{{ scenario.duration_months if scenario.duration_months else '' }}"
+                   min="1" max="72" step="1" required
+                   class="w-full px-4 py-2.5 rounded-xl border border-sand-300 bg-white text-sand-900 placeholder-sand-400 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 transition"
+                   aria-describedby="duration-help">
+            <p id="duration-help" class="mt-1.5 text-xs text-sand-500">1–72 months (typical Master's: 12–24, PhD: 36–60).</p>
+            <p class="mt-1.5 text-xs text-brick-600 hidden" id="duration-error" role="alert"></p>
+          </div>
+
+          <!-- Exchange Rate -->
+          <div>
+            <label for="exchange_rate" class="block text-sm font-semibold text-sand-700 mb-1.5">
+              Exchange rate (BDT per 1 {{ destination_currency[scenario.destination] if scenario.destination else 'LOCAL' }}) <span class="text-brick-500">*</span>
+            </label>
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sand-400 font-medium">৳</span>
+              <input type="number" id="exchange_rate" name="exchange_rate"
+                     value="{{ '{:,.4f}'.format(scenario.exchange_rate) if scenario.exchange_rate else '' }}"
+                     min="0.0001" step="0.0001" required
+                     class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-sand-300 bg-white text-sand-900 placeholder-sand-400 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 transition"
+                     aria-describedby="exchangerate-help">
+            </div>
+            <p id="exchangerate-help" class="mt-1.5 text-xs text-sand-500">Enter the current market rate. Example: 110.50 BDT = 1 USD.</p>
+            <p class="mt-1.5 text-xs text-brick-600 hidden" id="exchangerate-error" role="alert"></p>
+          </div>
+        </div>
+      </article>
+
+      <!-- One-Time Costs Card -->
+      <article class="bg-white border border-sand-200 rounded-[24px] p-5 sm:p-6" id="one-time-section">
+        <header class="flex items-center justify-between mb-5">
+          <h2 class="font-display font-bold text-lg text-sand-900 flex items-center gap-2">
+            <i data-lucide="credit-card" class="w-5 h-5 text-teal-500"></i>
+            One-Time Costs
+          </h2>
+          <button type="button" id="add-one-time" class="px-3 py-1.5 rounded-xl bg-teal-50 text-teal-700 text-sm font-semibold hover:bg-teal-100 transition inline-flex items-center gap-1.5 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Add cost
+          </button>
+        </header>
+
+        <div id="one-time-list" class="space-y-3" role="list" aria-label="One-time costs">
+          {% set one_time_costs = scenario.one_time_costs if scenario.one_time_costs else [] %}
+          {% if one_time_costs %}
+            {% for cost in one_time_costs %}
+            {{ render_one_time_row(cost, loop.index0) }}
+            {% endfor %}
+          {% else %}
+            {{ render_one_time_row({}, 0) }}
+          {% endif %}
+        </div>
+
+        <p class="mt-3 text-xs text-sand-500">Amounts in local currency will be converted using the exchange rate above. BDT amounts are used as-is.</p>
+      </article>
+
+      <!-- Recurring Costs Card -->
+      <article class="bg-white border border-sand-200 rounded-[24px] p-5 sm:p-6" id="recurring-section">
+        <header class="flex items-center justify-between mb-5">
+          <h2 class="font-display font-bold text-lg text-sand-900 flex items-center gap-2">
+            <i data-lucide="repeat" class="w-5 h-5 text-saffron-500"></i>
+            Recurring Costs (per month/year)
+          </h2>
+          <button type="button" id="add-recurring" class="px-3 py-1.5 rounded-xl bg-saffron-50 text-saffron-700 text-sm font-semibold hover:bg-saffron-100 transition inline-flex items-center gap-1.5 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-saffron-500">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Add cost
+          </button>
+        </header>
+
+        <div id="recurring-list" class="space-y-3" role="list" aria-label="Recurring costs">
+          {% set recurring_costs = scenario.recurring_costs if scenario.recurring_costs else [] %}
+          {% if recurring_costs %}
+            {% for cost in recurring_costs %}
+            {{ render_recurring_row(cost, loop.index0) }}
+            {% endfor %}
+          {% else %}
+            {{ render_recurring_row({}, 0) }}
+          {% endif %}
+        </div>
+
+        <p class="mt-3 text-xs text-sand-500">Amounts in {{ destination_currency[scenario.destination] if scenario.destination else 'local currency' }}. Multiplied by duration (months or years) automatically.</p>
+      </article>
+
+      <!-- Transfer Fees Card -->
+      <article class="bg-white border border-sand-200 rounded-[24px] p-5 sm:p-6" id="transfer-fees-section">
+        <header class="flex items-center justify-between mb-5">
+          <h2 class="font-display font-bold text-lg text-sand-900 flex items-center gap-2">
+            <i data-lucide="banknote" class="w-5 h-5 text-moss-500"></i>
+            Bank / Transfer Fees (optional)
+          </h2>
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" name="transfer_fees_enabled" id="transfer_fees_enabled"
+                   {% if scenario.transfer_fees and scenario.transfer_fees.enabled %}checked{% endif %}
+                   class="w-4 h-4 rounded border-sand-300 text-clay-500 focus:ring-clay-500 focus:ring-2 transition"
+                   onchange="toggleTransferFees(this.checked)">
+            <span class="text-sm font-medium text-sand-700">Enable transfer fee calculation</span>
+          </label>
+        </header>
+
+        <div id="transfer-fees-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 {% if not (scenario.transfer_fees and scenario.transfer_fees.enabled) %}hidden{% endif %}">
+          <div>
+            <label for="transfer_fees_percent" class="block text-sm font-semibold text-sand-700 mb-1.5">Percentage fee (%)</label>
+            <input type="number" id="transfer_fees_percent" name="transfer_fees_percent"
+                   value="{{ scenario.transfer_fees.percent if scenario.transfer_fees and scenario.transfer_fees.percent else '0' }}"
+                   min="0" step="0.01"
+                   class="w-full px-4 py-2.5 rounded-xl border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 transition"
+                   disabled>
+          </div>
+          <div>
+            <label for="transfer_fees_fixed_bdt" class="block text-sm font-semibold text-sand-700 mb-1.5">Fixed fee per transfer (BDT)</label>
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sand-400 font-medium">৳</span>
+              <input type="number" id="transfer_fees_fixed_bdt" name="transfer_fees_fixed_bdt"
+                     value="{{ scenario.transfer_fees.fixed_bdt if scenario.transfer_fees and scenario.transfer_fees.fixed_bdt else '0' }}"
+                     min="0" step="0.01"
+                     class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 transition"
+                     disabled>
+            </div>
+          </div>
+          <div>
+            <label for="transfer_fees_transfers" class="block text-sm font-semibold text-sand-700 mb-1.5">Number of transfers</label>
+            <input type="number" id="transfer_fees_transfers" name="transfer_fees_transfers"
+                   value="{{ scenario.transfer_fees.transfers if scenario.transfer_fees and scenario.transfer_fees.transfers else '0' }}"
+                   min="0" step="1"
+                   class="w-full px-4 py-2.5 rounded-xl border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 transition"
+                   disabled>
+          </div>
+        </div>
+
+        <p class="mt-3 text-xs text-sand-500">Fee = (percentage% × subtotal) + (fixed BDT × transfers). Subtotal = one-time + recurring costs in BDT.</p>
+      </article>
+
+      <!-- Funding Sources Card -->
+      <article class="bg-white border border-sand-200 rounded-[24px] p-5 sm:p-6" id="funding-section">
+        <header class="flex items-center justify-between mb-5">
+          <h2 class="font-display font-bold text-lg text-sand-900 flex items-center gap-2">
+            <i data-lucide="piggy-bank" class="w-5 h-5 text-clay-500"></i>
+            Funding Sources
+          </h2>
+          <button type="button" id="add-funding" class="px-3 py-1.5 rounded-xl bg-clay-50 text-clay-700 text-sm font-semibold hover:bg-clay-100 transition inline-flex items-center gap-1.5 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-clay-500">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Add source
+          </button>
+        </header>
+
+        <div id="funding-list" class="space-y-3" role="list" aria-label="Funding sources">
+          {% set funding_sources = scenario.funding_sources if scenario.funding_sources else [] %}
+          {% if funding_sources %}
+            {% for src in funding_sources %}
+            {{ render_funding_row(src, loop.index0) }}
+            {% endfor %}
+          {% else %}
+            {{ render_funding_row({}, 0) }}
+          {% endif %}
+        </div>
+
+        <p class="mt-3 text-xs text-sand-500">All amounts in BDT. Confirmed = guaranteed (scholarship letter, family commitment). Estimated = expected but not guaranteed (pending applications, projected income).</p>
+      </article>
+
+      <!-- Submit Actions -->
+      <div class="flex flex-wrap gap-3 sticky bottom-0 bg-sand-50/80 backdrop-blur py-4 border-t border-sand-200 rounded-b-[24px] mt-6">
+        <button type="submit"
+                class="flex-1 sm:flex-none h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span>{% if is_new %}Create Scenario{% else %}Save Changes{% endif %}</span>
+        </button>
+        <a href="{{ url_for('budget.budget_list') }}"
+           class="flex-1 sm:flex-none h-11 px-[22px] rounded-full bg-white border-[1.5px] border-sand-300 hover:bg-sand-50 text-sand-700 text-sm font-semibold inline-flex items-center justify-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+          <span>Cancel</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Sticky Summary Panel (Right) -->
+    <aside class="lg:sticky lg:top-24 lg:self-start space-y-4" aria-label="Budget summary">
+      <article class="bg-steel-800 rounded-[24px] p-5 text-steel-100">
+        <header class="flex items-center justify-between mb-5">
+          <h2 class="font-display font-bold text-lg text-white flex items-center gap-2">
+            <i data-lucide="calculator" class="w-5 h-5 text-saffron-400"></i>
+            Live Summary
+          </h2>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-clay-500 text-white">Auto</span>
+        </header>
+
+        <dl class="space-y-3 text-sm" id="summary-list">
+          <!-- One-time costs -->
+          <div class="flex justify-between items-baseline gap-4 pb-2 border-b border-steel-700">
+            <dt class="text-steel-300 flex items-center gap-2">
+              <i data-lucide="credit-card" class="w-4 h-4 text-teal-400"></i>
+              One-time costs
+            </dt>
+            <dd class="font-bold tabular-nums text-white text-right" id="summary-one-time">৳ 0</dd>
+          </div>
+
+          <!-- Recurring costs -->
+          <div class="flex justify-between items-baseline gap-4 pb-2 border-b border-steel-700">
+            <dt class="text-steel-300 flex items-center gap-2">
+              <i data-lucide="repeat" class="w-4 h-4 text-saffron-400"></i>
+              Recurring costs
+            </dt>
+            <dd class="font-bold tabular-nums text-white text-right" id="summary-recurring">৳ 0</dd>
+          </div>
+
+          <!-- Transfer fees -->
+          <div class="flex justify-between items-baseline gap-4 pb-2 border-b border-steel-700">
+            <dt class="text-steel-300 flex items-center gap-2">
+              <i data-lucide="banknote" class="w-4 h-4 text-moss-400"></i>
+              Transfer fees
+            </dt>
+            <dd class="font-bold tabular-nums text-white text-right" id="summary-transfer-fees">৳ 0</dd>
+          </div>
+
+          <!-- Total costs -->
+          <div class="flex justify-between items-baseline gap-4 pt-2 border-t border-steel-600">
+            <dt class="text-white font-semibold flex items-center gap-2">
+              <i data-lucide="calculator" class="w-4 h-4 text-clay-400"></i>
+              Total costs
+            </dt>
+            <dd class="font-display font-extrabold text-lg tabular-nums text-white text-right" id="summary-total-costs">৳ 0</dd>
+          </div>
+
+          <div class="pt-3 border-t border-steel-700 space-y-2">
+            <!-- Confirmed funding -->
+            <div class="flex justify-between items-baseline gap-4">
+              <dt class="text-steel-300 flex items-center gap-2">
+                <i data-lucide="check-circle" class="w-4 h-4 text-moss-400"></i>
+                Confirmed funding
+              </dt>
+              <dd class="font-bold tabular-nums text-moss-300 text-right" id="summary-confirmed">৳ 0</dd>
+            </div>
+
+            <!-- Estimated funding -->
+            <div class="flex justify-between items-baseline gap-4">
+              <dt class="text-steel-300 flex items-center gap-2">
+                <i data-lucide="clock" class="w-4 h-4 text-teal-400"></i>
+                Estimated funding
+              </dt>
+              <dd class="font-bold tabular-nums text-teal-300 text-right" id="summary-estimated">৳ 0</dd>
+            </div>
+
+            <!-- Total funding -->
+            <div class="flex justify-between items-baseline gap-4 pt-2 border-t border-steel-600">
+              <dt class="text-white font-semibold flex items-center gap-2">
+                <i data-lucide="piggy-bank" class="w-4 h-4 text-clay-400"></i>
+                Total funding
+              </dt>
+              <dd class="font-display font-extrabold text-lg tabular-nums text-white text-right" id="summary-total-funding">৳ 0</dd>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-steel-700 space-y-2">
+            <!-- Remaining gap -->
+            <div class="flex justify-between items-baseline gap-4">
+              <dt class="text-steel-300 flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-brick-400"></i>
+                Remaining gap
+              </dt>
+              <dd class="font-bold tabular-nums text-brick-300 text-right" id="summary-gap">৳ 0</dd>
+            </div>
+
+            <!-- Worst-case gap -->
+            <div class="flex justify-between items-baseline gap-4">
+              <dt class="text-steel-300 flex items-center gap-2">
+                <i data-lucide="alert-octagon" class="w-4 h-4 text-brick-400"></i>
+                Worst-case gap
+              </dt>
+              <dd class="font-bold tabular-nums text-brick-300 text-right" id="summary-worst-gap">৳ 0</dd>
+            </div>
+
+            <!-- Monthly average -->
+            <div class="flex justify-between items-baseline gap-4 pt-2 border-t border-steel-600">
+              <dt class="text-white font-semibold flex items-center gap-2">
+                <i data-lucide="calendar" class="w-4 h-4 text-saffron-400"></i>
+                Monthly average
+              </dt>
+              <dd class="font-display font-extrabold text-lg tabular-nums text-white text-right" id="summary-monthly">৳ 0</dd>
+            </div>
+          </div>
+        </dl>
+
+        <p class="mt-4 pt-4 border-t border-steel-700 text-xs text-steel-400">
+          Updates instantly as you type. <strong>Server recalculates on save.</strong>
+        </p>
+      </article>
+
+      <!-- Quick Tips -->
+      <article class="bg-white border border-sand-200 rounded-[24px] p-5 hidden lg:block">
+        <h3 class="font-display font-bold text-sm text-sand-900 mb-3 flex items-center gap-2">
+          <i data-lucide="lightbulb" class="w-4 h-4 text-saffron-500"></i>
+          Tips
+        </h3>
+        <ul class="space-y-2 text-xs text-sand-600" role="list">
+          <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-moss-500 shrink-0 mt-0.5"></i>Use confirmed funding for guaranteed sources only (scholarship award letters, family commitments).</li>
+          <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-moss-500 shrink-0 mt-0.5"></i>Estimated funding shows best case; worst-case gap excludes it.</li>
+          <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-moss-500 shrink-0 mt-0.5"></i>Tuition deposits, visa fees, airfare → one-time costs.</li>
+          <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-moss-500 shrink-0 mt-0.5"></i>Rent, insurance, groceries → recurring monthly.</li>
+          <li class="flex items-start gap-2"><i data-lucide="check" class="w-3.5 h-3.5 text-moss-500 shrink-0 mt-0.5"></i>Yearly costs (insurance, tuition) → recurring yearly.</li>
+        </ul>
+      </article>
+    </aside>
+  </div>
+</form>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ============================================================
+  // Budget Editor - Live Calculation & Dynamic Rows
+  // ============================================================
+
+  let rowCounters = {
+    oneTime: {{ one_time_costs | length if scenario.one_time_costs else 1 }},
+    recurring: {{ recurring_costs | length if scenario.recurring_costs else 1 }},
+    funding: {{ funding_sources | length if scenario.funding_sources else 1 }}
+  };
+
+  const DESTINATION_CURRENCY = {{ destination_currency | tojson }};
+  const currentDestination = "{{ scenario.destination if scenario.destination else '' }}";
+
+  // --- Utility: Bangladeshi number formatting ---
+  function formatBdtBD(value) {
+    // Returns formatted string like "৳ 42,50,000" or "৳ 1,02,40,000"
+    const n = Math.round(value);
+    if (n === 0) return "৳ 0";
+    const neg = n < 0;
+    const abs = Math.abs(n);
+    const s = String(abs);
+    let grouped;
+    if (s.length <= 3) {
+      grouped = s;
+    } else {
+      const last3 = s.slice(-3);
+      const rem = s.slice(0, -3);
+      const parts = [];
+      for (let i = rem.length; i > 0; i -= 2) {
+        const start = Math.max(0, i - 2);
+        parts.unshift(rem.slice(start, i));
+      }
+      grouped = parts.join(",") + "," + last3;
+    }
+    return (neg ? "-৳ " : "৳ ") + grouped;
+  }
+
+  function formatBdtCompact(value) {
+    const n = Math.round(value);
+    if (n === 0) return "৳ 0";
+    const neg = n < 0;
+    const abs = Math.abs(n);
+    const crore = 10000000;
+    const lakh = 100000;
+    if (abs >= crore) {
+      const cr = (abs / crore).toFixed(2).replace(/\.?0+$/, '');
+      return (neg ? "-৳ " : "৳ ") + cr + " cr";
+    } else if (abs >= lakh) {
+      const l = (abs / lakh).toFixed(2).replace(/\.?0+$/, '');
+      return (neg ? "-৳ " : "৳ ") + l + " L";
+    }
+    return formatBdtBD(abs);
+  }
+
+  function parseNumber(el) {
+    const v = parseFloat(el.value);
+    return isNaN(v) ? 0 : Math.max(0, v);
+  }
+
+  function getExchangeRate() {
+    return parseFloat(document.getElementById('exchange_rate').value) || 0;
+  }
+
+  function getDurationMonths() {
+    return parseInt(document.getElementById('duration_months').value) || 1;
+  }
+
+  // --- Calculation Functions ---
+  function calculateOneTimeBdt() {
+    let total = 0;
+    document.querySelectorAll('#one-time-list [data-row]').forEach(row => {
+      const amount = parseNumber(row.querySelector('[name^="one_time_amount_"]'));
+      const currency = row.querySelector('[name^="one_time_currency_"]').value;
+      if (currency === 'BDT') {
+        total += amount;
+      } else {
+        total += amount * getExchangeRate();
+      }
+    });
+    return total;
+  }
+
+  function calculateRecurringBdt() {
+    let total = 0;
+    const duration = getDurationMonths();
+    const rate = getExchangeRate();
+    document.querySelectorAll('#recurring-list [data-row]').forEach(row => {
+      const amount = parseNumber(row.querySelector('[name^="recurring_amount_"]'));
+      const period = row.querySelector('[name^="recurring_period_"]').value;
+      if (period === 'month') {
+        total += amount * duration * rate;
+      } else if (period === 'year') {
+        total += amount * (duration / 12) * rate;
+      }
+    });
+    return total;
+  }
+
+  function calculateTransferFeesBdt(oneTimeBdt, recurringBdt) {
+    const enabled = document.getElementById('transfer_fees_enabled').checked;
+    if (!enabled) return 0;
+    const percent = parseFloat(document.getElementById('transfer_fees_percent').value) || 0;
+    const fixedBdt = parseFloat(document.getElementById('transfer_fees_fixed_bdt').value) || 0;
+    const transfers = parseInt(document.getElementById('transfer_fees_transfers').value) || 0;
+    const subtotal = oneTimeBdt + recurringBdt;
+    return (percent / 100) * subtotal + fixedBdt * transfers;
+  }
+
+  function calculateFunding() {
+    let confirmed = 0;
+    let estimated = 0;
+    document.querySelectorAll('#funding-list [data-row]').forEach(row => {
+      const amount = parseNumber(row.querySelector('[name^="funding_amount_"]'));
+      const status = row.querySelector('[name^="funding_status_"]').value;
+      if (status === 'confirmed') {
+        confirmed += amount;
+      } else {
+        estimated += amount;
+      }
+    });
+    return { confirmed, estimated, total: confirmed + estimated };
+  }
+
+  function updateSummary() {
+    const oneTime = calculateOneTimeBdt();
+    const recurring = calculateRecurringBdt();
+    const transferFees = calculateTransferFeesBdt(oneTime, recurring);
+    const totalCosts = oneTime + recurring + transferFees;
+    const funding = calculateFunding();
+    const remainingGap = Math.max(0, totalCosts - funding.total);
+    const worstCaseGap = Math.max(0, totalCosts - funding.confirmed);
+    const monthlyAvg = getDurationMonths() > 0 ? totalCosts / getDurationMonths() : 0;
+
+    document.getElementById('summary-one-time').textContent = formatBdtBD(oneTime);
+    document.getElementById('summary-recurring').textContent = formatBdtBD(recurring);
+    document.getElementById('summary-transfer-fees').textContent = formatBdtBD(transferFees);
+    document.getElementById('summary-total-costs').textContent = formatBdtBD(totalCosts);
+    document.getElementById('summary-confirmed').textContent = formatBdtBD(funding.confirmed);
+    document.getElementById('summary-estimated').textContent = formatBdtBD(funding.estimated);
+    document.getElementById('summary-total-funding').textContent = formatBdtBD(funding.total);
+    document.getElementById('summary-gap').textContent = formatBdtBD(remainingGap);
+    document.getElementById('summary-worst-gap').textContent = formatBdtBD(worstCaseGap);
+    document.getElementById('summary-monthly').textContent = formatBdtBD(monthlyAvg);
+  }
+
+  // --- Dynamic Row Templates ---
+  function createOneTimeRow(index, data = {}) {
+    const currencies = ['BDT', 'USD', 'CAD', 'AUD', 'EUR'];
+    const currencyOptions = currencies.map(c =>
+      `<option value="${c}" ${data.currency === c ? 'selected' : ''}>${c}</option>`
+    ).join('');
+
+    return `
+      <div class="flex flex-col sm:flex-row gap-3 p-3 rounded-xl bg-sand-50 border border-sand-200 transition" data-row="one-time-${index}" role="listitem">
+        <div class="flex-1 min-w-0">
+          <label class="block text-xs font-semibold text-sand-700 mb-1">Item</label>
+          <input type="text" name="one_time_item_${index}"
+                 value="${data.item || ''}"
+                 placeholder="e.g., Tuition deposit, Visa fee, Airfare"
+                 class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition"
+                 maxlength="80">
+        </div>
+        <div class="w-full sm:w-[140px]">
+          <label class="block text-xs font-semibold text-sand-700 mb-1">Amount</label>
+          <input type="number" name="one_time_amount_${index}"
+                 value="${data.amount || ''}"
+                 min="0" step="0.01"
+                 class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition"
+                 oninput="updateSummary()">
+        </div>
+        <div class="w-full sm:w-[100px]">
+          <label class="block text-xs font-semibold text-sand-700 mb-1">Currency</label>
+          <select name="one_time_currency_${index}"
+                  class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition"
+                  onchange="updateSummary()">
+            ${currencyOptions}
+          </select>
+        </div>
+        <button type="button" class="self-start p-2 rounded-lg text-sand-400 hover:text-brick-500 hover:bg-brick-50 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brick-500"
+                onclick="removeRow(this, 'one-time')" aria-label="Remove this cost">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+    `;
+  }
+
+  function createRecurringRow(index, data = {}) {
+    const periodOptions = `
+      <option value="month" ${data.period === 'month' ? 'selected' : ''}>Monthly</option>
+      <option value="year" ${data.period === 'year' ? 'selected' : ''}>Yearly</option>
+    `;
+
+    return `
+      <div class="flex flex-col sm:flex-row gap-3 p-3 rounded-xl bg-sand-50 border border-sand-200 transition" data-row="recurring-${index}" role="listitem">
+        <div class="flex-1 min-w-0">
+          <label class="block text-xs font-semibold text-sand-700 mb-1">Item</label>
+          <input type="text" name="recurring_item_${index}"
+                 value="${data.item || ''}"
+                 placeholder="e.g., Rent, Insurance, Groceries, Tuition"
+                 class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition"
+                 maxlength="80">
+        </div>
+        <div class="w-full sm:w-[140px]">
+          <label class="block text-xs font-semibold text-sand-700 mb-1">Amount (${currentDestination ? DESTINATION_CURRENCY[currentDestination] : 'local'})</label>
+          <input type="number" name="recurring_amount_${index}"
+                 value="${data.amount || ''}"
+                 min="0" step="0.01"
+                 class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition"
+                 oninput="updateSummary()">
+        </div>
+        <div class="w-full sm:w-[100px]">
+          <label class="block text-xs font-semibold text-sand-700 mb-1">Period</label>
+          <select name="recurring_period_${index}"
+                  class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition"
+                  onchange="updateSummary()">
+            ${periodOptions}
+          </select>
+        </div>
+        <button type="button" class="self-start p-2 rounded-lg text-sand-400 hover:text-brick-500 hover:bg-brick-50 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brick-500"
+                onclick="removeRow(this, 'recurring')" aria-label="Remove this cost">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+    `;
+  }
+
+  function createFundingRow(index, data = {}) {
+    const statusOptions = `
+      <option value="confirmed" ${data.status === 'confirmed' ? 'selected' : ''}>Confirmed</option>
+      <option value="estimated" ${data.status === 'estimated' || !data.status ? 'selected' : ''}>Estimated</option>
+    `;
+
+    return `
+      <div class="flex flex-col sm:flex-row gap-3 p-3 rounded-xl bg-sand-50 border border-sand-200 transition" data-row="funding-${index}" role="listitem">
+        <div class="flex-1 min-w-0">
+          <label class="block text-xs font-semibold text-sand-700 mb-1">Source</label>
+          <input type="text" name="funding_source_${index}"
+                 value="${data.source || ''}"
+                 placeholder="e.g., Scholarship, Family, Savings, Part-time job"
+                 class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition"
+                 maxlength="80">
+        </div>
+        <div class="w-full sm:w-[140px]">
+          <label class="block text-xs font-semibold text-sand-700 mb-1">Amount (BDT)</label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sand-400 font-medium">৳</span>
+            <input type="number" name="funding_amount_${index}"
+                   value="${data.amount_bdt || data.amount || ''}"
+                   min="0" step="0.01"
+                   class="w-full pl-9 pr-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition"
+                   oninput="updateSummary()">
+          </div>
+        </div>
+        <div class="w-full sm:w-[110px]">
+          <label class="block text-xs font-semibold text-sand-700 mb-1">Status</label>
+          <select name="funding_status_${index}"
+                  class="w-full px-3 py-2 rounded-lg border border-sand-300 bg-white text-sand-900 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 text-sm transition"
+                  onchange="updateSummary()">
+            ${statusOptions}
+          </select>
+        </div>
+        <button type="button" class="self-start p-2 rounded-lg text-sand-400 hover:text-brick-500 hover:bg-brick-50 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brick-500"
+                onclick="removeRow(this, 'funding')" aria-label="Remove this funding source">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+    `;
+  }
+
+  // --- Row Management ---
+  function addRow(type) {
+    const list = document.getElementById(`${type}-list`);
+    const index = rowCounters[type];
+    rowCounters[type]++;
+
+    let html;
+    if (type === 'one-time') html = createOneTimeRow(index);
+    else if (type === 'recurring') html = createRecurringRow(index);
+    else if (type === 'funding') html = createFundingRow(index);
+
+    list.insertAdjacentHTML('beforeend', html);
+    if (window.lucide) lucide.createIcons();
+    updateSummary();
+  }
+
+  function removeRow(btn, type) {
+    const row = btn.closest('[data-row]');
+    const list = document.getElementById(`${type}-list`);
+    const rows = list.querySelectorAll('[data-row]');
+    if (rows.length <= 1) {
+      // Clear the last row instead of removing
+      const inputs = row.querySelectorAll('input, select');
+      inputs.forEach(el => {
+        if (el.type === 'checkbox') el.checked = false;
+        else if (el.tagName === 'SELECT') el.selectedIndex = 0;
+        else el.value = '';
+      });
+    } else {
+      row.remove();
+    }
+    updateSummary();
+  }
+
+  // --- Transfer Fees Toggle ---
+  function toggleTransferFees(enabled) {
+    const fields = document.getElementById('transfer-fees-fields');
+    const inputs = fields.querySelectorAll('input');
+    inputs.forEach(input => {
+      input.disabled = !enabled;
+    });
+    if (enabled) {
+      fields.classList.remove('hidden');
+    } else {
+      fields.classList.add('hidden');
+    }
+    updateSummary();
+  }
+
+  // --- Destination Change Handler ---
+  document.getElementById('destination').addEventListener('change', function(e) {
+    currentDestination = e.target.value;
+    // Update recurring cost currency labels
+    document.querySelectorAll('#recurring-list [data-row]').forEach(row => {
+      const label = row.querySelector('label[for^="recurring_amount_"]') ||
+                    row.querySelector('label:has(+ input[name^="recurring_amount_"])');
+      if (label) {
+        label.textContent = `Amount (${DESTINATION_CURRENCY[currentDestination] || 'local'})`;
+      }
+    });
+    updateSummary();
+  });
+
+  // --- Exchange Rate & Duration Inputs ---
+  document.getElementById('exchange_rate').addEventListener('input', updateSummary);
+  document.getElementById('duration_months').addEventListener('input', updateSummary);
+
+  // --- Form Validation ---
+  document.getElementById('budget-form').addEventListener('submit', function(e) {
+    let valid = true;
+    const name = document.getElementById('name');
+    const destination = document.getElementById('destination');
+    const duration = document.getElementById('duration_months');
+    const rate = document.getElementById('exchange_rate');
+
+    // Clear previous errors
+    document.querySelectorAll('[id$="-error"]').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('input[required], select[required]').forEach(el => {
+      el.classList.remove('border-brick-500', 'focus:border-brick-500', 'focus:ring-brick-500/20');
+    });
+
+    if (!name.value.trim()) {
+      showError('name', 'Scenario name is required.');
+      valid = false;
+    }
+    if (!destination.value) {
+      showError('destination', 'Please select a destination.');
+      valid = false;
+    }
+    const durVal = parseInt(duration.value);
+    if (!duration.value || durVal < 1 || durVal > 72) {
+      showError('duration', 'Duration must be 1–72 months.');
+      valid = false;
+    }
+    const rateVal = parseFloat(rate.value);
+    if (!rate.value || rateVal <= 0) {
+      showError('exchangerate', 'Exchange rate must be greater than 0.');
+      valid = false;
+    }
+
+    // Validate dynamic rows (at least one with data)
+    // Optional: warn if empty rows exist but don't block
+
+    if (!valid) {
+      e.preventDefault();
+      // Scroll to first error
+      const firstError = document.querySelector('[id$="-error"]:not(.hidden)');
+      if (firstError) {
+        firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  });
+
+  function showError(fieldId, message) {
+    const input = document.getElementById(fieldId);
+    const errorEl = document.getElementById(fieldId + '-error');
+    if (input) {
+      input.classList.add('border-brick-500', 'focus:border-brick-500', 'focus:ring-brick-500/20');
+    }
+    if (errorEl) {
+      errorEl.textContent = message;
+      errorEl.classList.remove('hidden');
+    }
+  }
+
+  // --- Event Listeners for Add Buttons ---
+  document.getElementById('add-one-time').addEventListener('click', () => addRow('one-time'));
+  document.getElementById('add-recurring').addEventListener('click', () => addRow('recurring'));
+  document.getElementById('add-funding').addEventListener('click', () => addRow('funding'));
+
+  // --- Transfer Fees Checkbox ---
+  document.getElementById('transfer_fees_enabled').addEventListener('change', function() {
+    toggleTransferFees(this.checked);
+  });
+
+  // --- Initial Calculation ---
+  document.addEventListener('DOMContentLoaded', function() {
+    // Initialize transfer fees state
+    toggleTransferFees(document.getElementById('transfer_fees_enabled').checked);
+    // Initial summary
+    updateSummary();
+    // Initialize Lucide icons
+    if (window.lucide) lucide.createIcons();
+  });
+
+</script>
+{% endblock %}
