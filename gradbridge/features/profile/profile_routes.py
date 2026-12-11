@@ -36,8 +36,10 @@ def view_profile():
                 "skills": _split_csv(request.form.get("skills", "")),
                 "ielts_score": request.form.get("ielts_score", "").strip(),
                 "ielts_valid_until": request.form.get("ielts_valid_until", "").strip(),
+                "ielts_test_date": request.form.get("ielts_test_date", "").strip(),
                 "gre_score": request.form.get("gre_score", "").strip(),
                 "gre_valid_until": request.form.get("gre_valid_until", "").strip(),
+                "gre_test_date": request.form.get("gre_test_date", "").strip(),
             }
         elif role == "professor":
             profile_data = {

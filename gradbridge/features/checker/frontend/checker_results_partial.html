@@ -1,0 +1,76 @@
+{# Renders ranked check results. Needs: items, ref_date #}
+{% macro badge(status) -%}
+  <span class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap
+    {% if status == CK.MEETS %}bg-emerald-50 text-emerald-700
+    {% elif status == CK.NOT_MET %}bg-red-50 text-red-700
+    {% else %}bg-amber-100 text-amber-800{% endif %}">{{ status }}</span>
+{%- endmacro %}
+
+<div class="space-y-6">
+  {% for item in items %}
+  <section class="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold
+          {% if item.rank %}bg-indigo-600 text-white{% else %}bg-slate-100 text-slate-500{% endif %}"
+          title="{% if item.rank %}Rank {{ item.rank }}{% else %}Not ranked{% endif %}">
+          {% if item.rank %}#{{ item.rank }}{% else %}—{% endif %}
+        </div>
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">{{ item.program_name }}</h2>
+          <p class="text-sm text-slate-600">{{ item.institution_name }}, {{ item.country }} • {{ item.degree_level }} • Intake: {{ item.intake }}</p>
+        </div>
+      </div>
+      <span class="text-xs font-semibold px-3 py-1 rounded-full
+        {% if item.hard_summary.group == 0 %}bg-emerald-50 text-emerald-700
+        {% elif item.hard_summary.group == 1 %}bg-amber-100 text-amber-800
+        {% else %}bg-red-50 text-red-700{% endif %}">{{ item.hard_summary.label }}</span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="border-b border-slate-200 text-xs uppercase text-slate-500">
+          <tr>
+            <th class="py-2 pr-3">Condition</th>
+            <th class="py-2 pr-3">Your value</th>
+            <th class="py-2 pr-3">Published</th>
+            <th class="py-2 pr-3">Result</th>
+            <th class="py-2">Why</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 align-top">
+          {% for c in item.conditions %}
+          <tr>
+            <td class="py-3 pr-3 font-medium text-slate-900">{{ c.label }}</td>
+            <td class="py-3 pr-3 text-slate-700">{{ c.student_value }}</td>
+            <td class="py-3 pr-3 text-slate-700">{{ c.required_value }}</td>
+            <td class="py-3 pr-3">{{ badge(c.status) }}</td>
+            <td class="py-3 text-slate-600 min-w-[16rem]">
+              {{ c.explanation }}
+              {% if c.source %}<a href="{{ c.source }}" target="_blank" rel="noopener" class="block text-xs text-indigo-600 hover:underline mt-1">Source: official program page ↗</a>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pt-3 border-t border-slate-100">
+      {% if item.hard_summary.group == 2 %}
+        <p class="text-sm text-slate-500">Preference ranking was skipped because a hard requirement is not met.</p>
+      {% elif item.preference_score is none %}
+        <p class="text-sm text-slate-500">Choose preferences (or add research interests to your profile) to see a preference match.</p>
+      {% else %}
+        <div class="flex items-center gap-3">
+          <p class="text-sm font-semibold text-slate-800">Preference match: {{ item.preference_score }} / 100</p>
+          <div class="flex-1 max-w-xs h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-2 bg-indigo-500" style="width: {{ item.preference_score }}%"></div></div>
+        </div>
+        <ul class="mt-2 text-xs text-slate-600 space-y-0.5">
+          {% for b in item.preference_breakdown %}<li>{{ b.name }}: {{ b.earned }} of {{ b.weight }} points — {{ b.detail }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+  </section>
+  {% endfor %}
+  <p class="text-xs text-slate-500">Results use the published records and your profile as of {{ ref_date }}. Preference scores show how well a program fits what you asked for. They are not admission probabilities, and admission decisions remain with each university.</p>
+</div>

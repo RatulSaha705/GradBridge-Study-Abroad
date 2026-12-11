@@ -5,7 +5,10 @@
 <div class="space-y-6">
   <div class="flex flex-wrap items-center justify-between gap-4">
     <h1 class="text-2xl font-bold text-slate-900">My Saved Programs</h1>
-    <a href="{{ url_for('programs.directory') }}" class="text-sm text-indigo-600 hover:underline">Browse directory →</a>
+    <div class="flex items-center gap-4 text-sm">
+      <a href="{{ url_for('checker.home', saved=1) }}" class="text-indigo-600 font-medium hover:underline">Check my profile against saved programs</a>
+      <a href="{{ url_for('programs.directory') }}" class="text-indigo-600 hover:underline">Browse directory →</a>
+    </div>
   </div>
   <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
     {% for p in programs %}
