@@ -1,0 +1,49 @@
+{% set display_name = u.name if u and u.name else 'GradBridge User' %}
+{% set name_parts = display_name.split() %}
+{% set initials = (name_parts[0][0] ~ (name_parts[1][0] if name_parts|length > 1 else '')) | upper %}
+{% set role_label = 'Admin' if role == 'admin' else ('Professor' if role == 'professor' else ('Mentor' if role == 'mentor' else 'Student')) %}
+
+<header class="h-[68px] bg-white border-b border-sand-200 flex items-center gap-4 px-5 sm:px-7 sticky top-0 z-30">
+  <!-- Mobile sidebar trigger -->
+  <button type="button" onclick="toggleMobileSidebar()" aria-label="Open navigation menu" class="lg:hidden w-10 h-10 rounded-xl border border-sand-200 flex items-center justify-center text-sand-700 hover:bg-sand-50">
+    <i data-lucide="menu" class="w-5 h-5"></i>
+  </button>
+
+  <!-- Breadcrumb -->
+  <div class="text-[13px] text-sand-500 whitespace-nowrap flex items-center gap-1.5">
+    <span>{{ role_label }}</span>
+    <span class="text-sand-300">/</span>
+    <span class="font-bold text-sand-900">{{ page_crumb }}</span>
+  </div>
+
+  <!-- Search pill -->
+  <form method="GET" action="/scholarships/" class="hidden md:flex ml-4 flex-1 max-w-[440px] h-[42px] rounded-full bg-sand-50 border border-sand-200 items-center gap-2.5 px-4 focus-within:bg-white focus-within:border-teal-600 focus-within:ring-4 focus-within:ring-teal-100 transition">
+    <i data-lucide="search" class="w-4 h-4 text-sand-500 shrink-0"></i>
+    <input type="text" name="q"
+           placeholder="{% if role == 'professor' %}Search students, openings, DOIs…{% elif role == 'mentor' %}Search bookings, reviews, students…{% elif role == 'admin' %}Search users, scholarships, programs…{% else %}Search scholarships, programs, professors…{% endif %}"
+           class="w-full bg-transparent text-sm text-sand-900 placeholder:text-[#8A7C69] focus:outline-none">
+  </form>
+
+  <!-- Right controls -->
+  <div class="ml-auto flex items-center gap-3.5">
+    <a href="/scholarships/" aria-label="Notifications" class="w-[42px] h-[42px] rounded-full border border-sand-200 bg-white hover:bg-sand-50 flex items-center justify-center relative transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+      <i data-lucide="bell" class="w-[18px] h-[18px] text-sand-700"></i>
+      {% if role == 'admin' and stats is defined and stats.pending_verifications is defined and stats.pending_verifications > 0 %}
+        <span class="absolute top-[7px] right-2 w-[9px] h-[9px] rounded-full bg-saffron-400 border-2 border-white"></span>
+      {% endif %}
+    </a>
+
+    <a href="{% if role == 'admin' %}/dashboard/{% else %}/profile/{% endif %}" class="flex items-center gap-2.5 group">
+      <div class="w-10 h-10 rounded-[999px_999px_12px_12px] flex items-end justify-center pb-1.5 font-display font-bold text-[15px] shrink-0
+        {% if role == 'professor' %}bg-teal-600 text-white{% elif role == 'mentor' %}bg-saffron-400 text-sand-900{% elif role == 'admin' %}bg-steel-700 text-white{% else %}bg-clay-500 text-white{% endif %}">
+        {{ initials }}
+      </div>
+      <div class="hidden sm:flex flex-col leading-[1.25]">
+        <span class="text-sm font-bold text-sand-900 group-hover:text-teal-600 transition">{{ display_name }}</span>
+        <span class="text-xs text-sand-500">
+          {{ role_label }}{% if u and u.profile and u.profile.degree_level %} &middot; {{ u.profile.degree_level }}{% elif u and u.profile and u.profile.institution %} &middot; {{ u.profile.institution }}{% elif u and u.profile and u.profile.university %} &middot; {{ u.profile.university }}{% endif %}
+        </span>
+      </div>
+    </a>
+  </div>
+</header>

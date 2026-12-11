@@ -1,71 +1,265 @@
-{% extends "base.html" %}
+{% extends "app_base.html" %}
+{% set active_nav = "profile" %}
+{% set page_crumb = "My profile" %}
+{% set u = user if user is defined and user else (current_user if current_user is defined and current_user else {}) %}
+{% set p = u.profile if u and u.profile else {} %}
+{% set name_parts = (u.name or 'S').split() %}
+{% set initials = (name_parts[0][0] ~ (name_parts[1][0] if name_parts|length > 1 else '')) | upper %}
+{% set courses_val = (p.completed_courses | join(', ')) if (p.completed_courses is iterable and p.completed_courses is not string) else (p.completed_courses or '') %}
+{% set research_val = (p.research_interests | join(', ')) if (p.research_interests is iterable and p.research_interests is not string) else (p.research_interests or '') %}
+{% set skills_val = (p.skills | join(', ')) if (p.skills is iterable and p.skills is not string) else (p.skills or '') %}
+
+{# Compute simple completeness percentage in template #}
+{% set filled_count = (1 if u.name else 0) + (1 if p.cgpa else 0) + (1 if p.degree_level else 0) + (1 if courses_val else 0) + (1 if research_val else 0) + (1 if skills_val else 0) + (1 if p.ielts_score else 0) %}
+{% set pct = ((filled_count / 7) * 100) | round | int %}
+
 {% block title %}Student Profile — GradBridge{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto bg-white rounded-xl border border-slate-200 p-8">
-  <h1 class="text-2xl font-bold text-slate-900">Student Academic &amp; Test Profile</h1>
-  <form method="POST" class="mt-6 space-y-4">
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Full Name</label>
-      <input type="text" name="name" value="{{ user.name }}" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+<!-- Header -->
+<div class="flex flex-wrap justify-between items-end gap-4">
+  <div>
+    <div class="text-xs font-bold tracking-[0.12em] text-clay-500 uppercase">Profile</div>
+    <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">Academic &amp; test profile</h1>
+  </div>
+  <p class="text-sm text-sand-500 max-w-[460px]">
+    The requirement checker and match reports use these fields. Editing them marks older reports as stale.
+  </p>
+</div>
+
+<div class="flex flex-wrap gap-[22px] items-start">
+  <!-- Aside -->
+  <aside class="w-full lg:flex-[0_0_300px] flex flex-col gap-4">
+    <div class="bg-white border border-sand-200 rounded-[28px] p-[26px] flex flex-col items-center text-center gap-2.5">
+      <div class="w-[104px] h-[124px] rounded-[999px_999px_26px_26px] bg-clay-500 text-white font-display font-extrabold text-[36px] flex items-end justify-center pb-[22px]">
+        {{ initials }}
+      </div>
+      <h2 class="font-display font-bold text-2xl mt-1.5 text-sand-900">{{ u.name }}</h2>
+      <p class="text-sm text-sand-500">{{ p.degree_level if p.degree_level else 'Postgraduate Applicant' }}</p>
+      <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-clay-50 text-clay-700 border border-clay-200">Student</span>
+
+      <div class="w-full pt-3 mt-1 border-t border-sand-100 flex flex-col gap-1.5">
+        <div class="flex justify-between text-[13px] font-semibold text-sand-700">
+          <span>Profile completeness</span>
+          <span class="tabular-nums">{{ pct }}%</span>
+        </div>
+        <div class="h-2.5 w-full bg-sand-100 rounded-full overflow-hidden">
+          <div class="h-full bg-clay-500 rounded-full" style="width: {{ pct }}%"></div>
+        </div>
+      </div>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <label class="block text-sm font-medium text-slate-700">CGPA</label>
-        <input type="text" name="cgpa" value="{{ user.profile.cgpa or '' }}" placeholder="e.g., 3.80 / 4.00" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    <div class="bg-white border border-sand-200 rounded-3xl p-5 flex flex-col gap-2.5 text-[13px]">
+      <div class="flex justify-between gap-2">
+        <span class="text-sand-500">Email</span>
+        <span class="font-bold text-sand-900 truncate">{{ u.email }}</span>
       </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Degree Level</label>
-        <input type="text" name="degree_level" value="{{ user.profile.degree_level or '' }}" placeholder="e.g., BSc in CSE" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <div class="flex justify-between gap-2">
+        <span class="text-sand-500">Email verified</span>
+        <span class="font-bold text-moss-600">{{ 'Yes' if u.email_verified is not defined or u.email_verified else 'No' }}</span>
       </div>
+      {% if u.created_at is defined and u.created_at %}
+      <div class="flex justify-between gap-2">
+        <span class="text-sand-500">Member since</span>
+        <span class="font-bold text-sand-900">{{ u.created_at.strftime('%b %Y') if u.created_at is not string else u.created_at }}</span>
+      </div>
+      {% endif %}
     </div>
 
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Completed Courses (comma-separated)</label>
-      <input type="text" name="completed_courses" value="{{ (user.profile.completed_courses or []) | join(', ') }}" placeholder="Algorithms, Machine Learning, Databases" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    <div class="bg-steel-700 rounded-3xl p-5 text-white flex flex-col gap-2">
+      <div class="text-sm font-bold">Who sees this?</div>
+      <p class="text-[13px] leading-[1.55] text-steel-100">
+        Only you. When you contact a professor or express interest, you choose which fields to share each time.
+      </p>
     </div>
+  </aside>
 
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Research Interests (comma-separated)</label>
-      <input type="text" name="research_interests" value="{{ (user.profile.research_interests or []) | join(', ') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-    </div>
-
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Technical Skills (comma-separated)</label>
-      <input type="text" name="skills" value="{{ (user.profile.skills or []) | join(', ') }}" placeholder="Python, PyTorch, Flask, MongoDB" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
-      <div>
-        <label class="block text-sm font-medium text-slate-700">IELTS Score</label>
-        <input type="text" name="ielts_score" value="{{ user.profile.ielts_score or '' }}" placeholder="e.g., 7.5" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">IELTS Valid Until</label>
-        <input type="date" name="ielts_valid_until" value="{{ user.profile.ielts_valid_until or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">IELTS Test Date</label>
-        <input type="date" name="ielts_test_date" value="{{ user.profile.ielts_test_date or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">GRE Score</label>
-        <input type="text" name="gre_score" value="{{ user.profile.gre_score or '' }}" placeholder="e.g., 320" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">GRE Valid Until</label>
-        <input type="date" name="gre_valid_until" value="{{ user.profile.gre_valid_until or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-    </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">GRE Test Date</label>
-        <input type="date" name="gre_test_date" value="{{ user.profile.gre_test_date or '' }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+  <!-- Main Form -->
+  <form method="POST" id="profile-form" class="flex-[1_1_520px] min-w-0 flex flex-col gap-4">
+    <!-- Academic Background -->
+    <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
+      <div class="flex items-center gap-3">
+        <span class="w-[30px] h-[30px] rounded-[10px] bg-clay-50 text-clay-500 flex items-center justify-center">
+          <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+        </span>
+        <h2 class="font-display font-bold text-xl">Academic background</h2>
       </div>
 
-    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">
-      Save Student Profile
-    </button>
+      <div class="grid grid-cols-1 sm:grid-cols-[2fr_1fr_1fr] gap-3.5">
+        <div class="flex flex-col gap-1.5">
+          <label for="name" class="text-sm font-semibold text-sand-700">Full name</label>
+          <input id="name" name="name" type="text" required value="{{ u.name or '' }}"
+                 class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="cgpa" class="text-sm font-semibold text-sand-700">CGPA</label>
+          <input id="cgpa" name="cgpa" type="text" value="{{ p.cgpa or '' }}" placeholder="e.g. 3.80 / 4.00"
+                 class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="degree_level" class="text-sm font-semibold text-sand-700">Degree level</label>
+          <input id="degree_level" name="degree_level" type="text" value="{{ p.degree_level or '' }}" placeholder="BSc in CSE"
+                 class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="completed_courses" class="text-sm font-semibold text-sand-700">Completed courses</label>
+        <input id="completed_courses" name="completed_courses" type="text" value="{{ courses_val }}" placeholder="Algorithms, Machine Learning, Databases…"
+               class="h-[46px] w-full rounded-[14px] border-[1.5px] {% if courses_val %}border-sand-200{% else %}border-dashed border-sand-300{% endif %} bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-solid focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+        {% if not courses_val %}
+          <span class="text-xs font-semibold text-saffron-700">Not added yet: prerequisite checks will show 'Needs confirmation'</span>
+        {% else %}
+          <span class="text-xs text-sand-500">Comma-separated list of relevant IT coursework</span>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- Research & Skills -->
+    <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
+      <div class="flex items-center gap-3">
+        <span class="w-[30px] h-[30px] rounded-[10px] bg-teal-50 text-teal-600 flex items-center justify-center">
+          <i data-lucide="flask-conical" class="w-4 h-4"></i>
+        </span>
+        <h2 class="font-display font-bold text-xl">Research &amp; skills</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="research_interests" class="text-sm font-semibold text-sand-700">Research interests</label>
+          <input id="research_interests" name="research_interests" type="text" value="{{ research_val }}" placeholder="Machine Learning, Bangla NLP"
+                 class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+          {% if research_val %}
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              {% for t in research_val.split(',') %}{% if t.strip() %}<span class="bg-teal-50 text-teal-700 rounded-full px-2.5 py-1 text-xs font-semibold">{{ t.strip() }}</span>{% endif %}{% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="skills" class="text-sm font-semibold text-sand-700">Technical skills</label>
+          <input id="skills" name="skills" type="text" value="{{ skills_val }}" placeholder="Python, PyTorch, SQL, Docker"
+                 class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+          {% if skills_val %}
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              {% for s in skills_val.split(',') %}{% if s.strip() %}<span class="bg-steel-50 text-steel-700 rounded-full px-2.5 py-1 text-xs font-semibold">{{ s.strip() }}</span>{% endif %}{% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <!-- Standardized Tests -->
+    <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
+      <div class="flex items-center gap-3">
+        <span class="w-[30px] h-[30px] rounded-[10px] bg-saffron-50 text-saffron-600 flex items-center justify-center">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+        </span>
+        <h2 class="font-display font-bold text-xl">Standardized tests</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- IELTS Card -->
+        <div id="ielts-card" class="rounded-[22px] p-4 flex flex-col gap-3 border {% if p.ielts_score %}bg-saffron-50 border-saffron-200{% else %}bg-white border-dashed border-[1.5px] border-sand-300{% endif %}">
+          <div class="flex justify-between items-center gap-2">
+            <span class="text-[15px] font-bold text-sand-900">IELTS Academic</span>
+            <span id="ielts-chip" class="text-xs font-bold px-2.5 py-0.5 rounded-full {% if p.ielts_score %}bg-white text-saffron-700 border border-saffron-200{% else %}bg-sand-100 text-sand-600 border border-dashed border-sand-300{% endif %}">
+              {{ 'Added' if p.ielts_score else 'Not added' }}
+            </span>
+          </div>
+          <div class="grid grid-cols-[1fr_1.4fr] gap-2.5">
+            <div class="flex flex-col gap-1">
+              <label for="ielts_score" class="text-xs font-semibold text-sand-700">Overall score</label>
+              <input id="ielts_score" name="ielts_score" type="text" value="{{ p.ielts_score or '' }}" placeholder="e.g. 7.5"
+                     class="h-11 w-full rounded-xl bg-white border-[1.5px] border-sand-200 px-3 text-sm text-sand-900 focus:border-teal-600 focus:outline-none">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="ielts_valid_until" class="text-xs font-semibold text-sand-700">Valid until</label>
+              <input id="ielts_valid_until" name="ielts_valid_until" type="date" value="{{ p.ielts_valid_until or '' }}"
+                     class="h-11 w-full rounded-xl bg-white border-[1.5px] border-sand-200 px-3 text-sm text-sand-900 focus:border-teal-600 focus:outline-none">
+            </div>
+          </div>
+          <p class="text-xs leading-[1.5] text-sand-600">
+            Fall programs may need a score that's valid at application or enrolment. The checker follows each program's own policy.
+          </p>
+        </div>
+
+        <!-- GRE Card -->
+        <div id="gre-card" class="rounded-[22px] p-4 flex flex-col gap-3 border {% if p.gre_score %}bg-moss-50 border-moss-200{% else %}bg-white border-dashed border-[1.5px] border-sand-300{% endif %}">
+          <div class="flex justify-between items-center gap-2">
+            <span class="text-[15px] font-bold text-sand-900">GRE General</span>
+            <span id="gre-chip" class="text-xs font-bold px-2.5 py-0.5 rounded-full {% if p.gre_score %}bg-white text-moss-700 border border-moss-200{% else %}bg-sand-100 text-sand-600 border border-dashed border-sand-300{% endif %}">
+              {{ 'Added' if p.gre_score else 'Not added' }}
+            </span>
+          </div>
+          <div class="grid grid-cols-[1fr_1.4fr] gap-2.5">
+            <div class="flex flex-col gap-1">
+              <label for="gre_score" class="text-xs font-semibold text-sand-700">Total score</label>
+              <input id="gre_score" name="gre_score" type="text" value="{{ p.gre_score or '' }}" placeholder="e.g. 320"
+                     class="h-11 w-full rounded-xl bg-white border-[1.5px] border-sand-200 px-3 text-sm text-sand-900 focus:border-teal-600 focus:outline-none">
+            </div>
+            <div class="flex flex-col gap-1">
+              <label for="gre_valid_until" class="text-xs font-semibold text-sand-700">Valid until</label>
+              <input id="gre_valid_until" name="gre_valid_until" type="date" value="{{ p.gre_valid_until or '' }}"
+                     class="h-11 w-full rounded-xl bg-white border-[1.5px] border-sand-200 px-3 text-sm text-sand-900 focus:border-teal-600 focus:outline-none">
+            </div>
+          </div>
+          <p class="text-xs leading-[1.5] text-sand-500">
+            Leave empty if you haven't taken it. Programs that require GRE will show 'Does not meet'.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Save Bar -->
+    <div class="bg-white border border-sand-200 rounded-[22px] px-[18px] py-3.5 flex items-center gap-3 flex-wrap">
+      <div id="save-status" class="text-[13px] text-sand-500 flex items-center gap-2">
+        <span>All changes saved</span>
+      </div>
+      <div class="ml-auto flex items-center gap-2.5">
+        <a href="/profile/" class="h-11 px-4 rounded-full text-sm font-semibold text-teal-600 hover:bg-teal-50 inline-flex items-center transition">Discard</a>
+        <button type="submit" class="h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-sm font-bold transition">
+          Save Student Profile
+        </button>
+      </div>
+    </div>
   </form>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const form = document.getElementById('profile-form');
+  const statusEl = document.getElementById('save-status');
+  if (form && statusEl) {
+    form.addEventListener('input', () => {
+      statusEl.innerHTML = '<span class="w-2 h-2 rounded-full bg-saffron-400"></span><span class="font-semibold text-saffron-700">Unsaved changes</span>';
+    });
+  }
+
+  function applyTestCardState(cardId, chipId, scoreId, dateId) {
+    const card = document.getElementById(cardId);
+    const chip = document.getElementById(chipId);
+    const score = document.getElementById(scoreId).value.trim();
+    const dtStr = document.getElementById(dateId).value.trim();
+    if (!score && !dtStr) return;
+    if (!dtStr) return;
+    const diffDays = Math.ceil((new Date(dtStr) - new Date()) / 86400000);
+    if (diffDays < 0) {
+      card.className = 'rounded-[22px] p-4 flex flex-col gap-3 border bg-brick-50 border-brick-200';
+      chip.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-brick-700 border border-brick-200';
+      chip.textContent = 'Expired';
+    } else if (diffDays <= 180) {
+      card.className = 'rounded-[22px] p-4 flex flex-col gap-3 border bg-saffron-50 border-saffron-200';
+      chip.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-saffron-700 border border-saffron-200';
+      chip.textContent = `Expires in ${Math.max(1, Math.round(diffDays / 30))} mo`;
+    } else {
+      card.className = 'rounded-[22px] p-4 flex flex-col gap-3 border bg-moss-50 border-moss-200';
+      chip.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-moss-700 border border-moss-200';
+      chip.textContent = `Valid until ${dtStr}`;
+    }
+  }
+  applyTestCardState('ielts-card', 'ielts-chip', 'ielts_score', 'ielts_valid_until');
+  applyTestCardState('gre-card', 'gre-chip', 'gre_score', 'gre_valid_until');
+</script>
 {% endblock %}

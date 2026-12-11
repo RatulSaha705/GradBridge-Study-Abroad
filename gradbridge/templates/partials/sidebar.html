@@ -1,0 +1,152 @@
+{% macro nav_item(key, label, icon, href='#', soon=False, badge=None) %}
+  {% set is_active = (active_nav == key) %}
+  <a href="{{ href }}"
+     class="flex items-center gap-2.5 px-2.5 py-[9px] rounded-xl text-sm transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500
+     {% if is_active %}bg-steel-600 text-white font-bold{% else %}font-medium text-steel-100 hover:bg-steel-600{% endif %}
+     {% if soon %}opacity-70 cursor-default{% endif %}"
+     {% if soon %}onclick="return false;" aria-disabled="true"{% endif %}>
+    <i data-lucide="{{ icon }}" class="w-[18px] h-[18px] shrink-0 {% if is_active %}text-saffron-300{% else %}text-steel-200{% endif %}"></i>
+    <span class="truncate">{{ label }}</span>
+    {% if badge is not none and badge|int > 0 %}
+      <span class="ml-auto text-[11px] font-bold bg-clay-500 text-white px-2 py-0.5 rounded-full">{{ badge }}</span>
+    {% elif soon %}
+      <span class="ml-auto text-[10px] font-semibold bg-steel-600 text-steel-200 rounded-full px-1.5 py-0.5">Soon</span>
+    {% elif is_active %}
+      <span class="ml-auto w-[7px] h-[7px] rounded-full bg-saffron-300 shrink-0"></span>
+    {% endif %}
+  </a>
+{% endmacro %}
+
+<aside id="app-sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-[264px] shrink-0 bg-steel-700 text-steel-100 px-4 py-[22px] flex flex-col gap-[18px] min-h-screen overflow-y-auto transition-transform -translate-x-full lg:translate-x-0">
+  <!-- Brand + mobile close -->
+  <div class="flex items-center justify-between px-2">
+    <a href="{{ url_for('dashboard.home') }}" class="flex items-center gap-[9px]">
+      <img src="{{ url_for('static', filename='brand/logo-reversed.svg') }}" alt="" aria-hidden="true" class="w-[30px] h-[30px]" onerror="this.style.display='none'">
+      <span class="font-display font-extrabold text-[20px] tracking-[-0.02em]">
+        <span class="text-white">Grad</span><span class="text-saffron-300">Bridge</span>
+      </span>
+    </a>
+    <button type="button" onclick="toggleMobileSidebar()" aria-label="Close menu" class="lg:hidden p-1.5 rounded-lg text-steel-200 hover:bg-steel-600">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+  </div>
+
+  <!-- Role chip -->
+  {% if role == 'professor' %}
+    <span class="self-start ml-2 text-[11px] font-bold tracking-[0.1em] text-steel-700 bg-teal-100 px-2.5 py-1 rounded-full uppercase">Professor</span>
+  {% elif role == 'mentor' %}
+    <span class="self-start ml-2 text-[11px] font-bold tracking-[0.1em] text-steel-700 bg-saffron-100 px-2.5 py-1 rounded-full uppercase">Mentor</span>
+  {% elif role == 'admin' %}
+    <span class="self-start ml-2 text-[11px] font-bold tracking-[0.1em] text-steel-700 bg-steel-100 px-2.5 py-1 rounded-full uppercase">Admin</span>
+  {% else %}
+    <span class="self-start ml-2 text-[11px] font-bold tracking-[0.1em] text-steel-700 bg-clay-100 px-2.5 py-1 rounded-full uppercase">Student</span>
+  {% endif %}
+
+  <!-- Navigation Groups per Role (SH-3b) -->
+  <nav class="flex flex-col gap-4" aria-label="Sidebar navigation">
+    {% if role == 'student' %}
+      <div class="flex flex-col gap-1">
+        {{ nav_item('dashboard', 'Dashboard', 'layout-dashboard', '/dashboard/') }}
+        {{ nav_item('profile', 'My profile', 'user', '/profile/') }}
+        {{ nav_item('alerts', 'Alerts', 'bell', '#', True) }}
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Discover</div>
+        {{ nav_item('scholarships', 'Scholarships', 'graduation-cap', '/scholarships/') }}
+        {{ nav_item('shortlist', 'My shortlist', 'bookmark', '/scholarships/shortlist') }}
+        {{ nav_item('programs', 'Programs', 'landmark', '#', True) }}
+        {{ nav_item('professors', 'Professors & labs', 'flask-conical', '#', True) }}
+        {{ nav_item('board', 'Research board', 'layout-grid', '#', True) }}
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Plan</div>
+        {{ nav_item('applications', 'Applications', 'clipboard-check', '#', True) }}
+        {{ nav_item('budget', 'Budget planner (৳)', 'wallet', '#', True) }}
+        {{ nav_item('checker', 'Requirement checker', 'square-check', '#', True) }}
+        {{ nav_item('reading', 'Reading list', 'book-open', '#', True) }}
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Connect &amp; AI</div>
+        {{ nav_item('mentors', 'Mentors', 'compass', '#', True) }}
+        {{ nav_item('communities', 'Communities', 'users', '#', True) }}
+        {{ nav_item('assistant', 'Gemini assistant', 'sparkles', '#', True) }}
+      </div>
+
+    {% elif role == 'professor' %}
+      <div class="flex flex-col gap-1">
+        {{ nav_item('dashboard', 'Dashboard', 'layout-dashboard', '/dashboard/') }}
+        {{ nav_item('profile', 'Research profile', 'user', '/profile/') }}
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Research</div>
+        {{ nav_item('reading', 'Reading stream (DOIs)', 'book-open', '#', True) }}
+        {{ nav_item('openings', 'RA/TA openings', 'layout-grid', '#', True) }}
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Students</div>
+        {{ nav_item('interest', 'Interest inbox', 'inbox', '#', True) }}
+        {{ nav_item('requests', 'Connection requests', 'send', '#', True) }}
+        {{ nav_item('letters', 'Letter requests', 'mail', '#', True) }}
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Community</div>
+        {{ nav_item('scholarships', 'Scholarships', 'graduation-cap', '/scholarships/') }}
+        {{ nav_item('communities', 'Communities', 'users', '#', True) }}
+      </div>
+
+    {% elif role == 'mentor' %}
+      <div class="flex flex-col gap-1">
+        {{ nav_item('dashboard', 'Dashboard', 'layout-dashboard', '/dashboard/') }}
+        {{ nav_item('profile', 'Mentor profile', 'user', '/profile/') }}
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Mentoring</div>
+        {{ nav_item('slots', 'Session slots', 'calendar', '#', True) }}
+        {{ nav_item('bookings', 'Bookings', 'list', '#', True) }}
+        {{ nav_item('reviews', 'Review queue', 'file-text', '#', True) }}
+        {{ nav_item('labreviews', 'Lab reviews', 'star', '#', True) }}
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Catalog</div>
+        {{ nav_item('suggest', 'Suggest scholarship', 'graduation-cap', '/scholarships/mentor/suggestions') }}
+        {{ nav_item('scholarships', 'Browse catalog', 'search', '/scholarships/') }}
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Account</div>
+        {{ nav_item('earnings', 'Earnings (sandbox)', 'badge-dollar-sign', '#', True) }}
+        {{ nav_item('communities', 'Communities', 'users', '#', True) }}
+      </div>
+
+    {% elif role == 'admin' %}
+      <div class="flex flex-col gap-1">
+        {{ nav_item('dashboard', 'Control center', 'layout-dashboard', '/dashboard/') }}
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">People</div>
+        {{ nav_item('verify', 'Verification queue', 'shield-check', '/admin/verifications', False, stats.pending_verifications if stats is defined and stats.pending_verifications is defined else None) }}
+        {{ nav_item('users', 'Users & roles', 'users', '/admin/users') }}
+        {{ nav_item('activity', 'Activity logs', 'list', '/admin/activity') }}
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Catalog</div>
+        {{ nav_item('scholarships', 'Scholarships', 'graduation-cap', '/scholarships/admin') }}
+        {{ nav_item('programs', 'Programs & institutions', 'landmark', '#', True) }}
+        {{ nav_item('professors', 'Professor profiles', 'flask-conical', '#', True) }}
+        {{ nav_item('quality', 'Catalog quality', 'square-check', '#', True) }}
+      </div>
+      <div class="flex flex-col gap-1">
+        <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Community</div>
+        {{ nav_item('moderation', 'Moderation', 'flag', '#', True) }}
+        {{ nav_item('subscriptions', 'Subscriptions & alerts', 'bell', '#', True) }}
+      </div>
+    {% endif %}
+  </nav>
+
+  <!-- Log out POST form -->
+  <form method="POST" action="{{ url_for('auth.logout') }}" class="mt-auto pt-4">
+    <button type="submit" class="w-full flex items-center gap-2.5 p-2.5 rounded-xl border border-steel-600 text-sm font-semibold text-steel-100 hover:bg-steel-600 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+      <i data-lucide="log-out" class="w-[18px] h-[18px] text-steel-200"></i>
+      <span>Log out</span>
+    </button>
+  </form>
+</aside>
