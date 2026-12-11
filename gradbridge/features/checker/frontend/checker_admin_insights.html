@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Checker Insights — GradBridge Admin{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">Requirement Checker insights</h1>
+    <p class="text-sm text-slate-600 mt-1">Aggregate usage and data-quality view. Individual student profiles and reports are not shown.</p>
+  </div>
+
+  <div class="grid grid-cols-2 gap-4 max-w-md">
+    <div class="bg-white rounded-xl border border-slate-200 p-5"><p class="text-xs uppercase font-semibold text-slate-500">Saved reports</p><p class="text-2xl font-bold text-slate-900 mt-1">{{ stats.total_reports }}</p></div>
+    <div class="bg-white rounded-xl border border-slate-200 p-5"><p class="text-xs uppercase font-semibold text-slate-500">Students using it</p><p class="text-2xl font-bold text-slate-900 mt-1">{{ stats.students_using }}</p></div>
+  </div>
+
+  <section class="bg-white rounded-xl border border-slate-200 p-6 overflow-x-auto">
+    <h2 class="text-lg font-bold text-slate-900 mb-3">Most checked programs (in saved reports)</h2>
+    <table class="w-full text-sm text-left">
+      <thead class="border-b border-slate-200 text-xs uppercase text-slate-500"><tr><th class="py-2 pr-4">Program</th><th class="py-2 pr-4">Checks</th><th class="py-2 pr-4">All met</th><th class="py-2 pr-4">Needs confirmation</th><th class="py-2">Not met</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for row in stats.most_checked %}
+        <tr><td class="py-2 pr-4"><span class="font-medium text-slate-900">{{ row.name }}</span><span class="block text-xs text-slate-500">{{ row.institution }}</span></td>
+            <td class="py-2 pr-4">{{ row.checks }}</td><td class="py-2 pr-4">{{ row.all_met }}</td><td class="py-2 pr-4">{{ row.needs_confirmation }}</td><td class="py-2">{{ row.not_met }}</td></tr>
+        {% else %}<tr><td colspan="5" class="py-4 text-slate-500">No saved reports yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="bg-white rounded-xl border border-slate-200 p-6 overflow-x-auto">
+    <h2 class="text-lg font-bold text-slate-900">Programs with missing published requirements ({{ stats.programs_with_gaps | length }})</h2>
+    <p class="text-sm text-slate-600 mb-3">These gaps force students to see “Needs confirmation”. Fill them in from the official source where possible.</p>
+    <table class="w-full text-sm text-left">
+      <thead class="border-b border-slate-200 text-xs uppercase text-slate-500"><tr><th class="py-2 pr-4">Program</th><th class="py-2 pr-4">Gaps</th><th class="py-2">Action</th></tr></thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for p in stats.programs_with_gaps %}
+        <tr><td class="py-2 pr-4"><span class="font-medium text-slate-900">{{ p.program_name }}</span><span class="block text-xs text-slate-500">{{ p.institution_name }}</span></td>
+            <td class="py-2 pr-4 text-xs text-slate-600">{{ p.gaps | join('; ') }}</td>
+            <td class="py-2"><a href="{{ url_for('programs.admin_edit', program_id=p.id) }}" class="text-indigo-600 font-medium hover:underline text-xs">Edit program</a></td></tr>
+        {% else %}<tr><td colspan="3" class="py-4 text-slate-500">All published programs have complete requirement data.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}

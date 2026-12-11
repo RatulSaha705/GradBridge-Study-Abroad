@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}What-if Check — GradBridge{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+  <div>
+    <h1 class="text-2xl font-bold text-slate-900">What-if check</h1>
+    <p class="text-sm text-slate-600 mt-1">Type a hypothetical student profile to see how it would be checked. Nothing is saved and no real student data is used.
+      <a href="{{ url_for('checker.guide') }}" class="text-indigo-600 hover:underline">How the rules work</a></p>
+  </div>
+
+  <form method="POST" class="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% macro field(name, label, placeholder='', type='text') %}
+        <div>
+          <label class="block text-sm font-medium text-slate-700" for="{{ name }}">{{ label }}</label>
+          <input id="{{ name }}" type="{{ type }}" name="{{ name }}" value="{{ form.get(name, '') }}" placeholder="{{ placeholder }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+      {% endmacro %}
+      {{ field('cgpa', 'CGPA', '3.80 / 4.00') }}
+      {{ field('degree_level', 'Degree', 'BSc in CSE') }}
+      {{ field('ielts_score', 'IELTS score', '7.0') }}
+      {{ field('ielts_test_date', 'IELTS test date', type='date') }}
+      {{ field('ielts_valid_until', 'IELTS valid until', type='date') }}
+      {{ field('gre_score', 'GRE score', '320') }}
+      {{ field('gre_test_date', 'GRE test date', type='date') }}
+      {{ field('gre_valid_until', 'GRE valid until', type='date') }}
+      <div class="sm:col-span-2">{{ field('completed_courses', 'Completed courses (comma-separated)', 'Algorithms, Databases') }}</div>
+      <div class="sm:col-span-2">{{ field('research_interests', 'Research interests (comma-separated)', 'Machine Learning, Security') }}</div>
+    </div>
+    {% include "checker_picker_partial.html" %}
+    {% include "checker_prefs_partial.html" %}
+    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">Run what-if check</button>
+  </form>
+
+  {% if items is not none %}
+    <h2 class="text-xl font-bold text-slate-900">Result (hypothetical, not saved)</h2>
+    {% set ref_date = result_ref %}
+    {% include "checker_results_partial.html" %}
+  {% endif %}
+</div>
+{% endblock %}
