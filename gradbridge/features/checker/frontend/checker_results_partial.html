@@ -1,9 +1,9 @@
 {# Renders ranked check results. Needs: items, ref_date #}
 {% macro badge(status) -%}
-  <span class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap
-    {% if status == CK.MEETS %}bg-emerald-50 text-emerald-700
-    {% elif status == CK.NOT_MET %}bg-red-50 text-red-700
-    {% else %}bg-amber-100 text-amber-800{% endif %}">{{ status }}</span>
+  {% if status == CK.MEETS %}{% set tone = "bg-emerald-50 text-emerald-700" %}
+  {% elif status == CK.NOT_MET %}{% set tone = "bg-red-50 text-red-700" %}
+  {% else %}{% set tone = "bg-amber-100 text-amber-800" %}{% endif %}
+  <span class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap {{ tone }}">{{ status }}</span>
 {%- endmacro %}
 
 <div class="space-y-6">
@@ -11,9 +11,9 @@
   <section class="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="flex items-start gap-3">
-        <div class="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold
-          {% if item.rank %}bg-indigo-600 text-white{% else %}bg-slate-100 text-slate-500{% endif %}"
-          title="{% if item.rank %}Rank {{ item.rank }}{% else %}Not ranked{% endif %}">
+        {% set rank_class = "bg-indigo-600 text-white" if item.rank else "bg-slate-100 text-slate-500" %}
+        {% set rank_title = ("Rank " ~ item.rank) if item.rank else "Not ranked" %}
+        <div class="shrink-0 w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold {{ rank_class }}" title="{{ rank_title }}">
           {% if item.rank %}#{{ item.rank }}{% else %}—{% endif %}
         </div>
         <div>
@@ -21,10 +21,8 @@
           <p class="text-sm text-slate-600">{{ item.institution_name }}, {{ item.country }} • {{ item.degree_level }} • Intake: {{ item.intake }}</p>
         </div>
       </div>
-      <span class="text-xs font-semibold px-3 py-1 rounded-full
-        {% if item.hard_summary.group == 0 %}bg-emerald-50 text-emerald-700
-        {% elif item.hard_summary.group == 1 %}bg-amber-100 text-amber-800
-        {% else %}bg-red-50 text-red-700{% endif %}">{{ item.hard_summary.label }}</span>
+      {% set group_class = ["bg-emerald-50 text-emerald-700", "bg-amber-100 text-amber-800", "bg-red-50 text-red-700"][item.hard_summary.group] %}
+      <span class="text-xs font-semibold px-3 py-1 rounded-full {{ group_class }}">{{ item.hard_summary.label }}</span>
     </div>
 
     <div class="overflow-x-auto">
@@ -63,7 +61,7 @@
       {% else %}
         <div class="flex items-center gap-3">
           <p class="text-sm font-semibold text-slate-800">Preference match: {{ item.preference_score }} / 100</p>
-          <div class="flex-1 max-w-xs h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-2 bg-indigo-500" style="width: {{ item.preference_score }}%"></div></div>
+          <meter class="flex-1 max-w-xs h-2" min="0" max="100" value="{{ item.preference_score }}"></meter>
         </div>
         <ul class="mt-2 text-xs text-slate-600 space-y-0.5">
           {% for b in item.preference_breakdown %}<li>{{ b.name }}: {{ b.earned }} of {{ b.weight }} points — {{ b.detail }}</li>{% endfor %}
