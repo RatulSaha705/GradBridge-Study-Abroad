@@ -1,0 +1,229 @@
+{% extends "base_app.html" %}
+{% set role = 'mentor' %}
+{% set active_nav = 'slots' %}
+{% set page_title = 'My slots' %}
+
+{% block topbar_title %}
+  <span class="font-display font-bold text-[15px] text-sand-900">My availability slots</span>
+{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{{ url_for('mentor_booking.mentor_bookings') }}"
+     class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-sand-200 bg-white text-xs font-semibold text-sand-800 hover:bg-sand-50 transition">
+    <i data-lucide="calendar-clock" class="w-4 h-4 text-saffron-600"></i>
+    <span>Bookings</span>
+  </a>
+  <a href="{{ url_for('mentor_booking.calendar_sync_page') }}"
+     class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-sand-200 bg-white text-xs font-semibold text-sand-800 hover:bg-sand-50 transition">
+    <i data-lucide="calendar-check" class="w-4 h-4 text-teal-600"></i>
+    <span>Calendar sync</span>
+  </a>
+{% endblock %}
+
+{% block app_content %}
+<div class="flex flex-col gap-6">
+  <!-- Header + Week Switcher -->
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="font-display font-extrabold text-[26px] text-sand-900 tracking-[-0.02em]">My availability slots</h1>
+      <p class="text-sm text-sand-500 mt-0.5">Publish, update, or withdraw weekly 1-on-1 mentoring slots (Bangladesh time, GMT+6).</p>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <a href="{{ url_for('mentor_booking.mentor_slots', week=prev_week) }}"
+         class="p-2 rounded-xl border border-sand-200 bg-white text-sand-700 hover:bg-sand-50 transition" aria-label="Previous week">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+      </a>
+      <span class="px-3.5 py-2 rounded-xl bg-white border border-sand-200 text-xs font-bold text-sand-800 tabular-nums">
+        {{ week_label }}
+      </span>
+      <a href="{{ url_for('mentor_booking.mentor_slots', week=next_week) }}"
+         class="p-2 rounded-xl border border-sand-200 bg-white text-sand-700 hover:bg-sand-50 transition" aria-label="Next week">
+        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </a>
+    </div>
+  </div>
+
+  {% if not user.is_verified %}
+    <div class="rounded-2xl border border-saffron-200 bg-saffron-50 px-4 py-3.5 text-sm text-saffron-800 flex items-center gap-3">
+      <i data-lucide="shield-alert" class="w-5 h-5 shrink-0 text-saffron-600"></i>
+      <span>Your mentor account is pending admin verification. Once verified, you can publish slots for students to book.</span>
+    </div>
+  {% endif %}
+
+  <!-- 4 KPI Tiles (Open teal, Booked saffron, Withdrawn steel, Sync failed brick) -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white border border-sand-200 rounded-[22px] p-4 flex items-center justify-between">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-sand-500">Open</div>
+        <div class="font-display font-extrabold text-2xl text-teal-700 tabular-nums mt-0.5">{{ kpi.open }}</div>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+        <i data-lucide="calendar-plus" class="w-5 h-5"></i>
+      </div>
+    </div>
+    <div class="bg-white border border-sand-200 rounded-[22px] p-4 flex items-center justify-between">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-sand-500">Booked</div>
+        <div class="font-display font-extrabold text-2xl text-saffron-700 tabular-nums mt-0.5">{{ kpi.booked }}</div>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-saffron-50 text-saffron-600 flex items-center justify-center">
+        <i data-lucide="user-check" class="w-5 h-5"></i>
+      </div>
+    </div>
+    <div class="bg-white border border-sand-200 rounded-[22px] p-4 flex items-center justify-between">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-sand-500">Withdrawn</div>
+        <div class="font-display font-extrabold text-2xl text-steel-700 tabular-nums mt-0.5">{{ kpi.withdrawn }}</div>
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-steel-50 text-steel-600 flex items-center justify-center">
+        <i data-lucide="calendar-x" class="w-5 h-5"></i>
+      </div>
+    </div>
+    <div class="bg-white border border-sand-200 rounded-[22px] p-4 flex items-center justify-between">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-sand-500">Sync failed</div>
+        <div class="font-display font-extrabold text-2xl text-brick-700 tabular-nums mt-0.5">{{ kpi.sync_failed }}</div>
+        {% if kpi.sync_failed > 0 %}
+          <a href="{{ url_for('mentor_booking.calendar_sync_page') }}" class="text-[11px] font-bold text-brick-700 hover:underline">Retry &rarr;</a>
+        {% endif %}
+      </div>
+      <div class="w-10 h-10 rounded-xl bg-brick-50 text-brick-600 flex items-center justify-center">
+        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Grid: 7-Day Week Grid + Right Create/Edit Slot Form -->
+  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+    <!-- 7-Day Week Grid -->
+    <div class="bg-white border border-sand-200 rounded-[28px] p-5 overflow-x-auto">
+      <div class="grid grid-cols-7 gap-2.5 min-w-[700px]">
+        {% for day in days_grid %}
+          <div class="rounded-2xl bg-sand-50/70 border border-sand-200 p-2 flex flex-col gap-2 min-h-[220px]">
+            <div class="text-[11px] font-bold tracking-wider text-sand-500 text-center pb-1.5 border-b border-sand-200/80">
+              {{ day.header }}
+            </div>
+            {% for s in day.slots %}
+              {% set is_editing = (editing_slot and editing_slot._id_str == s._id_str) %}
+              <a href="{{ url_for('mentor_booking.mentor_slots', week=week_start_iso, edit=s._id_str) }}"
+                 class="block px-2 py-2 rounded-xl border text-left transition
+                 {% if is_editing %}border-2 border-steel-700 bg-steel-50 text-steel-900
+                 {% elif s.status == 'open' %}border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100
+                 {% elif s.status == 'booked' %}border-saffron-200 bg-saffron-50 text-saffron-800 hover:bg-saffron-100
+                 {% else %}border-sand-200 bg-sand-100 text-sand-400 line-through{% endif %}">
+                <div class="text-[11px] font-bold tabular-nums">{{ s.start_label }}</div>
+                <div class="text-[10px] capitalize opacity-80">{{ s.status }} &middot; {{ s.duration_minutes }}m</div>
+              </a>
+            {% endfor %}
+            <a href="{{ url_for('mentor_booking.mentor_slots', week=week_start_iso, date=day.iso) }}"
+               class="mt-auto py-2 rounded-xl border border-dashed border-sand-300 text-sand-400 hover:text-teal-600 hover:border-teal-400 flex items-center justify-center transition"
+               title="Add slot on {{ day.day_name }}">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Right-side Create / Edit Slot Panel -->
+    <aside class="bg-white border border-sand-200 rounded-[28px] p-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-sand-100">
+        <h2 class="font-display font-bold text-base text-sand-900">
+          {{ 'Edit slot' if editing_slot else 'Publish new slot' }}
+        </h2>
+        {% if editing_slot %}
+          <a href="{{ url_for('mentor_booking.mentor_slots', week=week_start_iso) }}" class="text-xs font-bold text-teal-600 hover:underline">+ New slot</a>
+        {% endif %}
+      </div>
+
+      {% if form_error %}
+        <div class="rounded-xl border border-brick-200 bg-brick-50 px-3.5 py-2.5 text-xs font-semibold text-brick-700">
+          {{ form_error }}
+        </div>
+      {% endif %}
+
+      {% if editing_slot and editing_slot.status == 'booked' %}
+        <div class="rounded-xl border border-saffron-200 bg-saffron-50 px-3.5 py-2.5 text-xs text-saffron-800 flex items-start gap-2">
+          <i data-lucide="lock" class="w-4 h-4 shrink-0 mt-0.5 text-saffron-600"></i>
+          <span>This slot is already booked. Date and time are locked; you can still update topics or the meeting link, or withdraw the slot to cancel.</span>
+        </div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('mentor_booking.mentor_slots') }}" class="flex flex-col gap-3.5">
+        <input type="hidden" name="week" value="{{ week_start_iso }}">
+        {% if editing_slot %}
+          <input type="hidden" name="slot_id" value="{{ editing_slot._id_str }}">
+        {% endif %}
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col gap-1">
+            <label for="slot-date" class="text-xs font-bold text-sand-700">Date (BDT)</label>
+            <input id="slot-date" type="date" name="date" required
+                   value="{{ editing_slot.date_iso if editing_slot else prefill_date }}"
+                   {% if editing_slot and editing_slot.status == 'booked' %}readonly{% endif %}
+                   class="px-3 py-2 rounded-xl border border-sand-200 text-xs text-sand-900 read-only:bg-sand-100 focus:border-teal-600 focus:outline-none">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="slot-time" class="text-xs font-bold text-sand-700">Start time</label>
+            <input id="slot-time" type="time" name="start_time" required
+                   value="{{ editing_slot.time_24 if editing_slot else '20:00' }}"
+                   {% if editing_slot and editing_slot.status == 'booked' %}readonly{% endif %}
+                   class="px-3 py-2 rounded-xl border border-sand-200 text-xs text-sand-900 read-only:bg-sand-100 focus:border-teal-600 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <span class="text-xs font-bold text-sand-700">Duration</span>
+          <div class="grid grid-cols-3 gap-2">
+            {% set cur_dur = editing_slot.duration_minutes if editing_slot else 45 %}
+            {% for d in durations %}
+              <label class="cursor-pointer">
+                <input type="radio" name="duration_minutes" value="{{ d }}" {% if cur_dur == d %}checked{% endif %} class="peer sr-only">
+                <div class="text-center py-2 rounded-xl border border-sand-200 bg-sand-50 text-xs font-bold text-sand-700 peer-checked:bg-steel-700 peer-checked:border-steel-700 peer-checked:text-white transition tabular-nums">
+                  {{ d }} min
+                </div>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="slot-topics" class="text-xs font-bold text-sand-700">Topics (comma-separated)</label>
+          <input id="slot-topics" type="text" name="topics"
+                 value="{{ (editing_slot.topics or [])|join(', ') if editing_slot else 'SOP & LOM strategy, Scholarship & funding advice' }}"
+                 class="px-3 py-2 rounded-xl border border-sand-200 text-xs text-sand-900 focus:border-teal-600 focus:outline-none">
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="slot-link" class="text-xs font-bold text-sand-700">Meeting link <span class="font-normal text-sand-400">(Google Meet / Zoom)</span></label>
+          <input id="slot-link" type="url" name="meeting_link"
+                 value="{{ editing_slot.meeting_link if editing_slot else '' }}"
+                 placeholder="https://meet.google.com/..."
+                 class="px-3 py-2 rounded-xl border border-sand-200 text-xs text-sand-900 placeholder:text-sand-400 focus:border-teal-600 focus:outline-none">
+        </div>
+
+        {% if not editing_slot %}
+          <label class="flex items-center gap-2 text-xs text-sand-700 cursor-pointer pt-1">
+            <input type="checkbox" name="repeat_weekly" class="rounded border-sand-300 text-teal-600 focus:ring-teal-500">
+            <span>Repeat every week for 4 weeks</span>
+          </label>
+        {% endif %}
+
+        <div class="flex items-center gap-2 pt-2">
+          <button type="submit" name="action" value="save"
+                  class="flex-1 py-2.5 px-4 rounded-xl bg-clay-500 hover:bg-clay-600 text-white text-xs font-bold transition">
+            {{ 'Save changes' if editing_slot else 'Publish slot' }}
+          </button>
+          {% if editing_slot and editing_slot.status != 'withdrawn' %}
+            <button type="submit" name="action" value="withdraw"
+                    onclick="return confirm('Withdraw this slot? If a student booked it, their booking will be cancelled.');"
+                    class="py-2.5 px-3.5 rounded-xl border border-brick-200 bg-brick-50 hover:bg-brick-100 text-brick-700 text-xs font-bold transition">
+              Withdraw
+            </button>
+          {% endif %}
+        </div>
+      </form>
+    </aside>
+  </div>
+</div>
+{% endblock %}
