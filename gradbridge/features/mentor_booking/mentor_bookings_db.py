@@ -14,12 +14,21 @@ def annotate_booking(b: dict) -> dict:
     if not b:
         return b
     b["_id_str"] = str(b["_id"])
-    disp = format_slot_display(b["start_utc"], b["end_utc"])
-    b.update(disp)
+    start_utc = b.get("start_utc")
+    end_utc = b.get("end_utc")
+    if start_utc and end_utc:
+        disp = format_slot_display(start_utc, end_utc)
+        b.update(disp)
+        b["is_past"] = end_utc <= utcnow()
+    else:
+        b.setdefault("month_short", "TBD")
+        b.setdefault("day_num", "--")
+        b.setdefault("date_label", "Unscheduled")
+        b.setdefault("full_date_label", "Unscheduled")
+        b.setdefault("time_range", "")
+        b["is_past"] = False
     b["country_style"] = get_country_style(b.get("mentor_country", "USA"))
-    b["is_past"] = b["end_utc"] <= utcnow()
     return b
-
 
 def create_booking_atomic(
     slot_id: str,
@@ -199,15 +208,18 @@ def get_booking_by_id(booking_id: str) -> dict | None:
 def get_student_bookings(student_id: str) -> dict:
     """Return student bookings partitioned into upcoming, past, and cancelled."""
     docs = list(
-        get_db().mentor_bookings.find({"student_id": student_id}).sort("start_utc", 1)
+        get_db().mentor_bookings.find({
+            "student_id": student_id,
+            "start_utc": {"$exists": True},
+        }).sort("start_utc", 1)
     )
     now = utcnow()
     upcoming, past, cancelled = [], [], []
     for d in docs:
         b = annotate_booking(d)
-        if b["status"] == "cancelled":
+        if b.get("status") == "cancelled":
             cancelled.append(b)
-        elif b["end_utc"] <= now:
+        elif b.get("end_utc") and b["end_utc"] <= now:
             past.append(b)
         else:
             upcoming.append(b)
@@ -219,22 +231,24 @@ def get_student_bookings(student_id: str) -> dict:
 def get_mentor_bookings(mentor_id: str) -> dict:
     """Return mentor bookings partitioned into upcoming, completed, and cancelled."""
     docs = list(
-        get_db().mentor_bookings.find({"mentor_id": mentor_id}).sort("start_utc", 1)
+        get_db().mentor_bookings.find({
+            "mentor_id": mentor_id,
+            "start_utc": {"$exists": True},
+        }).sort("start_utc", 1)
     )
     now = utcnow()
     upcoming, completed, cancelled = [], [], []
     for d in docs:
         b = annotate_booking(d)
-        if b["status"] == "cancelled":
+        if b.get("status") == "cancelled":
             cancelled.append(b)
-        elif b["end_utc"] <= now:
+        elif b.get("end_utc") and b["end_utc"] <= now:
             completed.append(b)
         else:
             upcoming.append(b)
     completed.reverse()
     cancelled.reverse()
     return {"upcoming": upcoming, "completed": completed, "cancelled": cancelled}
-
 
 def update_booking_calendar_sync(
     booking_id: str,

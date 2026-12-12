@@ -1,21 +1,10 @@
-{% extends "base_app.html" %}
-{% set role = 'mentor' %}
+{% extends "app_base.html" %}
 {% set active_nav = 'bookings' %}
-{% set page_title = 'Mentor bookings' %}
+{% set page_crumb = 'Mentor bookings' %}
 
-{% block topbar_title %}
-  <span class="font-display font-bold text-[15px] text-sand-900">Student bookings</span>
-{% endblock %}
+{% block title %}Student Bookings — GradBridge{% endblock %}
 
-{% block topbar_actions %}
-  <a href="{{ url_for('mentor_booking.mentor_slots') }}"
-     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-clay-500 hover:bg-clay-600 text-white text-xs font-bold transition">
-    <i data-lucide="calendar-plus" class="w-4 h-4"></i>
-    <span>Manage slots</span>
-  </a>
-{% endblock %}
-
-{% block app_content %}
+{% block content %}
 <div class="flex flex-col gap-6">
   <!-- Header + Saffron-underlined Tabs (B4-P08) -->
   <div class="flex flex-wrap items-end justify-between gap-4 border-b border-sand-200">
