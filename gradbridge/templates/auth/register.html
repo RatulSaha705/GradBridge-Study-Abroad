@@ -1,109 +1,341 @@
 {% extends "base.html" %}
-{% block title %}Register — GradBridge{% endblock %}
+{% block title %}Create account — GradBridge{% endblock %}
+{% block navbar %}{% endblock %}
+{% block flash_container %}{% endblock %}
+{% block footer %}{% endblock %}
 
 {% block content %}
-<div class="max-w-lg mx-auto bg-white rounded-xl shadow-sm border border-slate-200 p-8">
-  <h1 class="text-2xl font-bold text-slate-900">Create your GradBridge account</h1>
-  <p class="mt-1 text-sm text-slate-600">We'll send a 6-digit OTP to verify your email address.</p>
+<div class="flex flex-wrap min-h-screen bg-sand-50">
+  <!-- Left Brand Panel -->
+  <aside class="flex-[1_1_440px] lg:max-w-[560px] bg-steel-700 text-white px-8 sm:px-12 py-11 flex flex-col gap-9 relative overflow-hidden">
+    <svg class="absolute -left-[120px] -bottom-[200px] w-[640px] h-[640px] pointer-events-none" viewBox="0 0 500 500" aria-hidden="true">
+      <path d="M30 490 Q250 -10 470 490" fill="none" stroke="#3A4C61" stroke-width="56" stroke-linecap="round"/>
+    </svg>
 
-<form method="POST" data-bow-form class="mt-6 space-y-4">
-    <div>
-      <label class="block text-sm font-medium text-slate-700">I am registering as</label>
-      <select id="role-select" name="role" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none">
-        <option value="student">Student</option>
-        <option value="professor">Professor</option>
-        <option value="mentor">Alumni Mentor / Advisor</option>
-      </select>
+
+
+    <a href="{{ url_for('main.home') }}" class="relative inline-flex items-center gap-2.5 self-start">
+      <img src="{{ url_for('static', filename='brand/logo-reversed.svg') }}" alt="" aria-hidden="true" class="w-9 h-9" onerror="this.style.display='none'">
+      <span class="font-display font-extrabold text-[22px] tracking-[-0.02em]">
+        <span class="text-white">Grad</span><span class="text-saffron-300">Bridge</span>
+      </span>
+    </a>
+
+    <div class="relative flex flex-col gap-4">
+      <div class="text-[13px] font-bold tracking-[0.12em] text-saffron-300 uppercase">Start your journey</div>
+      <h1 class="font-display font-extrabold text-[38px] sm:text-[46px] leading-[1.06] tracking-[-0.03em] text-white">
+        One account for every step abroad
+      </h1>
+      <p class="text-base leading-[1.65] text-steel-100">
+        Students start right away. Professor and mentor accounts are checked by an admin before they can publish or review.
+      </p>
+
     </div>
 
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Full Name</label>
-      <input type="text" name="name" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    <!-- Flight-path SVG -->
+    <div class="relative w-full">
+      <svg class="w-full h-[180px]" viewBox="0 0 420 200" aria-hidden="true">
+        <path d="M30 170 C 120 60, 230 40, 330 70" fill="none" stroke="#DF9573" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 11"/>
+        <circle cx="30" cy="170" r="12" fill="#4CAF7D"/>
+        <circle cx="350" cy="60" r="9" fill="#F7C14F"/>
+        <circle cx="380" cy="60" r="9" fill="#BCC7D3"/>
+        <circle cx="350" cy="90" r="9" fill="#BCC7D3"/>
+        <circle cx="380" cy="90" r="9" fill="#F7C14F"/>
+        <text x="12" y="196" fill="#BCC7D3" font-size="12" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">Dhaka</text>
+        <text x="275" y="120" fill="#BCC7D3" font-size="12" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">USA &middot; CAN &middot; AUS &middot; DEU</text>
+      </svg>
     </div>
 
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Working Email</label>
-      <input type="email" name="email" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-    </div>
+    <ul class="relative flex flex-col gap-3.5 text-[15px] text-steel-50">
+      <li class="flex items-center gap-3">
+        <span class="w-8 h-8 rounded-[10px] bg-steel-600 text-saffron-300 flex items-center justify-center shrink-0">
+          <i data-lucide="bookmark" class="w-4 h-4"></i>
+        </span>
+        <span>Shortlist sourced scholarships and programs</span>
+      </li>
+      <li class="flex items-center gap-3">
+        <span class="w-8 h-8 rounded-[10px] bg-steel-600 text-saffron-300 flex items-center justify-center shrink-0">
+          <i data-lucide="square-check" class="w-4 h-4"></i>
+        </span>
+        <span>Check your profile against published criteria</span>
+      </li>
+      <li class="flex items-center gap-3">
+        <span class="w-8 h-8 rounded-[10px] bg-steel-600 text-saffron-300 flex items-center justify-center shrink-0">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+        </span>
+        <span>Plan your budget in taka</span>
+      </li>
+    </ul>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Password (min 8 chars)</label>
-        <input type="password" name="password" minlength="8" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+    <p class="relative mt-auto text-[13px] text-steel-200">
+      Discovery and planning tools are free forever.
+    </p>
+  </aside>
+
+  <!-- Right Form Area -->
+  <div class="flex-[999_1_560px] min-w-0 flex justify-center px-6 sm:px-8 py-12">
+    <div class="w-full max-w-[640px] flex flex-col gap-[26px]">
+      <div class="text-right text-sm text-sand-500">
+        Already have an account? <a href="{{ url_for('auth.login') }}" class="font-bold text-teal-600 hover:underline">Log in</a>
       </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Confirm Password</label>
-        <input type="password" name="confirm_password" minlength="8" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-    </div>
 
-    <!-- Role-specific fields -->
-    <div id="fields-student" class="space-y-3 pt-2 border-t border-slate-100">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium text-slate-700">Current Degree Level</label>
-          <input type="text" name="degree_level" placeholder="e.g., BSc in CSE" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <div>
+        <h2 class="font-display font-bold text-[36px] tracking-[-0.02em] text-sand-900">Create your account</h2>
+        <p class="mt-2 text-[15px] text-sand-500">We'll email you a 6-digit code to confirm it's you.</p>
+      </div>
+
+      <!-- 3-Step Stepper -->
+      <div class="flex items-center text-[13px]">
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="w-[30px] h-[30px] rounded-full bg-clay-500 text-white font-bold flex items-center justify-center">1</span>
+          <span class="font-bold text-sand-900">Account &amp; role</span>
         </div>
-        <div>
-          <label class="block text-sm font-medium text-slate-700">CGPA</label>
-          <input type="text" name="cgpa" placeholder="e.g., 3.75 / 4.00" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <div class="flex-1 h-[3px] bg-sand-200 mx-3"></div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="w-[30px] h-[30px] rounded-full border-2 border-sand-300 text-sand-500 font-bold flex items-center justify-center">2</span>
+          <span class="font-semibold text-sand-500">Verify email</span>
+        </div>
+        <div class="flex-1 h-[3px] bg-sand-200 mx-3"></div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="w-[30px] h-[30px] rounded-full border-2 border-dashed border-sand-300 text-sand-500 font-bold flex items-center justify-center">3</span>
+          <span class="font-semibold text-sand-500">Admin approval*</span>
         </div>
       </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Research Interests (comma-separated)</label>
-        <input type="text" name="research_interests" placeholder="Machine Learning, Cybersecurity, Cloud" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-    </div>
 
-    <div id="fields-professor" class="hidden space-y-3 pt-2 border-t border-slate-100">
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Institution</label>
-        <input type="text" name="institution" placeholder="e.g., University of Toronto" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Research Areas (comma-separated)</label>
-        <input type="text" name="research_area" placeholder="NLP, Distributed Systems" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-      <p class="text-xs text-amber-700 bg-amber-50 p-2 rounded">Professor accounts require Admin verification after email OTP confirmation.</p>
-    </div>
+      <!-- Form Card -->
+      <form method="POST" data-bow-form class="bg-white border border-sand-200 rounded-[28px] p-6 sm:p-[30px] flex flex-col gap-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flex flex-col gap-2">
+              {% for category, message in messages %}
+                <div class="flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold {% if category in ['error', 'danger'] %}bg-brick-50 border-brick-200 text-brick-700{% elif category == 'warning' %}bg-saffron-50 border-saffron-200 text-saffron-800{% else %}bg-moss-50 border-moss-200 text-moss-700{% endif %}">
+                  <i data-lucide="{% if category in ['error', 'danger'] %}circle-x{% elif category == 'warning' %}triangle-alert{% else %}check{% endif %}" class="w-[18px] h-[18px] shrink-0"></i>
+                  <span>{{ message }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
 
-    <div id="fields-mentor" class="hidden space-y-3 pt-2 border-t border-slate-100">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium text-slate-700">University</label>
-          <input type="text" name="university" placeholder="e.g., TU Munich" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        <!-- Role Picker -->
+        <fieldset>
+          <legend class="text-sm font-bold text-sand-700 mb-2.5">I am registering as</legend>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <!-- Student -->
+            <label class="relative cursor-pointer">
+              <input type="radio" name="role" value="student" checked onchange="toggleFields()" class="peer sr-only">
+              <div class="h-full p-4 rounded-[20px] border-[1.5px] border-sand-200 bg-white peer-checked:border-2 peer-checked:border-clay-500 peer-checked:bg-clay-50 flex flex-col gap-2 transition">
+                <div class="w-10 h-[46px] rounded-[999px_999px_12px_12px] bg-clay-500 text-white flex items-center justify-center">
+                  <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                </div>
+                <div class="text-[15px] font-bold text-sand-900">Student</div>
+                <div class="text-xs leading-[1.4] text-sand-500">Start planning right after email check</div>
+              </div>
+              <span class="hidden peer-checked:flex absolute top-3 right-3 w-[22px] h-[22px] rounded-full bg-clay-500 text-white items-center justify-center">
+                <i data-lucide="check" class="w-3 h-3 stroke-[3.5]"></i>
+              </span>
+            </label>
+
+            <!-- Professor -->
+            <label class="relative cursor-pointer">
+              <input type="radio" name="role" value="professor" onchange="toggleFields()" class="peer sr-only">
+              <div class="h-full p-4 rounded-[20px] border-[1.5px] border-sand-200 bg-white peer-checked:border-2 peer-checked:border-teal-600 peer-checked:bg-teal-50 flex flex-col gap-2 transition">
+                <div class="w-10 h-[46px] rounded-[999px_999px_12px_12px] bg-teal-50 text-teal-600 peer-checked:bg-teal-600 flex items-center justify-center">
+                  <i data-lucide="book-open" class="w-5 h-5"></i>
+                </div>
+                <div class="text-[15px] font-bold text-sand-900">Professor</div>
+                <div class="text-xs leading-[1.4] text-sand-500">Admin verifies before you publish</div>
+              </div>
+              <span class="hidden peer-checked:flex absolute top-3 right-3 w-[22px] h-[22px] rounded-full bg-teal-600 text-white items-center justify-center">
+                <i data-lucide="check" class="w-3 h-3 stroke-[3.5]"></i>
+              </span>
+            </label>
+
+            <!-- Mentor -->
+            <label class="relative cursor-pointer">
+              <input type="radio" name="role" value="mentor" onchange="toggleFields()" class="peer sr-only">
+              <div class="h-full p-4 rounded-[20px] border-[1.5px] border-sand-200 bg-white peer-checked:border-2 peer-checked:border-saffron-600 peer-checked:bg-saffron-50 flex flex-col gap-2 transition">
+                <div class="w-10 h-[46px] rounded-[999px_999px_12px_12px] bg-saffron-50 text-saffron-600 flex items-center justify-center">
+                  <i data-lucide="compass" class="w-5 h-5"></i>
+                </div>
+                <div class="text-[15px] font-bold text-sand-900">Alumni mentor / advisor</div>
+                <div class="text-xs leading-[1.4] text-sand-500">Admin verifies before you review</div>
+              </div>
+              <span class="hidden peer-checked:flex absolute top-3 right-3 w-[22px] h-[22px] rounded-full bg-saffron-600 text-white items-center justify-center">
+                <i data-lucide="check" class="w-3 h-3 stroke-[3.5]"></i>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <!-- Account Fields -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label for="name" class="text-sm font-semibold text-sand-700">Full name</label>
+            <input id="name" name="name" type="text" required placeholder="e.g. Nusrat Jahan"
+                   class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="email" class="text-sm font-semibold text-sand-700">Email</label>
+            <input id="email" name="email" type="email" required placeholder="you@university.edu"
+                   class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="password" class="text-sm font-semibold text-sand-700">Password</label>
+            <div class="relative">
+              <input id="password" name="password" type="password" required minlength="8" oninput="updatePasswordUI()"
+                     class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 pl-3.5 pr-11 text-[15px] text-sand-900 focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+              <button type="button" onclick="togglePwd('password')" aria-label="Show password"
+                      class="absolute right-1.5 top-1.5 w-[34px] h-[34px] rounded-lg flex items-center justify-center text-sand-500 hover:text-sand-900">
+                <i data-lucide="eye" class="w-[18px] h-[18px]"></i>
+              </button>
+            </div>
+            <div class="flex gap-1 mt-0.5" aria-hidden="true">
+              <span id="pw-bar-1" class="h-1 flex-1 rounded-full bg-sand-200"></span>
+              <span id="pw-bar-2" class="h-1 flex-1 rounded-full bg-sand-200"></span>
+              <span id="pw-bar-3" class="h-1 flex-1 rounded-full bg-sand-200"></span>
+            </div>
+            <div id="pw-caption" class="text-xs font-semibold text-sand-500">Use at least 8 characters</div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="confirm_password" class="text-sm font-semibold text-sand-700">Confirm password</label>
+            <input id="confirm_password" name="confirm_password" type="password" required minlength="8" oninput="updatePasswordUI()"
+                   class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+            <div id="pw-match" class="text-xs font-semibold text-sand-500 min-h-[18px]"></div>
+          </div>
         </div>
-        <div>
-          <label class="block text-sm font-medium text-slate-700">Graduation Year</label>
-          <input type="text" name="graduation_year" placeholder="e.g., 2025" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+
+        <!-- Student Details -->
+        <div id="student-fields" class="border-t border-dashed border-sand-200 pt-[18px] flex flex-col gap-3.5">
+          <div class="flex flex-wrap items-baseline gap-2">
+            <span class="text-xs font-bold tracking-[0.1em] text-clay-600 uppercase">Student details</span>
+            <span class="text-xs text-sand-500">&middot; you can finish these later in your profile</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label for="degree_level" class="text-sm font-semibold text-sand-700">Current degree</label>
+              <input id="degree_level" name="degree_level" type="text" placeholder="e.g. BSc in CSE"
+                     class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="cgpa" class="text-sm font-semibold text-sand-700">CGPA</label>
+              <input id="cgpa" name="cgpa" type="text" placeholder="e.g. 3.75 / 4.00"
+                     class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="research_interests" class="text-sm font-semibold text-sand-700">Research interests</label>
+            <input id="research_interests" name="research_interests" type="text" placeholder="e.g. Machine Learning, Bangla NLP, Cybersecurity"
+                   class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+            <span class="text-xs text-sand-500">Comma-separated IT topics</span>
+          </div>
         </div>
-      </div>
-      <p class="text-xs text-amber-700 bg-amber-50 p-2 rounded">Mentor accounts require Admin verification after email OTP confirmation.</p>
+
+        <!-- Professor Details -->
+        <div id="professor-fields" class="hidden border-t border-dashed border-sand-200 pt-[18px] flex flex-col gap-3.5">
+          <div class="text-xs font-bold tracking-[0.1em] text-teal-600 uppercase">Professor details</div>
+          <div class="flex flex-col gap-1.5">
+            <label for="institution" class="text-sm font-semibold text-sand-700">Institution</label>
+            <input id="institution" name="institution" type="text" placeholder="e.g. University of Toronto"
+                   class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="research_area" class="text-sm font-semibold text-sand-700">Research areas</label>
+            <input id="research_area" name="research_area" type="text" placeholder="NLP, Distributed Systems"
+                   class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+          </div>
+          <div class="flex gap-2.5 items-start bg-saffron-50 border border-saffron-200 rounded-[14px] px-3 py-2.5 text-[13px] leading-[1.5] text-saffron-800">
+            <i data-lucide="clock" class="w-4 h-4 text-saffron-600 shrink-0 mt-0.5"></i>
+            <span>Professor accounts need admin verification after the email code.</span>
+          </div>
+        </div>
+
+        <!-- Mentor Details -->
+        <div id="mentor-fields" class="hidden border-t border-dashed border-sand-200 pt-[18px] flex flex-col gap-3.5">
+          <div class="text-xs font-bold tracking-[0.1em] text-saffron-700 uppercase">Mentor details</div>
+          <div class="grid grid-cols-1 sm:grid-cols-[1.4fr_1fr] gap-4">
+            <div class="flex flex-col gap-1.5">
+              <label for="university" class="text-sm font-semibold text-sand-700">University</label>
+              <input id="university" name="university" type="text" placeholder="e.g. TU Munich"
+                     class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="graduation_year" class="text-sm font-semibold text-sand-700">Graduation year</label>
+              <input id="graduation_year" name="graduation_year" type="text" placeholder="e.g. 2025"
+                     class="h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100">
+            </div>
+          </div>
+          <div class="flex gap-2.5 items-start bg-saffron-50 border border-saffron-200 rounded-[14px] px-3 py-2.5 text-[13px] leading-[1.5] text-saffron-800">
+            <i data-lucide="clock" class="w-4 h-4 text-saffron-600 shrink-0 mt-0.5"></i>
+            <span>Mentor accounts need admin verification before you can publish slots or review drafts.</span>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full h-[52px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-base font-bold inline-flex items-center justify-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+          <span>Send verification code</span>
+          <i data-lucide="arrow-right" class="w-[18px] h-[18px]"></i>
+        </button>
+
+        <p class="text-center text-xs text-sand-500">
+          *Only professor and mentor accounts need admin approval. Your password is stored hashed.
+        </p>
+      </form>
     </div>
-
-    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm">
-      Send Verification Code
-    </button>
-  </form>
-
-  <p class="mt-4 text-center text-sm text-slate-600">
-    Already have an account? <a href="{{ url_for('auth.login') }}" class="text-indigo-600 font-medium hover:underline">Log in</a>
-  </p>
+  </div>
 </div>
+{% endblock %}
 
+{% block scripts %}
 <script>
-  const select = document.getElementById("role-select");
-  const sections = {
-    student: document.getElementById("fields-student"),
-    professor: document.getElementById("fields-professor"),
-    mentor: document.getElementById("fields-mentor"),
-  };
   function toggleFields() {
-    Object.entries(sections).forEach(([role, el]) => {
-      el.classList.toggle("hidden", role !== select.value);
-    });
+    const selected = document.querySelector('input[name="role"]:checked');
+    const role = selected ? selected.value : 'student';
+    document.getElementById('student-fields').classList.toggle('hidden', role !== 'student');
+    document.getElementById('professor-fields').classList.toggle('hidden', role !== 'professor');
+    document.getElementById('mentor-fields').classList.toggle('hidden', role !== 'mentor');
   }
-  select.addEventListener("change", toggleFields);
+
+  function togglePwd(id) {
+    const el = document.getElementById(id);
+    if (el) el.type = el.type === 'password' ? 'text' : 'password';
+  }
+
+  function updatePasswordUI() {
+    const pw = document.getElementById('password').value;
+    const cpw = document.getElementById('confirm_password').value;
+    const b1 = document.getElementById('pw-bar-1');
+    const b2 = document.getElementById('pw-bar-2');
+    const b3 = document.getElementById('pw-bar-3');
+    const cap = document.getElementById('pw-caption');
+    const match = document.getElementById('pw-match');
+
+    let score = 0;
+    if (pw.length > 0) score = 1;
+    if (pw.length >= 8) score = 2;
+    if (pw.length >= 12 && /[0-9!@#$%^&*]/.test(pw)) score = 3;
+
+    [b1, b2, b3].forEach((b, i) => {
+      b.className = 'h-1 flex-1 rounded-full ' + (i < score ? 'bg-moss-500' : 'bg-sand-200');
+    });
+
+    if (score === 0) { cap.textContent = 'Use at least 8 characters'; cap.className = 'text-xs font-semibold text-sand-500'; }
+    else if (score === 1) { cap.textContent = 'Too short · under 8 characters'; cap.className = 'text-xs font-semibold text-saffron-700'; }
+    else if (score === 2) { cap.textContent = 'Good · 8+ characters'; cap.className = 'text-xs font-semibold text-moss-600'; }
+    else { cap.textContent = 'Strong · 12+ characters with number/symbol'; cap.className = 'text-xs font-semibold text-moss-600'; }
+
+    if (!cpw) { match.textContent = ''; }
+    else if (pw === cpw) {
+      match.textContent = '✓ Passwords match';
+      match.className = 'text-xs font-semibold text-moss-600';
+    } else {
+      match.textContent = "✕ Passwords don't match";
+      match.className = 'text-xs font-semibold text-brick-500';
+    }
+  }
+
   toggleFields();
 </script>
 {% endblock %}

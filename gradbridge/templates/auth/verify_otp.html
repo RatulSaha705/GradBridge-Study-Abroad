@@ -1,39 +1,211 @@
 {% extends "base.html" %}
-{% block title %}Verify OTP — GradBridge{% endblock %}
+{% set is_admin_2fa = (mode is defined and mode == 'admin_login') %}
+{% block title %}{% if is_admin_2fa %}Admin 2FA Verification{% else %}Verify Email{% endif %} — GradBridge{% endblock %}
+{% block navbar %}{% endblock %}
+{% block flash_container %}{% endblock %}
+{% block footer %}{% endblock %}
 
 {% block content %}
-<div class="max-w-md mx-auto bg-white rounded-xl shadow-sm border border-slate-200 p-8">
-  <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold {% if mode == 'admin_login' %}bg-red-100 text-red-700{% else %}bg-indigo-100 text-indigo-700{% endif %}">
-    {% if mode == 'admin_login' %}Admin 2FA Verification{% else %}Email Verification{% endif %}
-  </span>
+<div class="relative overflow-hidden bg-sand-50 min-h-screen flex flex-col">
+  <!-- Background Art -->
+  <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1440 880" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path d="M180 880 Q720 40 1260 880" fill="none" stroke="#F3EBDD" stroke-width="90" stroke-linecap="round"/>
+    <path d="M120 820 C 420 560, 980 520, 1320 260" fill="none" stroke="#EBBBA3" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 14"/>
+    <circle cx="120" cy="820" r="14" fill="#1A7A4C"/>
+    <circle cx="1330" cy="240" r="10" fill="#F2A922"/>
+    <circle cx="1362" cy="240" r="10" fill="#94A3B5"/>
+    <circle cx="1330" cy="272" r="10" fill="#94A3B5"/>
+    <circle cx="1362" cy="272" r="10" fill="#F2A922"/>
+  </svg>
 
-  <h1 class="mt-3 text-2xl font-bold text-slate-900">Enter your 6-digit code</h1>
-  <p class="mt-1 text-sm text-slate-600">
-    We sent a verification code to <strong>{{ email }}</strong>. It expires in 10 minutes.
-  </p>
-<form method="POST" data-bow-form class="mt-6 space-y-4">
-    <div>
-      <label class="block text-sm font-medium text-slate-700">6-Digit OTP</label>
-      <input
-        type="text"
-        name="otp"
-        inputmode="numeric"
-        pattern="[0-9]{6}"
-        maxlength="6"
-        required
-        placeholder="123456"
-        class="mt-1 w-full text-center tracking-[0.5em] text-2xl font-mono rounded-lg border border-slate-300 px-3 py-3"
-      />
+  <!-- Header -->
+  <header class="relative max-w-[1280px] w-full mx-auto px-6 sm:px-10 py-7 flex justify-between items-center">
+    <a href="{{ url_for('main.home') }}" class="inline-flex items-center gap-2.5">
+      <img src="{{ url_for('static', filename='brand/logo-mark.svg') }}" alt="" aria-hidden="true" class="w-[34px] h-[34px]" onerror="this.style.display='none'">
+      <span class="font-display font-extrabold text-[22px] tracking-[-0.02em]">
+        <span class="text-steel-700">Grad</span><span class="text-saffron-600">Bridge</span>
+      </span>
+    </a>
+    <a href="{% if is_admin_2fa %}{{ url_for('auth.login') }}{% else %}{{ url_for('auth.register') }}{% endif %}" class="text-sm font-semibold text-teal-600 hover:underline">
+      &larr; {% if is_admin_2fa %}Back to log in{% else %}Back to registration{% endif %}
+    </a>
+  </header>
+
+  <!-- Content -->
+  <div class="relative flex-1 flex justify-center items-start px-6 pt-6 pb-20">
+    <div class="w-full max-w-[520px] flex flex-col gap-[22px]">
+
+      {% if not is_admin_2fa %}
+      <!-- Mini Stepper -->
+      <div class="flex items-center justify-center gap-2.5 text-[13px] font-semibold text-sand-500">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-6 h-6 rounded-full bg-steel-700 text-white flex items-center justify-center"><i data-lucide="check" class="w-3.5 h-3.5"></i></span>
+          <span>Account</span>
+        </span>
+        <span class="w-10 h-[3px] bg-steel-700 rounded-full"></span>
+        <span class="inline-flex items-center gap-1.5 text-sand-900 font-bold">
+          <span class="w-6 h-6 rounded-full bg-clay-500 text-white flex items-center justify-center text-xs">2</span>
+          <span>Verify email</span>
+        </span>
+        <span class="w-10 h-[3px] bg-sand-200 rounded-full"></span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-6 h-6 rounded-full border-2 border-sand-300 flex items-center justify-center text-xs">3</span>
+          <span>Dashboard</span>
+        </span>
+      </div>
+      {% endif %}
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flex flex-col gap-2">
+            {% for category, message in messages %}
+              <div class="flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold {% if category in ['error', 'danger'] %}bg-brick-50 border-brick-200 text-brick-700{% elif category == 'warning' %}bg-saffron-50 border-saffron-200 text-saffron-800{% else %}bg-moss-50 border-moss-200 text-moss-700{% endif %}">
+                <i data-lucide="{% if category in ['error', 'danger'] %}circle-x{% elif category == 'warning' %}triangle-alert{% else %}check{% endif %}" class="w-[18px] h-[18px] shrink-0"></i>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% if is_admin_2fa %}
+      <!-- B2-P05 · Admin 2FA Steel Card -->
+      <div class="bg-steel-700 text-white rounded-[28px] p-8 sm:p-10 flex flex-col items-center gap-4 text-center shadow-[0_30px_60px_rgba(42,59,77,0.18)]">
+        <div class="w-[60px] h-[70px] rounded-[999px_999px_18px_18px] bg-steel-600 text-saffron-300 flex items-center justify-center">
+          <i data-lucide="shield-check" class="w-7 h-7"></i>
+        </div>
+        <span class="text-xs font-bold text-brick-700 bg-brick-50 px-3 py-1 rounded-full">Admin 2FA verification</span>
+        <h1 class="font-display font-bold text-2xl text-white">Confirm it's really you</h1>
+        <p class="text-[13px] text-steel-100">
+          Code sent to <strong class="text-white">{{ email }}</strong> &middot; expires in 10 min
+        </p>
+
+        <form method="POST" id="otp-form" data-bow-form class="w-full flex flex-col items-center gap-5 mt-2">
+          <input type="hidden" name="otp" id="otp-hidden" required>
+          <div class="flex gap-2 sm:gap-2.5 justify-center" id="otp-boxes">
+            {% for i in range(6) %}
+              <input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Digit {{ i + 1 }}"
+                     class="otp-digit w-12 sm:w-14 h-[60px] sm:h-[66px] rounded-xl text-center font-display font-extrabold text-2xl bg-steel-600 text-white border-2 border-transparent focus:bg-white focus:text-sand-900 focus:border-saffron-300 focus:outline-none transition">
+            {% endfor %}
+          </div>
+
+          <button type="submit" class="w-full h-12 rounded-full bg-saffron-400 hover:bg-saffron-500 text-sand-900 text-[15px] font-bold transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+            Verify &amp; open admin panel
+          </button>
+        </form>
+
+        <form method="POST" action="{{ url_for('auth.resend_otp', mode=mode) }}" class="mt-1">
+          <button type="submit" class="text-[13px] font-semibold text-steel-200 hover:text-white underline">
+            Resend 6-digit code
+          </button>
+        </form>
+      </div>
+
+      {% else %}
+      <!-- B2-P04 · Registration Email Verification Card -->
+      <div class="bg-white border border-sand-200 rounded-[32px] p-8 sm:p-10 flex flex-col items-center gap-5 text-center shadow-[0_30px_60px_rgba(42,59,77,0.08)]">
+        <div class="w-[72px] h-[84px] rounded-[999px_999px_20px_20px] bg-clay-50 text-clay-500 flex items-center justify-center">
+          <i data-lucide="mail" class="w-[34px] h-[34px] stroke-[1.8]"></i>
+        </div>
+
+        <span class="text-xs font-bold text-teal-700 bg-teal-50 border border-teal-200 px-3 py-[5px] rounded-full">Email verification</span>
+
+        <h1 class="font-display font-bold text-[30px] sm:text-[34px] tracking-[-0.02em] text-sand-900">Enter your 6-digit code</h1>
+
+        <p class="text-[15px] leading-[1.6] text-sand-600">
+          We sent a code to <strong class="text-sand-900">{{ email }}</strong>.<br>It expires in 10 minutes.
+        </p>
+
+        <form method="POST" id="otp-form" data-bow-form class="w-full flex flex-col items-center gap-5">
+          <input type="hidden" name="otp" id="otp-hidden" required>
+          <div class="flex gap-2 sm:gap-2.5 justify-center" id="otp-boxes">
+            {% for i in range(6) %}
+              <input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Digit {{ i + 1 }}"
+                     class="otp-digit w-12 sm:w-14 h-[60px] sm:h-[66px] rounded-2xl text-center font-display font-extrabold text-[28px] sm:text-[30px] text-sand-900 bg-white border-[1.5px] border-sand-200 focus:border-2 focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none transition">
+            {% endfor %}
+          </div>
+
+          <div class="w-full max-w-[380px] flex justify-between items-center text-[13px]">
+            <span class="inline-flex items-center gap-1.5 font-bold text-saffron-700">
+              <i data-lucide="clock" class="w-[15px] h-[15px] text-saffron-600"></i>
+              <span id="otp-timer" class="tabular-nums">Expires in 10:00</span>
+            </span>
+            <span class="text-[#8A7C69] font-semibold">Check spam if missing</span>
+          </div>
+
+          <button type="submit" class="w-full h-[52px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-base font-bold transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+            Verify &amp; continue
+          </button>
+        </form>
+
+        <form method="POST" action="{{ url_for('auth.resend_otp', mode=mode) }}">
+          <button type="submit" class="text-[13px] font-bold text-teal-600 hover:underline">
+            Didn't receive a code? Resend code
+          </button>
+        </form>
+
+        <p class="text-[13px] text-sand-500">
+          Wrong email? <a href="{{ url_for('auth.register') }}" class="font-bold text-teal-600 hover:underline">Go back and edit it</a>
+        </p>
+      </div>
+      {% endif %}
     </div>
-    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm">
-      Verify Code
-    </button>
-  </form>
-
-  <form method="POST" action="{{ url_for('auth.resend_otp', mode=mode) }}" class="mt-4 text-center">
-    <button type="submit" class="text-sm text-indigo-600 hover:underline">
-      Didn't receive it? Resend code
-    </button>
-  </form>
+  </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const digits = Array.from(document.querySelectorAll('.otp-digit'));
+  const hidden = document.getElementById('otp-hidden');
+
+  function syncOtp() {
+    hidden.value = digits.map(d => d.value.replace(/\D/g, '')).join('');
+  }
+
+  digits.forEach((input, idx) => {
+    input.addEventListener('input', (e) => {
+      const val = e.target.value.replace(/\D/g, '');
+      e.target.value = val.slice(-1);
+      syncOtp();
+      if (e.target.value && idx < digits.length - 1) {
+        digits[idx + 1].focus();
+      }
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+        digits[idx - 1].focus();
+      }
+    });
+
+    input.addEventListener('paste', (e) => {
+      e.preventDefault();
+      const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+      pasted.split('').forEach((ch, i) => {
+        if (digits[i]) digits[i].value = ch;
+      });
+      syncOtp();
+      const nextIdx = Math.min(pasted.length, digits.length - 1);
+      digits[nextIdx].focus();
+    });
+  });
+
+  if (digits[0]) digits[0].focus();
+
+  const timerEl = document.getElementById('otp-timer');
+  if (timerEl) {
+    let remaining = 600;
+    setInterval(() => {
+      if (remaining <= 0) {
+        timerEl.textContent = 'Code expired';
+        return;
+      }
+      remaining -= 1;
+      const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+      const s = String(remaining % 60).padStart(2, '0');
+      timerEl.textContent = `Expires in ${m}:${s}`;
+    }, 1000);
+  }
+</script>
 {% endblock %}
