@@ -13,7 +13,7 @@ from .features.reading_list import reading_list_bp
 from .features.communities import communities_bp
 from .features.checker import checker_bp
 from .features.budget_planner import budget_bp       
-
+from .features.mentor_booking import mentor_booking_bp
 
 
 
@@ -38,4 +38,5 @@ def create_app():
     app.register_blueprint(communities_bp)
     app.register_blueprint(checker_bp)
     app.register_blueprint(budget_bp)
+    app.register_blueprint(mentor_booking_bp)
     return app
