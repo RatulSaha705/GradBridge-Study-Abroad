@@ -91,7 +91,10 @@
   function go(url) {
     if (finished) return;
     finished = true;
-    try { sessionStorage.setItem("bowArrive", "1"); } catch (e) {}
+    // Remember the exact colour the screen is covered with, so the next page
+    // starts from the same colour (no jump between pages).
+    var col = (fx && fx.style.getPropertyValue("--bf-bg")) || "#FBF5EC";
+    try { sessionStorage.setItem("bowArrive", col); } catch (e) {}
     window.location.href = url;
   }
 
@@ -199,18 +202,28 @@
     }
   }
 
-  async function arrive() {
+  async function arrive(col) {
     build();
-    var bg = getComputedStyle(document.body).backgroundColor;
-    if (bg && bg !== "rgba(0, 0, 0, 0)") fx.style.setProperty("--bf-bg", bg);
+    // Start from the same colour the previous page ended on.
+    if (!col || col === "1") col = getComputedStyle(document.body).backgroundColor;
+    if (col && col !== "rgba(0, 0, 0, 0)") fx.style.setProperty("--bf-bg", col);
     fx.className = "on arrive";
     var R = radius();
+    cover.style.opacity = "1";
     cover.style.clipPath = "circle(" + R + "px at 50% 0)";
-    await wait(40);
-    await tween(400, function (t) {
-      cover.style.clipPath = "circle(" + (R * Math.pow(1 - t, 2)) + "px at 50% 0)";
+    // Our cover is now on screen, so drop the early cover from base.html.
+    document.documentElement.classList.remove("bow-arriving");
+    // Let web fonts settle (max 350 ms) so text doesn't jump during the reveal.
+    try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, wait(350)]); } catch (e) {}
+    await wait(30);
+    // Smooth reveal: the cover shrinks toward the top and fades out together.
+    await tween(700, function (t) {
+      var e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      cover.style.clipPath = "circle(" + (R * (1 - e)) + "px at 50% 0)";
+      cover.style.opacity = String(1 - Math.max(0, (t - 0.3) / 0.7));
     });
     fx.className = "";
+    cover.style.opacity = "";
   }
 
   function reduced() {
@@ -240,11 +253,13 @@
   });
 
   try {
-    if (sessionStorage.getItem("bowArrive")) {
+    var arriveCol = sessionStorage.getItem("bowArrive");
+    if (arriveCol) {
       sessionStorage.removeItem("bowArrive");
-      arrive();
+      arrive(arriveCol);
     }
   } catch (e) {}
+  document.documentElement.classList.remove("bow-arriving");
 
   window.BowTransition = { shoot: shoot };
 })();

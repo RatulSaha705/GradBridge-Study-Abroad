@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Bow transition: cover the page from the very first paint when arriving
+       from the animation, so a slow load never flashes the half-drawn page.
+       bow-transition.js removes it; the 2s safety fade clears it regardless. -->
+  <script>try{var bowC=sessionStorage.getItem("bowArrive");if(bowC){var bowH=document.documentElement;bowH.classList.add("bow-arriving");bowH.style.setProperty("--bow-arrive-bg",bowC==="1"?"#FBF5EC":bowC);}}catch(e){}</script>
+  <style>
+    html.bow-arriving::after{content:"";position:fixed;inset:0;z-index:99998;background:var(--bow-arrive-bg,#FBF5EC);animation:bowArriveSafety .3s 2s forwards}
+    @keyframes bowArriveSafety{to{opacity:0;visibility:hidden}}
+  </style>
   <title>{% block title %}GradBridge — Study Abroad &amp; Scholarship Platform{% endblock %}</title>
 
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='brand/favicon.svg') }}">
