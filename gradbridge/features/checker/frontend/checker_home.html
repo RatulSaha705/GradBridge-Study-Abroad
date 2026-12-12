@@ -1,37 +1,42 @@
-{% extends "base.html" %}
+{% extends "app_base.html" if current_user else "base.html" %}
+{% set active_nav = "checker" %}
+{% set page_crumb = "Requirement Checker" %}
 {% block title %}Requirement Checker — GradBridge{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto space-y-6">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900">Requirement Checker</h1>
-      <p class="text-sm text-slate-600 mt-1">Compare your profile with published program requirements.</p>
-    </div>
-    <div class="flex gap-4 text-sm">
-      <a href="{{ url_for('checker.reports') }}" class="text-indigo-600 hover:underline">My reports ({{ report_count }}/{{ max_reports }})</a>
-      <a href="{{ url_for('checker.guide') }}" class="text-indigo-600 hover:underline">How it works</a>
-    </div>
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <div class="text-xs font-bold tracking-[0.12em] uppercase text-clay-500">Plan · New check</div>
+    <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">Requirement Checker</h1>
+    <p class="text-sm text-sand-500 mt-1">Compare your profile with published program requirements.</p>
   </div>
-
-  {% if profile_gaps %}
-  <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-sm">
-    Your profile is missing: <strong>{{ profile_gaps | join(', ') }}</strong>. Those conditions will show “Needs confirmation”.
-    <a href="{{ url_for('profile.view_profile') }}" class="underline font-medium">Update profile</a>
+  <div class="flex flex-wrap gap-2.5">
+    <a href="{{ url_for('checker.reports') }}" class="h-11 px-5 inline-flex items-center gap-2 rounded-full border-[1.5px] border-teal-600 text-teal-600 hover:bg-teal-50 text-sm font-semibold transition"><i data-lucide="file-text" class="w-4 h-4"></i>My reports ({{ report_count }}/{{ max_reports }})</a>
+    <a href="{{ url_for('checker.guide') }}" class="h-11 px-4 inline-flex items-center gap-2 rounded-full text-teal-600 hover:bg-teal-50 text-sm font-semibold transition"><i data-lucide="circle-help" class="w-4 h-4"></i>How it works</a>
   </div>
-  {% endif %}
-
-  <form method="POST" action="{{ url_for('checker.run') }}" class="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
-    <div class="flex flex-wrap items-center gap-3 text-sm">
-      <a href="{{ url_for('checker.home', saved=1) }}" class="text-indigo-600 hover:underline">Pre-select my saved programs</a>
-    </div>
-    {% include "checker_picker_partial.html" %}
-    {% include "checker_prefs_partial.html" %}
-    <div>
-      <label class="text-xs font-semibold uppercase text-slate-500" for="title">Report title (optional)</label>
-      <input id="title" type="text" name="title" value="{{ title }}" maxlength="80" placeholder="e.g., Fall 2027 shortlist" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-    </div>
-    <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">Run check</button>
-  </form>
 </div>
+
+{% if profile_gaps %}
+<div class="flex items-start gap-3 rounded-[20px] border border-saffron-200 bg-saffron-50 px-4 py-3 text-sm text-saffron-800">
+  <i data-lucide="triangle-alert" class="w-[18px] h-[18px] text-saffron-600 shrink-0 mt-0.5"></i>
+  <span>Your profile is missing: <strong>{{ profile_gaps | join(', ') }}</strong>. Those conditions will show “Needs confirmation”.
+  <a href="{{ url_for('profile.view_profile') }}" class="underline font-bold">Update profile</a></span>
+</div>
+{% endif %}
+
+<form method="POST" action="{{ url_for('checker.run') }}" class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-6">
+  <div class="flex flex-wrap items-center gap-3 text-sm">
+    <a href="{{ url_for('checker.home', saved=1) }}" class="inline-flex items-center gap-1.5 font-semibold text-teal-600 hover:underline"><i data-lucide="bookmark" class="w-4 h-4"></i>Pre-select my saved programs</a>
+  </div>
+  {% include "checker_picker_partial.html" %}
+  <div class="border-t border-sand-100"></div>
+  {% include "checker_prefs_partial.html" %}
+  <div class="border-t border-sand-100 pt-6 flex flex-wrap items-end gap-3">
+    <div class="flex-1 min-w-[14rem]">
+      <label class="text-xs font-bold tracking-[0.06em] uppercase text-sand-600" for="title">Report title (optional)</label>
+      <input id="title" type="text" name="title" value="{{ title }}" maxlength="80" placeholder="e.g., Fall 2027 shortlist" class="mt-2 w-full h-[46px] rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-sm text-sand-900 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none" />
+    </div>
+    <button type="submit" class="h-[46px] px-6 inline-flex items-center gap-2 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold transition"><i data-lucide="list-checks" class="w-4 h-4"></i>Run check</button>
+  </div>
+</form>
 {% endblock %}

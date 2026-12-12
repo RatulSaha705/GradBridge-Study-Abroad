@@ -1,34 +1,34 @@
 {# Preference inputs. Needs: prefs, countries, subjects, ref_date #}
 <div class="space-y-4">
   <div>
-    <p class="text-sm font-semibold text-slate-800">Preferences <span class="font-normal text-slate-500">(optional, used only to rank programs that pass the hard requirements)</span></p>
+    <p class="font-display font-bold text-lg text-sand-900">Preferences <span class="font-sans font-normal text-sm text-sand-500">(optional, used only to rank programs that pass the hard requirements)</span></p>
   </div>
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
     <div>
-      <p class="text-xs font-semibold uppercase text-slate-500">Preferred countries</p>
-      <div class="mt-1 flex flex-wrap gap-3 text-sm">
+      <p class="text-xs font-bold tracking-[0.06em] uppercase text-sand-600">Preferred countries</p>
+      <div class="mt-2 flex flex-wrap gap-2 text-sm">
         {% for c in countries %}
-          <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="pref_countries" value="{{ c }}" {% if c in prefs.countries %}checked{% endif %} /> {{ c }}</label>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sand-100 text-sand-900 cursor-pointer has-[:checked]:bg-steel-700 has-[:checked]:text-white"><input type="checkbox" name="pref_countries" value="{{ c }}" class="w-4 h-4 accent-clay-500" {% if c in prefs.countries %}checked{% endif %} /> {{ c }}</label>
         {% endfor %}
       </div>
     </div>
     <div>
-      <label class="text-xs font-semibold uppercase text-slate-500" for="pref_intake">Preferred intake</label>
-      <input id="pref_intake" type="text" name="pref_intake" value="{{ prefs.intake }}" placeholder="e.g., Fall 2027" maxlength="40" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <label class="text-xs font-bold tracking-[0.06em] uppercase text-sand-600" for="pref_intake">Preferred intake</label>
+      <input id="pref_intake" type="text" name="pref_intake" value="{{ prefs.intake }}" placeholder="e.g., Fall 2027" maxlength="40" class="mt-2 w-full h-[46px] rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-sm text-sand-900 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none" />
     </div>
   </div>
   <div>
-    <p class="text-xs font-semibold uppercase text-slate-500">Preferred subjects</p>
-    <div class="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-sm">
+    <p class="text-xs font-bold tracking-[0.06em] uppercase text-sand-600">Preferred subjects</p>
+    <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-sm text-sand-900">
       {% for s in subjects %}
-        <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="pref_subjects" value="{{ s }}" {% if s in prefs.subjects %}checked{% endif %} /> {{ s }}</label>
+        <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" name="pref_subjects" value="{{ s }}" class="w-4 h-4 accent-clay-500" {% if s in prefs.subjects %}checked{% endif %} /> {{ s }}</label>
       {% endfor %}
     </div>
-    <p class="text-xs text-slate-500 mt-1">Leave empty to use your profile research interests instead.</p>
+    <p class="text-xs text-sand-500 mt-1.5">Leave empty to use your profile research interests instead.</p>
   </div>
   <div class="max-w-xs">
-    <label class="text-xs font-semibold uppercase text-slate-500" for="reference_date">Check test validity as of</label>
-    <input id="reference_date" type="date" name="reference_date" value="{{ ref_date }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-    <p class="text-xs text-slate-500 mt-1">Leave empty for today. Use your application deadline to see if a test will still be valid then.</p>
+    <label class="text-xs font-bold tracking-[0.06em] uppercase text-sand-600" for="reference_date">Check test validity as of</label>
+    <input id="reference_date" type="date" name="reference_date" value="{{ ref_date }}" class="mt-2 w-full h-[46px] rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-sm text-sand-900 focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none" />
+    <p class="text-xs text-sand-500 mt-1.5">Leave empty for today. Use your application deadline to see if a test will still be valid then.</p>
   </div>
 </div>

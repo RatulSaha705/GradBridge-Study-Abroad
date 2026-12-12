@@ -1,23 +1,23 @@
 {# Program picker. Needs: programs, selected_ids, saved_ids #}
 <div>
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <label class="block text-sm font-semibold text-slate-800">Programs to check
-      <span class="font-normal text-slate-500">(up to {{ CK.MAX_PROGRAMS }})</span></label>
-    <span class="text-xs text-slate-500"><span id="picked-count">0</span> selected</span>
+    <label class="block font-display font-bold text-lg text-sand-900">Programs to check
+      <span class="font-sans font-normal text-sm text-sand-500">(up to {{ CK.MAX_PROGRAMS }})</span></label>
+    <span class="inline-flex items-center px-3 py-1 rounded-full bg-sand-100 text-xs font-bold text-sand-600"><span id="picked-count">0</span>&nbsp;selected</span>
   </div>
-  <div class="mt-2 max-h-80 overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100">
+  <div class="mt-3 max-h-80 overflow-y-auto rounded-[18px] border border-sand-200 bg-white">
     {% for p in programs %}
-      <label class="flex items-start gap-3 px-3 py-2.5 hover:bg-slate-50 cursor-pointer">
-        <input type="checkbox" name="program_ids" value="{{ p.id }}" class="mt-1 picker-box"
+      <label class="flex items-start gap-3 px-4 py-[11px] {% if not loop.first %}border-t border-sand-100{% endif %} hover:bg-sand-50 cursor-pointer">
+        <input type="checkbox" name="program_ids" value="{{ p.id }}" class="mt-0.5 w-[18px] h-[18px] accent-clay-500 picker-box"
                {% if p.id in selected_ids %}checked{% endif %} />
         <span class="text-sm">
-          <span class="font-medium text-slate-900">{{ p.program_name }}</span>
-          {% if p.id in saved_ids %}<span class="ml-1 text-[11px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-800">★ saved</span>{% endif %}
-          <span class="block text-xs text-slate-500">{{ p.institution_name }} • {{ p.country }} • {{ p.degree_level }} • {{ p.intake }}</span>
+          <span class="font-bold text-sand-900">{{ p.program_name }}</span>
+          {% if p.id in saved_ids %}<span class="ml-1 inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-saffron-50 text-saffron-700"><i data-lucide="star" class="w-3 h-3"></i> saved</span>{% endif %}
+          <span class="block text-xs text-sand-500 mt-0.5">{{ p.institution_name }} • {{ p.country }} • {{ p.degree_level }} • {{ p.intake }}</span>
         </span>
       </label>
     {% else %}
-      <p class="px-3 py-6 text-sm text-center text-slate-500">No published programs yet. An admin must add programs first.</p>
+      <p class="px-4 py-6 text-sm text-center text-sand-500">No published programs yet. An admin must add programs first.</p>
     {% endfor %}
   </div>
 </div>
@@ -35,4 +35,3 @@
     update(null);
    })();
 </script>
-

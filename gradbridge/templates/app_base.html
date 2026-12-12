@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block body_class %}bg-sand-50 text-sand-900 font-sans antialiased min-h-screen{% endblock %}
+
+{% block shell %}
+{% set u = user if user is defined and user else (current_user if current_user is defined and current_user else {}) %}
+{% set role = (u.role if u is mapping else (u.role if u else 'student')) | default('student') %}
+{% set active_nav = active_nav if active_nav is defined else 'dashboard' %}
+{% set page_crumb = page_crumb if page_crumb is defined else 'Dashboard' %}
+
+<div class="flex min-h-screen bg-sand-50">
+  <!-- Mobile sidebar backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 z-40 bg-steel-900/50 hidden lg:hidden"></div>
+
+  <!-- SH-3 · Sidebar -->
+  {% include "partials/sidebar.html" %}
+
+  <!-- SH-5 · Right Column -->
+  <div class="flex-1 min-w-0 flex flex-col">
+    <!-- SH-4 · App Top Bar -->
+    {% include "partials/topbar.html" %}
+
+    <main class="w-full max-w-[1200px] px-5 sm:px-8 pt-7 pb-12 flex flex-col gap-6">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flex flex-col gap-2.5" role="status" aria-live="polite">
+            {% for category, message in messages %}
+              {% if category in ['error', 'danger'] %}
+                <div class="flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold bg-brick-50 border-brick-200 text-brick-700">
+                  <i data-lucide="circle-x" class="w-[18px] h-[18px] text-brick-500 shrink-0"></i>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif category == 'warning' %}
+                <div class="flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold bg-saffron-50 border-saffron-200 text-saffron-800">
+                  <i data-lucide="triangle-alert" class="w-[18px] h-[18px] text-saffron-600 shrink-0"></i>
+                  <span>{{ message }}</span>
+                </div>
+              {% elif category == 'info' %}
+                <div class="flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold bg-teal-50 border-teal-200 text-teal-700">
+                  <i data-lucide="info" class="w-[18px] h-[18px] text-teal-600 shrink-0"></i>
+                  <span>{{ message }}</span>
+                </div>
+              {% else %}
+                <div class="flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold bg-moss-50 border-moss-200 text-moss-700">
+                  <i data-lucide="check" class="w-[18px] h-[18px] text-moss-500 shrink-0"></i>
+                  <span>{{ message }}</span>
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script>
+  function toggleMobileSidebar() {
+    const sb = document.getElementById('app-sidebar');
+    const bd = document.getElementById('sidebar-backdrop');
+    if (!sb || !bd) return;
+    sb.classList.toggle('-translate-x-full');
+    bd.classList.toggle('hidden');
+  }
+</script>
+{% endblock %}

@@ -1,33 +1,99 @@
-{% extends "base.html" %}
+{% extends "app_base.html" %}
+{% set active_nav = "dashboard" %}
+{% set page_crumb = "Dashboard" %}
+{% set u = user if user is defined and user else (current_user if current_user is defined and current_user else {}) %}
+{% set prof = u.profile if u and u.profile else {} %}
+
 {% block title %}Mentor Dashboard — GradBridge{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
-  {% if not user.is_verified %}
-    <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-sm">
-      <strong>Pending Admin Verification:</strong> An administrator must verify your Mentor account before you can suggest scholarships, publish booking slots, or review SOP/CV drafts.
-    </div>
-  {% endif %}
+<!-- Hero Band -->
+<section class="bg-white border border-sand-200 rounded-[28px] p-6 sm:p-7 flex flex-wrap items-center justify-between gap-6">
+  <div class="flex flex-col gap-1.5">
+    <div id="dhaka-greeting" class="text-xs font-bold tracking-[0.12em] text-saffron-600 uppercase">Good day</div>
+    <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900">
+      Welcome, {{ u.name if u and u.name else 'Mentor' }}
+    </h1>
+    <p class="text-sm text-sand-500">
+      {{ prof.university if prof.university else 'Alumni mentor & advisor' }}{% if prof.graduation_year %} &middot; Class of {{ prof.graduation_year }}{% endif %}
+    </p>
+  </div>
 
-  <div class="bg-white rounded-xl border border-slate-200 p-6 flex items-center justify-between">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900">{{ user.name }}</h1>
-      <p class="text-sm text-slate-600 mt-1">
-        Alumni Mentor / Advisor • {{ user.profile.university or "University not set" }} •
-        Status: <span class="font-semibold {% if user.is_verified %}text-emerald-700{% else %}text-amber-700{% endif %}">
-          {{ "Verified" if user.is_verified else "Pending Verification" }}
-        </span>
-      </p>
-    </div>
-    <a href="{{ url_for('profile.view_profile') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
-      Edit Mentor Profile
-    </a>
-    <a href="{{ url_for('scholarships.mentor_suggestions') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
-      Suggest a Scholarship
-    </a>
-    <a href="{{ url_for('checker.what_if') }}" class="bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg">
-      What-if Requirement Check
+  <div class="flex flex-wrap gap-2.5">
+    {% if u.is_verified %}
+      <a href="/scholarships/mentor/suggestions" class="h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-sm font-bold inline-flex items-center gap-2 transition">
+        <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+        <span>Suggest a scholarship</span>
+      </a>
+    {% endif %}
+    <a href="/profile/" class="h-11 px-[22px] rounded-full bg-white border-[1.5px] border-teal-600 hover:bg-teal-50 text-teal-600 text-sm font-semibold inline-flex items-center gap-2 transition">
+      <i data-lucide="user" class="w-4 h-4"></i>
+      <span>Mentor profile</span>
     </a>
   </div>
-</div>
+</section>
+
+{% if not u.is_verified %}
+<!-- Pending Verification Banner -->
+<section class="flex flex-wrap sm:flex-nowrap gap-3.5 items-center bg-saffron-50 border border-saffron-200 rounded-[20px] px-[18px] py-4">
+  <div class="w-10 h-10 rounded-xl bg-saffron-400 text-sand-900 flex items-center justify-center shrink-0">
+    <i data-lucide="clock" class="w-5 h-5"></i>
+  </div>
+  <p class="text-sm leading-[1.5] text-saffron-900 flex-1">
+    <strong>Pending admin verification.</strong> An admin must verify your mentor account before you can suggest scholarships, publish booking slots or review drafts.
+  </p>
+  <a href="/profile/" class="text-[13px] font-bold text-saffron-800 hover:underline whitespace-nowrap">Complete profile &rarr;</a>
+</section>
+{% else %}
+<!-- Verified KPI Row -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+  <div class="rounded-[20px] p-[18px] bg-saffron-50 flex flex-col gap-1">
+    <span class="text-[13px] font-semibold text-saffron-800">Verification</span>
+    <span class="font-display font-extrabold text-[24px] text-saffron-800 mt-1">Verified</span>
+    <span class="text-xs text-sand-500">Alumni mentor badge active</span>
+  </div>
+  <a href="/scholarships/mentor/suggestions" class="rounded-[20px] p-[18px] bg-teal-50 flex flex-col gap-1 hover:ring-2 hover:ring-teal-200 transition">
+    <span class="text-[13px] font-semibold text-teal-800">Suggestions</span>
+    <span class="font-display font-extrabold text-[24px] text-teal-800 mt-1">Submit &rarr;</span>
+    <span class="text-xs text-sand-500">Propose sourced scholarships</span>
+  </a>
+  <div class="rounded-[20px] p-[18px] bg-clay-50 flex flex-col gap-1">
+    <span class="text-[13px] font-semibold text-clay-800">Session slots</span>
+    <span class="font-display font-extrabold text-[24px] text-clay-700 mt-1">Module 2</span>
+    <span class="text-xs text-sand-500">Volunteer mentoring calendar</span>
+  </div>
+  <div class="rounded-[20px] p-[18px] bg-white border border-sand-200 flex flex-col gap-1">
+    <span class="text-[13px] font-semibold text-sand-700">SOP / CV reviews</span>
+    <span class="font-display font-extrabold text-[24px] text-steel-700 mt-1">Module 3</span>
+    <span class="text-xs text-sand-500">Optional bKash sandbox</span>
+  </div>
+</section>
+{% endif %}
+
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+  <div class="bg-white border border-sand-200 rounded-[28px] px-6 py-[22px] flex flex-col gap-3">
+    <div class="flex justify-between items-center">
+      <h2 class="font-display font-bold text-xl">Scholarship suggestions</h2>
+      <a href="/scholarships/mentor/suggestions" class="text-[13px] font-bold text-teal-600 hover:underline">Open form &rarr;</a>
+    </div>
+    <p class="text-sm text-sand-600 leading-relaxed">
+      Know a funded Master's or PhD IT scholarship? Submit official details for admin review and publication to the live catalog.
+    </p>
+  </div>
+
+  <div class="bg-steel-700 text-white rounded-[28px] px-6 py-[22px] flex flex-col gap-2">
+    <h2 class="font-display font-bold text-xl text-white">Mentor guidelines</h2>
+    <p class="text-sm leading-relaxed text-steel-100">
+      Share honest experience, not guarantees. Never ask for student passwords or offer to write SOP/LOM documents on a student's behalf.
+    </p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const h = new Date().getHours();
+  const el = document.getElementById('dhaka-greeting');
+  if (el) el.textContent = h < 12 ? 'GOOD MORNING' : (h < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING');
+</script>
 {% endblock %}

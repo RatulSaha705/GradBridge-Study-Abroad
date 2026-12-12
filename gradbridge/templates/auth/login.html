@@ -1,5 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Log In — GradBridge{% endblock %}
+{% block title %}Log in — GradBridge{% endblock %}
+{% block navbar %}{% endblock %}
+{% block flash_container %}{% endblock %}
+{% block footer %}{% endblock %}
 
 {% block content %}
 <div class="max-w-md mx-auto bg-white rounded-xl shadow-sm border border-slate-200 p-8">
@@ -11,17 +14,34 @@
       <label class="block text-sm font-medium text-slate-700">Email</label>
       <input type="email" name="email" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
     </div>
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Password</label>
-      <input type="password" name="password" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-    </div>
-    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm">
-      Log In
-    </button>
-  </form>
+  </div>
 
-  <p class="mt-4 text-center text-sm text-slate-600">
-    New to GradBridge? <a href="{{ url_for('auth.register') }}" class="text-indigo-600 font-medium hover:underline">Create an account</a>
-  </p>
+  <!-- Right: Arch Photo Panel -->
+  <div class="hidden lg:flex flex-[1_1_520px] min-w-0 p-6">
+    <div class="flex-1 relative rounded-[999px_999px_36px_36px] overflow-hidden min-h-[820px]">
+      <img src="{{ url_for('static', filename='images/CommonWorkflow/b2-login-right-arch-panel.jpg') }}"
+           alt="Sandstone university quadrangle with arches under a clear sky"
+           class="absolute inset-0 w-full h-full object-cover">
+      <div class="absolute left-0 right-0 bottom-0 h-[380px] bg-gradient-to-t from-[rgba(31,44,58,0.92)] to-[rgba(31,44,58,0)]"></div>
+
+      <div class="absolute left-8 right-8 bottom-8 flex flex-col gap-3.5">
+        <div class="bg-white rounded-[20px] px-[18px] py-4 shadow-[0_16px_36px_rgba(31,44,58,0.3)] flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-[14px] bg-saffron-50 text-saffron-600 flex items-center justify-center shrink-0">
+            <i data-lucide="bell" class="w-[22px] h-[22px]"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-sand-900">Daily deadline digest</div>
+            <div class="text-[13px] text-sand-500">3 saved scholarships close this month</div>
+          </div>
+          <span class="ml-auto text-[11px] font-bold text-saffron-700 bg-saffron-50 border border-saffron-200 px-2.5 py-1 rounded-full shrink-0">Sample</span>
+        </div>
+
+        <p class="font-display font-normal text-[30px] leading-[1.2] tracking-[-0.01em] text-white">
+          Pick up where you left off: shortlists, budgets and deadlines stay saved.
+        </p>
+        <div class="text-xs text-steel-200">Photo: Unsplash &middot; A. Wang</div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

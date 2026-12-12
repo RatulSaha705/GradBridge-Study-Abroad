@@ -1,18 +1,430 @@
 {% extends "base.html" %}
-{% block title %}GradBridge — Postgraduate Scholarship & Mentorship{% endblock %}
+{% block title %}GradBridge — Funded Master's &amp; PhD Scholarships for Bangladeshi IT Students{% endblock %}
 
 {% block content %}
-<section class="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
-  <h1 class="text-3xl font-bold text-slate-900">Welcome to GradBridge</h1>
-  <p class="mt-3 text-slate-600 max-w-2xl">
-    Postgraduate IT scholarship matcher, study-abroad planner, and alumni mentorship
-    platform for Bangladeshi students targeting the USA, Canada, Australia, and Germany.
-  </p>
-  <div class="mt-6 flex flex-wrap gap-3">
-    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">USA</span>
-    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">Canada</span>
-    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">Australia</span>
-    <span class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">Germany</span>
-  </div>
-</section>
+<div class="bg-sand-50 text-sand-900 overflow-hidden">
+
+  <!-- 2 · HERO -->
+  <section class="max-w-[1280px] mx-auto px-6 lg:px-10 pt-14 pb-24 flex flex-wrap gap-14 items-center">
+    <!-- Left column -->
+    <div class="flex-[1_1_520px] flex flex-col gap-[26px]">
+      <div class="self-start inline-flex items-center gap-2.5 bg-white border border-sand-200 rounded-full py-2 pr-4 pl-2.5 text-sm font-semibold text-sand-700">
+        <span class="w-3 h-3 rounded-full bg-origin-500 shrink-0"></span>
+        <span>For Bangladeshi students &middot; Master's &amp; PhD in IT</span>
+      </div>
+
+      <h1 class="font-display font-extrabold text-[44px] sm:text-[56px] lg:text-[66px] leading-[1.02] tracking-[-0.035em] text-sand-900">
+        Cross the bridge to a funded <span class="text-clay-500">master's or PhD</span> abroad.
+      </h1>
+
+      <p class="text-[19px] leading-[1.65] text-sand-600 max-w-[560px]">
+        Search sourced scholarships, check published entry requirements, plan every cost in taka and get your SOP reviewed by verified alumni, for the USA, Canada, Australia and Germany.
+      </p>
+
+      <div class="flex gap-3 flex-wrap">
+        <a href="{{ url_for('auth.register') }}" class="h-14 px-[30px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[17px] font-bold inline-flex items-center gap-2.5 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+          <span>Create free account</span>
+          <i data-lucide="arrow-right" class="w-[18px] h-[18px]"></i>
+        </a>
+        <a href="/scholarships/" class="h-14 px-[26px] rounded-full border-[1.5px] border-steel-700 hover:bg-steel-50 text-steel-700 text-[17px] font-semibold inline-flex items-center transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+          Explore scholarships
+        </a>
+      </div>
+
+      <div class="flex flex-wrap gap-[22px] text-sm font-semibold text-sand-700">
+        <span class="inline-flex items-center gap-2">
+          <i data-lucide="check" class="w-[18px] h-[18px] text-moss-500 stroke-[2.6]"></i>
+          Discovery &amp; planning are free
+        </span>
+        <span class="inline-flex items-center gap-2">
+          <i data-lucide="check" class="w-[18px] h-[18px] text-moss-500 stroke-[2.6]"></i>
+          Every listing shows its source
+        </span>
+        <span class="inline-flex items-center gap-2">
+          <i data-lucide="check" class="w-[18px] h-[18px] text-moss-500 stroke-[2.6]"></i>
+          Answers in English or <span lang="bn" class="font-bangla">বাংলা</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Right column: Arch photo collage -->
+    <div class="flex-[1_1_520px] relative h-[580px] hidden sm:block">
+      <svg class="absolute inset-0 w-full h-full" viewBox="0 0 600 580" preserveAspectRatio="none" aria-hidden="true">
+        <circle cx="560" cy="40" r="34" fill="#FDEBC2"/>
+        <path d="M24 556 C 120 420, 210 330, 330 300 S 520 150, 560 60" fill="none" stroke="#B9522F" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 12"/>
+      </svg>
+
+      <img src="{{ url_for('static', filename='images/CommonWorkflow/b2-landing-hero-arch-large-usa.jpg') }}"
+           alt="Sandstone university building with a red-tiled roof and a bell tower, USA"
+           class="absolute left-[30px] top-[70px] w-[300px] h-[440px] object-cover rounded-[999px_999px_32px_32px] border-[6px] border-white shadow-[0_20px_40px_rgba(42,59,77,0.18)]">
+
+      <img src="{{ url_for('static', filename='images/CommonWorkflow/b2-landing-hero-arch-top-right-australia.jpg') }}"
+           alt="Sandstone quadrangle with arches and a clock spire, Australia"
+           class="absolute right-[10px] top-0 w-[230px] h-[290px] object-cover rounded-[999px_999px_28px_28px] border-[6px] border-white shadow-[0_20px_40px_rgba(42,59,77,0.16)]">
+
+      <img src="{{ url_for('static', filename='images/CommonWorkflow/b2-landing-hero-arch-bottom-right-canada.jpg') }}"
+           alt="Grey stone Gothic-style library façade, Canada"
+           class="absolute right-[30px] top-[312px] w-[210px] h-[240px] object-cover rounded-[28px_28px_999px_999px] border-[6px] border-white shadow-[0_20px_40px_rgba(42,59,77,0.16)]">
+
+      <!-- Dhaka pill -->
+      <div class="absolute left-0 top-[530px] bg-steel-700 text-white text-[13px] font-bold py-2 pr-3.5 pl-2 rounded-full inline-flex items-center gap-2 shadow-lg">
+        <span class="w-3.5 h-3.5 rounded-full bg-origin-400"></span>
+        <span>Dhaka</span>
+      </div>
+
+      <!-- Criterion chip -->
+      <div class="absolute left-[260px] lg:left-[300px] top-[236px] bg-moss-50 border border-moss-200 text-moss-700 text-xs font-bold py-[7px] px-3 rounded-full shadow-[0_10px_24px_rgba(42,59,77,0.12)] inline-flex items-center gap-1.5">
+        <i data-lucide="check" class="w-3.5 h-3.5 text-moss-500"></i>
+        <span>IELTS 7.0 &middot; meets published criterion</span>
+      </div>
+
+      <!-- Mini ticket card -->
+      <div class="absolute left-[160px] lg:left-[190px] top-[410px] w-[268px] bg-white rounded-[18px] shadow-[0_18px_40px_rgba(42,59,77,0.2)] overflow-hidden flex">
+        <div class="w-[70px] shrink-0 bg-clay-500 text-white flex flex-col items-center justify-center">
+          <span class="text-[10px] font-bold tracking-[0.1em] opacity-85">TO</span>
+          <span class="font-display font-extrabold text-[22px] leading-none mt-0.5">USA</span>
+        </div>
+        <div class="p-3.5 border-l-2 border-dashed border-sand-200 flex flex-col gap-1.5">
+          <div class="text-[13px] font-bold leading-[1.3] text-sand-900">PhD in Computer Science &middot; funded RA</div>
+          <span class="self-start text-[11px] font-bold text-saffron-700 bg-saffron-50 border border-saffron-200 px-2 py-[3px] rounded-full">Deadline in 12 days</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · FOUR DESTINATIONS -->
+  <section class="max-w-[1280px] mx-auto px-6 lg:px-10 pb-24 flex flex-col gap-8">
+    <div class="flex justify-between items-end gap-6 flex-wrap">
+      <div>
+        <div class="text-[13px] font-bold tracking-[0.12em] text-clay-500 uppercase">Four destinations</div>
+        <h2 class="font-display font-bold text-[36px] sm:text-[44px] leading-[1.1] tracking-[-0.02em] mt-2">One plan, four places to land</h2>
+      </div>
+      <p class="text-base leading-[1.6] text-sand-500 max-w-[440px]">
+        Every scholarship, program and professor belongs to one of four country hubs, so you compare like with like.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5">
+      <!-- USA -->
+      <article class="bg-white border border-sand-200 rounded-[28px] overflow-hidden flex flex-col">
+        <img src="{{ url_for('static', filename='images/CommonWorkflow/b2-landing-destination-card-usa.jpg') }}" alt="University building and bell tower, USA" class="w-full h-[200px] object-cover">
+        <div class="relative px-[22px] pt-5 pb-6 flex flex-col gap-2.5 flex-1">
+          <div class="absolute right-[18px] -top-[34px] w-16 h-16 rounded-full bg-clay-500 border-2 border-dashed border-white text-white font-display font-extrabold text-base flex items-center justify-center -rotate-[8deg]">USA</div>
+          <h3 class="font-display font-bold text-2xl">United States</h3>
+          <p class="text-sm leading-[1.7] text-sand-600">Intakes: Fall &middot; Spring<br>Tuition in USD &middot; RA/TA common for PhD</p>
+          <a href="/scholarships/?destination=USA" class="mt-auto text-sm font-bold text-clay-600 hover:underline">Open USA hub &rarr;</a>
+        </div>
+      </article>
+
+      <!-- Canada -->
+      <article class="bg-white border border-sand-200 rounded-[28px] overflow-hidden flex flex-col">
+        <img src="{{ url_for('static', filename='images/CommonWorkflow/b2-landing-destination-card-canada.jpg') }}" alt="Stone library façade, Canada" class="w-full h-[200px] object-cover">
+        <div class="relative px-[22px] pt-5 pb-6 flex flex-col gap-2.5 flex-1">
+          <div class="absolute right-[18px] -top-[34px] w-16 h-16 rounded-full bg-teal-600 border-2 border-dashed border-white text-white font-display font-extrabold text-[15px] flex items-center justify-center rotate-[6deg]">CAN</div>
+          <h3 class="font-display font-bold text-2xl">Canada</h3>
+          <p class="text-sm leading-[1.7] text-sand-600">Intakes: Fall &middot; Winter<br>Tuition in CAD &middot; thesis &amp; course routes</p>
+          <a href="/scholarships/?destination=Canada" class="mt-auto text-sm font-bold text-teal-600 hover:underline">Open Canada hub &rarr;</a>
+        </div>
+      </article>
+
+      <!-- Australia -->
+      <article class="bg-white border border-sand-200 rounded-[28px] overflow-hidden flex flex-col">
+        <img src="{{ url_for('static', filename='images/CommonWorkflow/b2-landing-destination-card-australia.jpg') }}" alt="Sandstone quadrangle, Australia" class="w-full h-[200px] object-cover">
+        <div class="relative px-[22px] pt-5 pb-6 flex flex-col gap-2.5 flex-1">
+          <div class="absolute right-[18px] -top-[34px] w-16 h-16 rounded-full bg-saffron-600 border-2 border-dashed border-white text-white font-display font-extrabold text-[15px] flex items-center justify-center -rotate-[4deg]">AUS</div>
+          <h3 class="font-display font-bold text-2xl">Australia</h3>
+          <p class="text-sm leading-[1.7] text-sand-600">Intakes: February &middot; July<br>Tuition in AUD &middot; research &amp; coursework</p>
+          <a href="/scholarships/?destination=Australia" class="mt-auto text-sm font-bold text-saffron-700 hover:underline">Open Australia hub &rarr;</a>
+        </div>
+      </article>
+
+      <!-- Germany -->
+      <article class="bg-white border border-sand-200 rounded-[28px] overflow-hidden flex flex-col">
+        <img src="{{ url_for('static', filename='images/CommonWorkflow/b2-landing-destination-card-germany.jpg') }}" alt="Campus buildings behind autumn birch trees, Germany" class="w-full h-[200px] object-cover">
+        <div class="relative px-[22px] pt-5 pb-6 flex flex-col gap-2.5 flex-1">
+          <div class="absolute right-[18px] -top-[34px] w-16 h-16 rounded-full bg-moss-500 border-2 border-dashed border-white text-white font-display font-extrabold text-[15px] flex items-center justify-center rotate-[9deg]">DEU</div>
+          <h3 class="font-display font-bold text-2xl">Germany</h3>
+          <p class="text-sm leading-[1.7] text-sand-600">Intakes: Winter &middot; Summer<br>Costs in EUR &middot; ECTS-based credits</p>
+          <a href="/scholarships/?destination=Germany" class="mt-auto text-sm font-bold text-moss-600 hover:underline">Open Germany hub &rarr;</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 4 · HOW IT WORKS -->
+  <section class="bg-white border-y border-sand-200">
+    <div class="max-w-[1280px] mx-auto px-6 lg:px-10 py-[88px] flex flex-col gap-12">
+      <div class="text-center flex flex-col items-center gap-2.5">
+        <div class="text-[13px] font-bold tracking-[0.12em] text-clay-500 uppercase">How it works</div>
+        <h2 class="font-display font-bold text-[36px] sm:text-[44px] leading-[1.1] tracking-[-0.02em]">From profile to offer, step by step</h2>
+      </div>
+
+      <div class="relative">
+        <svg class="hidden lg:block absolute left-0 right-0 top-1 h-[60px] w-full pointer-events-none" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M60 30 C 300 -10, 420 70, 600 30 S 900 -10, 1140 30" fill="none" stroke="#DF9573" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 10"/>
+        </svg>
+
+        <div class="relative grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-7">
+          <div class="flex flex-col gap-3">
+            <div class="w-16 h-16 rounded-[22px] bg-clay-500 text-white flex items-center justify-center">
+              <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+            </div>
+            <div class="text-xs font-bold tracking-[0.12em] text-sand-500 uppercase">Step 1</div>
+            <h3 class="font-display font-bold text-[22px]">Build your profile</h3>
+            <p class="text-[15px] leading-[1.6] text-sand-600">CGPA, completed courses, research interests, and IELTS/GRE scores with their validity dates.</p>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <div class="w-16 h-16 rounded-[22px] bg-saffron-400 text-sand-900 flex items-center justify-center">
+              <i data-lucide="search" class="w-7 h-7"></i>
+            </div>
+            <div class="text-xs font-bold tracking-[0.12em] text-sand-500 uppercase">Step 2</div>
+            <h3 class="font-display font-bold text-[22px]">Find &amp; check</h3>
+            <p class="text-[15px] leading-[1.6] text-sand-600">Search scholarships, programs and professors, then run the rule-based checker against published criteria.</p>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <div class="w-16 h-16 rounded-[22px] bg-steel-700 text-saffron-300 flex items-center justify-center">
+              <i data-lucide="wallet" class="w-7 h-7"></i>
+            </div>
+            <div class="text-xs font-bold tracking-[0.12em] text-sand-500 uppercase">Step 3</div>
+            <h3 class="font-display font-bold text-[22px]">Plan &amp; track</h3>
+            <p class="text-[15px] leading-[1.6] text-sand-600">Budget scenarios in ৳, application checklists, documents and deadlines in one place.</p>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <div class="w-16 h-16 rounded-[22px] bg-teal-600 text-white flex items-center justify-center">
+              <i data-lucide="compass" class="w-7 h-7"></i>
+            </div>
+            <div class="text-xs font-bold tracking-[0.12em] text-sand-500 uppercase">Step 4</div>
+            <h3 class="font-display font-bold text-[22px]">Get reviewed &amp; connect</h3>
+            <p class="text-[15px] leading-[1.6] text-sand-600">Book verified mentors, request contact with professors and ask questions in your country hub.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · FEATURE BENTO -->
+  <section class="max-w-[1280px] mx-auto px-6 lg:px-10 py-24 flex flex-col gap-8">
+    <div>
+      <div class="text-[13px] font-bold tracking-[0.12em] text-clay-500 uppercase">Everything in one place</div>
+      <h2 class="font-display font-bold text-[36px] sm:text-[44px] leading-[1.1] tracking-[-0.02em] mt-2">Tools built for the whole application</h2>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <!-- Scholarship catalog (col-span-2) -->
+      <div class="lg:col-span-2 bg-white border border-sand-200 rounded-[28px] p-7 flex flex-col gap-4">
+        <div class="flex justify-between gap-4 items-start">
+          <div>
+            <h3 class="font-display font-bold text-[26px]">Scholarship catalog</h3>
+            <p class="text-[15px] text-sand-600 mt-1.5">Sourced listings with coverage, nationality rules, deadline time zone and last-verified date. Expired ones are hidden by default.</p>
+          </div>
+          <a href="/scholarships/" class="text-sm font-bold text-clay-600 whitespace-nowrap hover:underline">Browse &rarr;</a>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <div class="flex bg-sand-50 rounded-[18px] overflow-hidden">
+            <div class="w-[86px] shrink-0 bg-moss-500 text-white font-display font-extrabold text-[22px] flex items-center justify-center">DEU</div>
+            <div class="flex-1 py-3.5 px-[18px] border-l-2 border-dashed border-sand-200 flex flex-wrap justify-between items-center gap-3">
+              <div>
+                <div class="text-[15px] font-bold text-sand-900">Development-related postgraduate scholarship</div>
+                <div class="text-[13px] text-sand-500">Master's &middot; Data Science, Computer Science</div>
+              </div>
+              <span class="text-xs font-bold text-moss-700 bg-moss-50 border border-moss-200 px-2.5 py-1 rounded-full">Full funding</span>
+            </div>
+          </div>
+
+          <div class="flex bg-sand-50 rounded-[18px] overflow-hidden">
+            <div class="w-[86px] shrink-0 bg-teal-600 text-white font-display font-extrabold text-[22px] flex items-center justify-center">CAN</div>
+            <div class="flex-1 py-3.5 px-[18px] border-l-2 border-dashed border-sand-200 flex flex-wrap justify-between items-center gap-3">
+              <div>
+                <div class="text-[15px] font-bold text-sand-900">Graduate entrance award &middot; thesis MSc</div>
+                <div class="text-[13px] text-sand-500">Master's &middot; Artificial Intelligence &amp; ML</div>
+              </div>
+              <span class="text-xs font-bold text-sand-600 bg-sand-100 border border-dashed border-sand-300 px-2.5 py-1 rounded-full">Coverage: Unknown</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Requirement checker -->
+      <div class="bg-white border border-sand-200 rounded-[28px] p-7 flex flex-col gap-3.5">
+        <h3 class="font-display font-bold text-2xl">Requirement checker</h3>
+        <div class="flex flex-col gap-2">
+          <div class="flex justify-between rounded-xl px-3 py-2.5 text-[13px] font-semibold bg-moss-50 text-moss-700">
+            <span>CGPA 3.72 &ge; 3.0</span><span class="font-bold">Meets</span>
+          </div>
+          <div class="flex justify-between rounded-xl px-3 py-2.5 text-[13px] font-semibold bg-brick-50 text-brick-700">
+            <span>GRE required</span><span class="font-bold">Does not meet</span>
+          </div>
+          <div class="flex justify-between rounded-xl px-3 py-2.5 text-[13px] font-semibold bg-saffron-50 text-saffron-700">
+            <span>3-year BSc equivalence</span><span class="font-bold">Needs confirmation</span>
+          </div>
+        </div>
+        <p class="mt-auto text-[13px] text-sand-500">Scores are preference matches, never admission probabilities.</p>
+      </div>
+
+      <!-- Budget planner -->
+      <div class="bg-white border border-sand-200 rounded-[28px] p-7 flex flex-col gap-3.5">
+        <h3 class="font-display font-bold text-2xl">Budget planner in ৳</h3>
+        <div class="flex flex-col gap-1.5">
+          <div class="flex justify-between text-[13px] font-semibold text-sand-700">
+            <span>Expenses</span><span class="tabular-nums">৳ 38.4L</span>
+          </div>
+          <div class="h-2.5 bg-sand-100 rounded-full overflow-hidden">
+            <div class="h-full w-full bg-clay-500 rounded-full"></div>
+          </div>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <div class="flex justify-between text-[13px] font-semibold text-sand-700">
+            <span>Confirmed + estimated funding</span><span class="tabular-nums">৳ 32.2L</span>
+          </div>
+          <div class="h-2.5 bg-sand-100 rounded-full overflow-hidden">
+            <div class="h-full w-[84%] bg-moss-500 rounded-full"></div>
+          </div>
+        </div>
+        <div class="bg-saffron-50 rounded-xl px-3 py-2.5 flex justify-between items-center text-saffron-800 font-bold">
+          <span class="text-[13px]">Remaining gap</span>
+          <span class="font-display text-xl tabular-nums">৳ 6.2L</span>
+        </div>
+        <p class="mt-auto text-[13px] text-sand-500">Sample scenario: Germany, 2-year master's</p>
+      </div>
+
+      <!-- Gemini assistant -->
+      <div class="bg-steel-700 text-white rounded-[28px] p-7 flex flex-col gap-3.5">
+        <div class="flex justify-between items-center gap-2">
+          <h3 class="font-display font-bold text-2xl">Gemini assistant</h3>
+          <div class="bg-steel-600 rounded-full p-[3px] inline-flex text-xs font-bold">
+            <span class="px-2.5 py-1 text-steel-200">EN</span>
+            <span lang="bn" class="font-bangla px-2.5 py-1 rounded-full bg-saffron-300 text-sand-900">বাংলা</span>
+          </div>
+        </div>
+        <p lang="bn" class="font-bangla text-[17px] leading-[1.7] text-steel-50">
+          এই বৃত্তিটি টিউশন ফি ও মাসিক ভাতা দেয়। আবেদনের শেষ তারিখ উৎস লিংকে যাচাই করুন।
+        </p>
+        <p class="mt-auto text-xs text-steel-200">Answers only from approved public catalog fields, with source links</p>
+      </div>
+
+      <!-- Mentor SOP & CV reviews -->
+      <div class="bg-white border border-sand-200 rounded-[28px] p-7 flex flex-col gap-3.5">
+        <h3 class="font-display font-bold text-2xl">Mentor SOP &amp; CV reviews</h3>
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center gap-2.5 text-xs font-semibold text-sand-700">
+            <span class="w-[92px]">Clarity</span>
+            <div class="flex-1 h-2 bg-sand-100 rounded-full overflow-hidden"><div class="h-full w-[80%] bg-saffron-400 rounded-full"></div></div>
+            <span class="tabular-nums">4/5</span>
+          </div>
+          <div class="flex items-center gap-2.5 text-xs font-semibold text-sand-700">
+            <span class="w-[92px]">Relevance</span>
+            <div class="flex-1 h-2 bg-sand-100 rounded-full overflow-hidden"><div class="h-full w-full bg-saffron-400 rounded-full"></div></div>
+            <span class="tabular-nums">5/5</span>
+          </div>
+          <div class="flex items-center gap-2.5 text-xs font-semibold text-sand-700">
+            <span class="w-[92px]">Structure</span>
+            <div class="flex-1 h-2 bg-sand-100 rounded-full overflow-hidden"><div class="h-full w-[60%] bg-saffron-400 rounded-full"></div></div>
+            <span class="tabular-nums">3/5</span>
+          </div>
+        </div>
+        <p class="mt-auto text-[13px] text-sand-500">Optional and paid via bKash (sandbox). Discovery stays free.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · HONESTY BAND -->
+  <section id="honesty" class="max-w-[1280px] mx-auto px-6 lg:px-10 pb-24">
+    <div class="bg-steel-700 rounded-[36px] p-8 sm:p-14 flex flex-wrap gap-12 text-white relative overflow-hidden">
+      <svg class="absolute -right-20 -bottom-40 w-[420px] h-[420px] pointer-events-none" viewBox="0 0 400 400" aria-hidden="true">
+        <path d="M20 390 Q200 0 380 390" fill="none" stroke="#3A4C61" stroke-width="40" stroke-linecap="round"/>
+      </svg>
+
+      <div class="flex-[1_1_320px] flex flex-col gap-3 relative">
+        <div class="text-[13px] font-bold tracking-[0.12em] text-saffron-300 uppercase">Our promise</div>
+        <h2 class="font-display font-bold text-[34px] sm:text-[40px] leading-[1.1] text-white">Sourced information, honest gaps</h2>
+        <p class="text-base leading-[1.6] text-steel-100">
+          GradBridge gives you sourced information and connections. Admission and scholarship decisions stay with universities and funders.
+        </p>
+      </div>
+
+      <div class="flex-[2_1_560px] grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-5 relative">
+        <div class="bg-steel-600 rounded-[22px] p-[22px] flex flex-col gap-2">
+          <span class="self-start text-[13px] font-bold px-2.5 py-[3px] rounded-full bg-sand-100 text-sand-800 border border-dashed border-sand-400">Unknown</span>
+          <h3 class="text-[17px] font-bold text-white">Unknown stays unknown</h3>
+          <p class="text-sm leading-[1.55] text-steel-100">Missing requirements are labelled, never guessed.</p>
+        </div>
+        <div class="bg-steel-600 rounded-[22px] p-[22px] flex flex-col gap-2">
+          <span class="self-start text-[13px] font-bold px-2.5 py-[3px] rounded-full bg-moss-50 text-moss-700">86% match</span>
+          <h3 class="text-[17px] font-bold text-white">Matches, not odds</h3>
+          <p class="text-sm leading-[1.55] text-steel-100">A match shows fit with your preferences, not your chance of admission.</p>
+        </div>
+        <div class="bg-steel-600 rounded-[22px] p-[22px] flex flex-col gap-2">
+          <span class="self-start text-[13px] font-bold px-2.5 py-[3px] rounded-full bg-teal-50 text-teal-700">Verified &middot; 2 Dec 2026</span>
+          <h3 class="text-[17px] font-bold text-white">Dated sources</h3>
+          <p class="text-sm leading-[1.55] text-steel-100">Every record links its official page and when it was last checked.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · ROLES -->
+  <section class="max-w-[1280px] mx-auto px-6 lg:px-10 pb-24 flex flex-col gap-8">
+    <h2 class="font-display font-bold text-[36px] sm:text-[44px] leading-[1.1] tracking-[-0.02em]">Built for everyone on the bridge</h2>
+    <div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-5">
+      <div class="bg-clay-50 rounded-[28px] p-[30px] flex flex-col gap-3.5">
+        <div class="w-14 h-[66px] rounded-[999px_999px_16px_16px] bg-clay-500 text-white flex items-center justify-center">
+          <i data-lucide="graduation-cap" class="w-7 h-7"></i>
+        </div>
+        <h3 class="font-display font-bold text-[26px] text-clay-800">Students</h3>
+        <p class="text-[15px] leading-[1.6] text-clay-700">Shortlist scholarships, save programs, track professors and applications, and plan costs in taka.</p>
+        <a href="{{ url_for('auth.register') }}" class="mt-auto self-start h-11 px-5 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-sm font-semibold inline-flex items-center transition">Join as a student</a>
+      </div>
+
+      <div class="bg-teal-50 rounded-[28px] p-[30px] flex flex-col gap-3.5">
+        <div class="w-14 h-[66px] rounded-[999px_999px_16px_16px] bg-teal-600 text-white flex items-center justify-center">
+          <i data-lucide="book-open" class="w-7 h-7"></i>
+        </div>
+        <h3 class="font-display font-bold text-[26px] text-teal-800">Professors</h3>
+        <p class="text-[15px] leading-[1.6] text-teal-700">Keep a research profile, publish funded RA/TA openings and review interest from prepared students.</p>
+        <a href="{{ url_for('auth.register') }}" class="mt-auto self-start h-11 px-5 rounded-full bg-white border-[1.5px] border-teal-600 hover:bg-teal-100 text-teal-600 text-sm font-semibold inline-flex items-center transition">Register as a professor</a>
+      </div>
+
+      <div class="bg-saffron-50 rounded-[28px] p-[30px] flex flex-col gap-3.5">
+        <div class="w-14 h-[66px] rounded-[999px_999px_16px_16px] bg-saffron-400 text-sand-900 flex items-center justify-center">
+          <i data-lucide="compass" class="w-7 h-7"></i>
+        </div>
+        <h3 class="font-display font-bold text-[26px] text-saffron-900">Alumni mentors &amp; advisors</h3>
+        <p class="text-[15px] leading-[1.6] text-saffron-800">Share your experience, publish session slots and review SOP and CV drafts with a clear rubric.</p>
+        <a href="{{ url_for('auth.register') }}" class="mt-auto self-start h-11 px-5 rounded-full bg-saffron-400 hover:bg-saffron-500 text-sand-900 text-sm font-bold inline-flex items-center transition">Become a mentor</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · CTA BAND -->
+  <section class="relative overflow-hidden">
+    <img src="{{ url_for('static', filename='images/CommonWorkflow/b2-landing-cta-band-background.jpg') }}"
+         alt="Aerial view of a red-brick university campus among trees at sunset"
+         class="absolute inset-0 w-full h-full object-cover">
+    <div class="relative bg-[rgba(31,44,58,0.80)]">
+      <div class="max-w-[1280px] mx-auto px-6 lg:px-10 py-24 flex flex-wrap gap-8 items-center justify-between">
+        <div class="max-w-[680px] flex flex-col gap-3">
+          <h2 class="font-display font-bold text-[36px] sm:text-[48px] leading-[1.08] tracking-[-0.02em] text-white">
+            Your next intake starts with one free profile.
+          </h2>
+          <p class="text-lg text-steel-100">
+            Five minutes to set up. Change alerts and deadline digests whenever you want them.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <a href="{{ url_for('auth.register') }}" class="h-14 px-[30px] rounded-full bg-saffron-400 hover:bg-saffron-500 text-sand-900 text-[17px] font-bold inline-flex items-center transition">
+            Create free account
+          </a>
+          <a href="{{ url_for('auth.login') }}" class="h-14 px-[26px] rounded-full border-[1.5px] border-white hover:bg-white/10 text-white text-[17px] font-semibold inline-flex items-center transition">
+            Log in
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
 {% endblock %}

@@ -1,105 +1,193 @@
-{% extends "base.html" %}
+{% extends "app_base.html" if current_user else "base.html" %}
+{% set active_nav = "scholarships" %}
+{% set page_crumb = "Edit scholarship" if mode == "edit" else "Publish scholarship" %}
 {% block title %}{{ "Edit" if mode == "edit" else "Publish" }} Scholarship — GradBridge{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto bg-white rounded-xl border border-slate-200 p-8">
-  <h1 class="text-2xl font-bold text-slate-900">{{ "Edit Scholarship" if mode == "edit" else "Publish New Scholarship" }}</h1>
-  <p class="text-xs text-slate-500 mt-1">Leave optional fields blank if unconfirmed—GradBridge will mark them explicitly as <strong>Unknown</strong>.</p>
+{% set input_cls = "h-[46px] w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none" %}
+{% set label_cls = "text-sm font-semibold text-sand-700" %}
+{% set dest_style = {
+  'USA': {'dot': 'bg-clay-500', 'on': 'has-[:checked]:border-clay-500 has-[:checked]:bg-clay-50 has-[:checked]:text-clay-700'},
+  'Canada': {'dot': 'bg-teal-600', 'on': 'has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 has-[:checked]:text-teal-700'},
+  'Australia': {'dot': 'bg-saffron-600', 'on': 'has-[:checked]:border-saffron-600 has-[:checked]:bg-saffron-50 has-[:checked]:text-saffron-700'},
+  'Germany': {'dot': 'bg-moss-500', 'on': 'has-[:checked]:border-moss-500 has-[:checked]:bg-moss-50 has-[:checked]:text-moss-700'}
+} %}
+{% macro val(field) -%}{{ '' if scholarship[field] == 'Unknown' else (scholarship[field] or '') }}{%- endmacro %}
+{% set optional_fields = ['institution', 'intake', 'nationality_restrictions', 'deadline', 'deadline_timezone', 'last_verification_date'] %}
+{% set ns = namespace(blank=0) %}
+{% for f in optional_fields %}{% if not scholarship[f] or scholarship[f] == 'Unknown' %}{% set ns.blank = ns.blank + 1 %}{% endif %}{% endfor %}
+{% if not scholarship.funding_coverage or scholarship.funding_coverage == 'Unknown' %}{% set ns.blank = ns.blank + 1 %}{% endif %}
 
-  <form method="POST" class="mt-6 space-y-4">
+<div class="flex flex-col gap-6">
+  <!-- Header -->
+  <div class="flex flex-wrap justify-between items-end gap-4">
     <div>
-      <label class="block text-sm font-medium text-slate-700">Scholarship Title *</label>
-      <input type="text" name="title" value="{{ scholarship.title or '' }}" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      <div class="text-xs font-bold tracking-[0.12em] uppercase text-steel-700">Catalog</div>
+      <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">{{ "Edit scholarship" if mode == "edit" else "Publish new scholarship" }}</h1>
     </div>
+    <a href="{{ url_for('scholarships.admin_manage') }}" class="text-sm font-semibold text-teal-600 hover:underline inline-flex items-center gap-1.5">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to catalog management
+    </a>
+  </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Destination *</label>
-        <select name="destination" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-          {% for d in destinations %}
-            <option value="{{ d }}" {% if scholarship.destination == d %}selected{% endif %}>{{ d }}</option>
+  <div class="bg-steel-50 border border-steel-100 rounded-[18px] px-4 py-3 text-sm text-steel-700 flex items-start gap-2.5">
+    <i data-lucide="info" class="w-[18px] h-[18px] shrink-0 mt-px"></i>
+    <p>Leave optional fields blank if they aren't confirmed. GradBridge shows them as <strong>Unknown</strong>, never a guess.</p>
+  </div>
+
+  <div class="flex flex-wrap gap-[22px] items-start">
+    <form method="POST" class="flex-[1_1_560px] min-w-0 flex flex-col gap-4">
+
+      <!-- 1 · Basics -->
+      <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
+        <h2 class="font-display font-bold text-[20px] text-sand-900">1 &middot; Basics</h2>
+        <div class="flex flex-col gap-1.5">
+          <label for="title" class="{{ label_cls }}">Scholarship title <span class="text-brick-500">*</span></label>
+          <input id="title" type="text" name="title" value="{{ scholarship.title or '' }}" required class="{{ input_cls }}" />
+        </div>
+
+        <fieldset class="flex flex-col gap-1.5">
+          <legend class="{{ label_cls }} mb-1.5">Destination <span class="text-brick-500">*</span></legend>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {% for d in destinations %}
+              {% set st = dest_style[d] if d in dest_style else {'dot': 'bg-steel-700', 'on': 'has-[:checked]:border-steel-700 has-[:checked]:bg-steel-50 has-[:checked]:text-steel-700'} %}
+              <label class="h-[46px] rounded-[14px] border-[1.5px] border-sand-200 bg-white px-3 inline-flex items-center gap-2 text-sm font-semibold text-sand-700 cursor-pointer transition hover:border-sand-300 has-[:checked]:border-2 has-[:checked]:font-bold has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-teal-100 {{ st.on }}">
+                <input type="radio" name="destination" value="{{ d }}" required class="sr-only" {% if scholarship.destination == d or (not scholarship.destination and loop.first) %}checked{% endif %} />
+                <span class="w-2.5 h-2.5 rounded-full {{ st.dot }}"></span>
+                <span>{{ d }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+
+        <div class="grid grid-cols-1 md:grid-cols-[1.2fr_1fr] gap-3.5">
+          <fieldset class="flex flex-col gap-1.5">
+            <legend class="{{ label_cls }} mb-1.5">Degree level <span class="text-brick-500">*</span></legend>
+            <div class="inline-flex flex-wrap bg-sand-100 rounded-full p-1 self-start">
+              {% for deg in degree_levels %}
+                <label class="h-[38px] px-4 rounded-full inline-flex items-center text-sm font-semibold text-sand-600 cursor-pointer transition has-[:checked]:bg-white has-[:checked]:text-sand-900 has-[:checked]:font-bold has-[:checked]:shadow-soft has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-teal-100">
+                  <input type="radio" name="degree_level" value="{{ deg }}" required class="sr-only" {% if scholarship.degree_level == deg or (not scholarship.degree_level and loop.first) %}checked{% endif %} />
+                  {{ deg }}
+                </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          <div class="flex flex-col gap-1.5">
+            <label for="intake" class="{{ label_cls }}">Intake</label>
+            <input id="intake" type="text" name="intake" value="{{ val('intake') }}" placeholder="e.g. Fall 2027" class="{{ input_cls }}" />
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="institution" class="{{ label_cls }}">Institution</label>
+          <input id="institution" type="text" name="institution" value="{{ val('institution') }}" class="{{ input_cls }}" />
+        </div>
+      </section>
+
+      <!-- 2 · Subject tags -->
+      <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="font-display font-bold text-[20px] text-sand-900">2 &middot; Approved IT subject tags</h2>
+          <span class="text-xs text-sand-500">{{ (scholarship.subject_tags or []) | length }} selected</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          {% for sub in subjects %}
+            <label class="h-[38px] px-3.5 rounded-full border-[1.5px] border-sand-200 bg-white text-[13px] font-semibold text-sand-700 inline-flex items-center gap-2 cursor-pointer transition hover:border-sand-300 has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50 has-[:checked]:text-teal-700 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-teal-100">
+              <input type="checkbox" name="subject_tags" value="{{ sub }}" class="w-4 h-4 rounded-[5px] border-sand-300 accent-teal-600" {% if sub in (scholarship.subject_tags or []) %}checked{% endif %} />
+              {{ sub }}
+            </label>
           {% endfor %}
-        </select>
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Supported Degree Level *</label>
-        <select name="degree_level" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-          {% for deg in degree_levels %}
-            <option value="{{ deg }}" {% if scholarship.degree_level == deg %}selected{% endif %}>{{ deg }}</option>
-          {% endfor %}
-        </select>
-      </div>
-    </div>
+        </div>
+      </section>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Institution</label>
-        <input type="text" name="institution" value="{{ '' if scholarship.institution == 'Unknown' else (scholarship.institution or '') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Intake (e.g., Fall 2027)</label>
-        <input type="text" name="intake" value="{{ '' if scholarship.intake == 'Unknown' else (scholarship.intake or '') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-    </div>
+      <!-- 3 · Funding, eligibility & deadline -->
+      <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
+        <h2 class="font-display font-bold text-[20px] text-sand-900">3 &middot; Funding, eligibility &amp; deadline</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="flex flex-col gap-1.5">
+            <label for="funding_coverage" class="{{ label_cls }}">Funding coverage</label>
+            <div class="relative">
+              <select id="funding_coverage" name="funding_coverage" class="{{ input_cls }} appearance-none pr-10">
+                {% for f in funding_options %}
+                  <option value="{{ f }}" {% if scholarship.funding_coverage == f %}selected{% endif %}>{{ f }}</option>
+                {% endfor %}
+              </select>
+              <i data-lucide="chevron-down" class="w-4 h-4 absolute right-3.5 top-[15px] text-sand-500 pointer-events-none"></i>
+            </div>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            {% set nat_blank = not val('nationality_restrictions') %}
+            <label for="nationality_restrictions" class="{{ label_cls }}">Nationality restrictions</label>
+            <input id="nationality_restrictions" type="text" name="nationality_restrictions" value="{{ val('nationality_restrictions') }}" placeholder="e.g. Bangladeshi citizens"
+                   class="{{ input_cls }} {% if nat_blank %}border-dashed border-sand-300{% endif %}" />
+            {% if nat_blank %}<span class="text-xs font-semibold text-saffron-700">Blank &middot; will show as Unknown</span>{% endif %}
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="deadline" class="{{ label_cls }}">Deadline</label>
+            <input id="deadline" type="date" name="deadline" value="{{ val('deadline') }}" class="{{ input_cls }}" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="deadline_timezone" class="{{ label_cls }}">Time zone</label>
+            <input id="deadline_timezone" type="text" name="deadline_timezone" value="{{ val('deadline_timezone') }}" placeholder="e.g. UTC, Europe/Berlin" class="{{ input_cls }}" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="last_verification_date" class="{{ label_cls }}">Last verified date</label>
+            <input id="last_verification_date" type="date" name="last_verification_date" value="{{ val('last_verification_date') }}" class="{{ input_cls }}" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="official_url" class="{{ label_cls }}">Official application URL</label>
+            <input id="official_url" type="url" name="official_url" value="{{ scholarship.official_url or '' }}" placeholder="https://..." class="{{ input_cls }}" />
+          </div>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="notes" class="{{ label_cls }}">Sourced notes</label>
+          <textarea id="notes" name="notes" rows="3" class="h-24 w-full rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 py-3 text-[15px] leading-normal text-sand-900 resize-none focus:bg-white focus:border-teal-600 focus:ring-4 focus:ring-teal-100 focus:outline-none">{{ scholarship.notes or '' }}</textarea>
+        </div>
+      </section>
 
-    <div>
-      <label class="block text-sm font-medium text-slate-700 mb-1">Approved IT Subject Tags</label>
-      <div class="grid grid-cols-2 gap-2 text-xs">
-        {% for sub in subjects %}
-          <label class="inline-flex items-center gap-2">
-            <input type="checkbox" name="subject_tags" value="{{ sub }}" {% if sub in (scholarship.subject_tags or []) %}checked{% endif %} />
-            {{ sub }}
-          </label>
-        {% endfor %}
+      <!-- Save bar -->
+      <div class="bg-white border border-sand-200 rounded-3xl px-5 py-4 flex flex-wrap items-center gap-3">
+        <span class="text-[13px] text-sand-500">Fields marked <span class="text-brick-500">*</span> are required</span>
+        <div class="ml-auto flex items-center gap-2">
+          <a href="{{ url_for('scholarships.admin_manage') }}" class="h-11 px-4 rounded-full inline-flex items-center text-[15px] font-semibold text-teal-600 hover:bg-teal-50 transition">Cancel</a>
+          <button type="submit" class="h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+            <i data-lucide="{{ 'save' if mode == 'edit' else 'upload' }}" class="w-4 h-4"></i>
+            {{ "Save changes" if mode == "edit" else "Publish scholarship" }}
+          </button>
+        </div>
       </div>
-    </div>
+    </form>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Funding Coverage</label>
-        <select name="funding_coverage" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-          {% for f in funding_options %}
-            <option value="{{ f }}" {% if scholarship.funding_coverage == f %}selected{% endif %}>{{ f }}</option>
-          {% endfor %}
-        </select>
+    <!-- Aside -->
+    <aside class="flex-[0_0_340px] max-w-full flex flex-col gap-4">
+      <div class="bg-white border border-sand-200 rounded-3xl p-5 flex flex-col gap-3">
+        <h2 class="text-sm font-bold text-sand-900">Publishing checklist</h2>
+        <ul class="flex flex-col gap-2 text-[13px] text-sand-700">
+          <li class="flex items-center gap-2">
+            {% if scholarship.official_url %}
+              <i data-lucide="check" class="w-4 h-4 text-moss-500"></i> Official URL added
+            {% else %}
+              <i data-lucide="circle-alert" class="w-4 h-4 text-saffron-600"></i> Official URL missing
+            {% endif %}
+          </li>
+          <li class="flex items-center gap-2">
+            {% if val('last_verification_date') %}
+              <i data-lucide="check" class="w-4 h-4 text-moss-500"></i> Verified date set
+            {% else %}
+              <i data-lucide="circle-alert" class="w-4 h-4 text-saffron-600"></i> Verified date not set
+            {% endif %}
+          </li>
+          <li class="flex items-center gap-2">
+            {% if ns.blank %}
+              <i data-lucide="circle-alert" class="w-4 h-4 text-saffron-600"></i> {{ ns.blank }} field{{ '' if ns.blank == 1 else 's' }} will show Unknown
+            {% else %}
+              <i data-lucide="check" class="w-4 h-4 text-moss-500"></i> No fields will show Unknown
+            {% endif %}
+          </li>
+        </ul>
+        <p class="text-xs text-sand-500">Reflects the saved values when this page loaded.</p>
       </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Nationality Restrictions</label>
-        <input type="text" name="nationality_restrictions" value="{{ '' if scholarship.nationality_restrictions == 'Unknown' else (scholarship.nationality_restrictions or '') }}" placeholder="e.g., Bangladeshi Citizens" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Deadline</label>
-        <input type="date" name="deadline" value="{{ '' if scholarship.deadline == 'Unknown' else (scholarship.deadline or '') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Timezone</label>
-        <input type="text" name="deadline_timezone" value="{{ '' if scholarship.deadline_timezone == 'Unknown' else (scholarship.deadline_timezone or '') }}" placeholder="e.g., UTC, Europe/Berlin" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-      <div>
-        <label class="block text-sm font-medium text-slate-700">Last Verified Date</label>
-        <input type="date" name="last_verification_date" value="{{ '' if scholarship.last_verification_date == 'Unknown' else (scholarship.last_verification_date or '') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-      </div>
-    </div>
-
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Official Application URL</label>
-      <input type="url" name="official_url" value="{{ scholarship.official_url or '' }}" placeholder="https://..." class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-    </div>
-
-    <div>
-      <label class="block text-sm font-medium text-slate-700">Sourced Notes</label>
-      <textarea name="notes" rows="3" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ scholarship.notes or '' }}</textarea>
-    </div>
-
-    <div class="flex items-center gap-3 pt-2">
-      <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm">
-        {{ "Save Changes" if mode == "edit" else "Publish Scholarship" }}
-      </button>
-      <a href="{{ url_for('scholarships.admin_manage') }}" class="text-sm text-slate-600 hover:underline">Cancel</a>
-    </div>
-  </form>
+    </aside>
+  </div>
 </div>
 {% endblock %}

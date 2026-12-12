@@ -1,0 +1,289 @@
+{% extends "app_base.html" %}
+{% set active_nav = "budget" %}
+{% set page_crumb = "Budget Planner" %}
+
+{% block title %}BDT Study-Budget Planner — GradBridge{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <h1 class="font-display font-bold text-[28px] sm:text-[32px] tracking-[-0.02em] text-sand-900">
+      Study-Budget Planner
+    </h1>
+    <p class="mt-1 text-sm text-sand-600">
+      Create and compare BDT budget scenarios for your target destinations.
+    </p>
+  </div>
+  <a href="{{ url_for('budget.budget_new') }}"
+     class="h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-sm font-bold inline-flex items-center gap-2 transition self-start sm:self-auto">
+    <i data-lucide="plus" class="w-4 h-4"></i>
+    <span>New scenario</span>
+  </a>
+</section>
+
+<!-- Honesty Note -->
+<div class="flex items-start gap-2.5 rounded-xl bg-saffron-50 border border-saffron-200 p-4 text-sm text-saffron-800" role="note">
+  <i data-lucide="info" class="w-5 h-5 shrink-0 mt-0.5 text-saffron-600"></i>
+  <div>
+    <p class="font-semibold">All figures are your own estimates.</p>
+    <p class="mt-0.5">This planner does not provide financial or visa advice. Exchange rates, tuition, living costs, and bank fees vary by institution, program, and time. Always verify with official sources and your bank before making decisions.</p>
+    <p class="mt-1.5 text-xs opacity-80"><strong>Formatting note:</strong> L = lakh (1,00,000), cr = crore (1,00,00,000). Bangladeshi grouping: last 3 digits, then groups of 2.</p>
+  </div>
+</div>
+
+{% set created_destinations = scenarios | map(attribute='destination') | list %}
+
+<!-- Gap Comparison Bars Section -->
+{% if scenarios %}
+<section class="mt-8">
+  <h2 class="font-display font-bold text-xl text-sand-900 mb-4">Gap Comparison</h2>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    {% for s in scenarios %}
+    <article class="bg-white border border-sand-200 rounded-[20px] p-5 flex flex-col gap-3">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex-1 min-w-0">
+          <h3 class="font-display font-bold text-lg text-sand-900 truncate">{{ s.name }}</h3>
+          <div class="mt-1 flex items-center gap-2 text-sm text-sand-500">
+            <span class="font-semibold text-sand-700">{{ s.destination }}</span>
+            <span class="text-sand-300">·</span>
+            <span>{{ s.duration_months }} months</span>
+            <span class="text-sand-300">·</span>
+            <span>{{ '{:,.2f}'.format(s.exchange_rate) }} BDT/{{ destination_currency[s.destination] }}</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <form method="POST" action="{{ url_for('budget.budget_duplicate', scenario_id=s.id) }}" title="Duplicate">
+            <button type="submit" class="p-2 rounded-lg text-sand-500 hover:bg-sand-100 hover:text-sand-700 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500" aria-label="Duplicate scenario">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+            </button>
+          </form>
+          <form method="POST" action="{{ url_for('budget.budget_delete', scenario_id=s.id) }}"
+                onsubmit="return confirm('Delete this budget scenario? This cannot be undone.')" title="Delete">
+            <button type="submit" class="p-2 rounded-lg text-sand-500 hover:bg-brick-50 hover:text-brick-600 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brick-500" aria-label="Delete scenario">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Gap Bars -->
+      <div class="space-y-3">
+        <!-- Total Costs Bar -->
+        <div>
+          <div class="flex justify-between text-sm mb-1">
+            <span class="font-semibold text-sand-700">Total costs</span>
+            <span class="font-bold text-steel-700 tabular-nums">{{ format_bdt(s.total_costs_bdt) }}</span>
+          </div>
+          <div class="h-3 bg-sand-100 rounded-[999px] overflow-hidden">
+            <div class="h-full bg-clay-500 rounded-[999px]" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Confirmed Funding Bar -->
+        <div>
+          <div class="flex justify-between text-sm mb-1">
+            <span class="font-semibold text-sand-700">Confirmed funding</span>
+            <span class="font-bold text-moss-700 tabular-nums">{{ format_bdt(s.confirmed_funding_bdt) }}</span>
+          </div>
+          <div class="h-3 bg-sand-100 rounded-[999px] overflow-hidden">
+            {% set confirmed_pct = (s.confirmed_funding_bdt / s.total_costs_bdt * 100) if s.total_costs_bdt > 0 else 0 %}
+            <div class="h-full bg-moss-500 rounded-[999px] transition-all duration-500" style="width: {{ confirmed_pct|round }}%"></div>
+          </div>
+        </div>
+
+        <!-- Estimated Funding Bar (stacked on confirmed) -->
+        {% if s.estimated_funding_bdt > 0 %}
+        <div>
+          <div class="flex justify-between text-sm mb-1">
+            <span class="font-semibold text-sand-700">+ Estimated funding</span>
+            <span class="font-bold text-teal-700 tabular-nums">{{ format_bdt(s.estimated_funding_bdt) }}</span>
+          </div>
+          <div class="h-3 bg-sand-100 rounded-[999px] overflow-hidden relative">
+            {% set total_funded_pct = (s.total_funding_bdt / s.total_costs_bdt * 100) if s.total_costs_bdt > 0 else 0 %}
+            <div class="h-full bg-teal-400 rounded-[999px] transition-all duration-500" style="width: {{ total_funded_pct|round }}%"></div>
+            <!-- Confirmed portion underneath shown by the bar below -->
+            <div class="absolute inset-0 h-full bg-moss-500 rounded-[999px]" style="width: {{ confirmed_pct|round }}%"></div>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Remaining Gap -->
+        <div class="pt-1 border-t border-sand-200">
+          <div class="flex justify-between text-sm mb-1">
+            <span class="font-semibold text-sand-900">Remaining gap</span>
+            <span class="font-bold text-brick-600 tabular-nums">{{ format_bdt(s.remaining_gap) }}</span>
+          </div>
+          <div class="h-3 bg-sand-100 rounded-[999px] overflow-hidden">
+            {% set gap_pct = (s.remaining_gap / s.total_costs_bdt * 100) if s.total_costs_bdt > 0 else 0 %}
+            <div class="h-full bg-brick-500 rounded-[999px] transition-all duration-500" style="width: {{ gap_pct|round }}%"></div>
+          </div>
+        </div>
+
+        <!-- Worst-case Gap -->
+        {% if s.worst_case_gap > s.remaining_gap %}
+        <div class="pt-1">
+          <div class="flex justify-between text-sm mb-1">
+            <span class="font-semibold text-sand-900">Worst-case gap (no estimated funding)</span>
+            <span class="font-bold text-brick-700 tabular-nums">{{ format_bdt(s.worst_case_gap) }}</span>
+          </div>
+          <div class="h-3 bg-sand-100 rounded-[999px] overflow-hidden">
+            {% set worst_pct = (s.worst_case_gap / s.total_costs_bdt * 100) if s.total_costs_bdt > 0 else 0 %}
+            <div class="h-full bg-brick-600 rounded-[999px] transition-all duration-500" style="width: {{ worst_pct|round }}%"></div>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Monthly Average -->
+        <div class="flex justify-between text-sm text-sand-600 pt-2 border-t border-sand-200">
+          <span>Monthly average cost</span>
+          <span class="font-bold tabular-nums">{{ format_bdt(s.monthly_avg) }}</span>
+        </div>
+      </div>
+
+      <a href="{{ url_for('budget.budget_edit', scenario_id=s.id) }}"
+         class="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-teal-600 hover:underline">
+        Open &rarr;
+      </a>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<!-- Destination Scenario Cards (B4-P09) -->
+<section class="mt-8">
+  <h2 class="font-display font-bold text-xl text-sand-900 mb-4">Scenarios by Destination</h2>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    {% for dest in destinations %}
+    {% set dest_scenarios = scenarios | selectattr('destination', 'equalto', dest.code) | list %}
+    {% set has_scenarios = dest_scenarios | length > 0 %}
+
+    <article class="group relative bg-white border border-sand-200 rounded-[24px] overflow-hidden transition-shadow hover:shadow-soft"
+             style="min-height: 320px;">
+      <!-- Card Cover Image -->
+      <div class="relative h-[116px] overflow-hidden">
+        <img src="{{ url_for('static', filename=card_images[dest.code]) }}"
+             alt="{{ dest.label }} campus scene"
+             class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="absolute inset-0 bg-gradient-to-b from-sand-100 to-sand-200 flex items-center justify-center hidden">
+          <i data-lucide="image" class="w-10 h-10 text-sand-400"></i>
+        </div>
+      </div>
+
+      <div class="p-4 flex flex-col flex-1">
+        <!-- Destination Header -->
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="font-display font-bold text-lg text-sand-900">{{ dest.label }}</h3>
+            <p class="text-xs text-sand-500">{{ destination_currency[dest.code] }} • {{ dest_scenarios | length }} scenario{% if dest_scenarios | length != 1 %}s{% endif %}</p>
+          </div>
+          {% if has_scenarios %}
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-moss-50 text-moss-700">
+            {{ dest_scenarios | length }} active
+          </span>
+          {% else %}
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sand-100 text-sand-500">
+            No scenarios
+          </span>
+          {% endif %}
+        </div>
+
+        {% if has_scenarios %}
+        <!-- Scenario List for this Destination -->
+        <ul class="flex-1 space-y-2 overflow-y-auto max-h-[160px] pr-1" role="list">
+          {% for s in dest_scenarios %}
+          <li class="flex items-center justify-between gap-2 p-2 rounded-xl bg-sand-50 hover:bg-sand-100 transition-colors">
+            <a href="{{ url_for('budget.budget_edit', scenario_id=s.id) }}"
+               class="flex-1 min-w-0 flex items-center gap-2 text-sm focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500 rounded-lg">
+              <span class="font-semibold text-sand-900 truncate">{{ s.name }}</span>
+              <span class="shrink-0 text-xs text-sand-500">{{ s.duration_months }}mo</span>
+            </a>
+            <div class="flex items-center gap-1 shrink-0">
+              <a href="{{ url_for('budget.budget_edit', scenario_id=s.id) }}"
+                 class="p-1.5 rounded-lg text-sand-500 hover:bg-white hover:text-sand-700 transition"
+                 aria-label="Edit {{ s.name }}" title="Edit">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </a>
+              <form method="POST" action="{{ url_for('budget.budget_duplicate', scenario_id=s.id) }}" class="inline">
+                <button type="submit"
+                        class="p-1.5 rounded-lg text-sand-500 hover:bg-white hover:text-teal-600 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500"
+                        aria-label="Duplicate {{ s.name }}" title="Duplicate">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                </button>
+              </form>
+              <form method="POST" action="{{ url_for('budget.budget_delete', scenario_id=s.id) }}"
+                    onsubmit="return confirm('Delete this budget scenario? This cannot be undone.')" class="inline">
+                <button type="submit"
+                        class="p-1.5 rounded-lg text-sand-500 hover:bg-white hover:text-brick-600 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brick-500"
+                        aria-label="Delete {{ s.name }}" title="Delete">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </form>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+
+        <a href="{{ url_for('budget.budget_new') }}?destination={{ dest.code }}"
+           class="mt-3 w-full text-center text-sm font-bold text-teal-600 hover:underline focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500 rounded-lg py-2">
+          + Add another scenario for {{ dest.label }}
+        </a>
+        {% else %}
+        <!-- Missing-Country Prompt Card (B4-P09) -->
+        <div class="flex-1 flex flex-col items-center justify-center text-center p-4">
+          <div class="w-24 h-[72px] rounded-[999px_999px_14px_14px] overflow-hidden mb-4 bg-sand-100 relative">
+            <img src="{{ url_for('static', filename=add_scenario_image) }}"
+                 alt="{{ dest.label }} preview"
+                 class="w-full h-full object-cover"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            <div class="absolute inset-0 bg-gradient-to-br from-saffron-100 to-clay-100 flex items-center justify-center hidden">
+              <i data-lucide="plus-circle" class="w-8 h-8 text-saffron-400"></i>
+            </div>
+          </div>
+          <p class="text-sm text-sand-600 mb-3">No budget scenario for {{ dest.label }} yet</p>
+          <a href="{{ url_for('budget.budget_new') }}?destination={{ dest.code }}"
+             class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-sm font-bold transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            Create first scenario
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Empty State -->
+{% if not scenarios %}
+<section class="mt-8">
+  <div class="bg-white border border-sand-200 rounded-[24px] p-10 sm:p-14 text-center">
+    <div class="w-20 h-20 mx-auto mb-5 rounded-full bg-saffron-100 flex items-center justify-center">
+      <i data-lucide="calculator" class="w-10 h-10 text-saffron-600"></i>
+    </div>
+    <h2 class="font-display font-bold text-xl sm:text-2xl text-sand-900 mb-2">No budget scenarios yet</h2>
+    <p class="text-sand-600 max-w-md mx-auto mb-6">
+      Plan your study costs in BDT for the USA, Canada, Australia, or Germany.
+      Create your first scenario to see gap comparisons and monthly averages.
+    </p>
+    <a href="{{ url_for('budget.budget_new') }}"
+       class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-sm font-bold transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      Create your first scenario
+    </a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Re-initialize Lucide icons for dynamically added content
+  if (window.lucide) {
+    lucide.createIcons();
+  }
+</script>
+{% endblock %}

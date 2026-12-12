@@ -5,8 +5,10 @@ from flask import current_app
 
 
 def send_otp_email(to_email: str, otp_code: str, purpose: str, recipient_name: str = "User"):
-    smtp_email = current_app.config.get("SMTP_EMAIL")
-    smtp_password = current_app.config.get("SMTP_APP_PASSWORD")
+    smtp_email = (current_app.config.get("SMTP_EMAIL") or "").strip()
+    # Gmail shows App Passwords grouped with spaces (e.g. "abcd efgh ijkl mnop");
+    # smtplib sends them verbatim and Gmail drops the connection. Strip spaces.
+    smtp_password = (current_app.config.get("SMTP_APP_PASSWORD") or "").replace(" ", "").strip()
 
     if not smtp_email or not smtp_password:
         raise RuntimeError("SMTP_EMAIL and SMTP_APP_PASSWORD must be configured.")
@@ -82,6 +84,35 @@ def send_otp_email(to_email: str, otp_code: str, purpose: str, recipient_name: s
     msg.attach(MIMEText(plain_text, "plain"))
     msg.attach(MIMEText(html_body, "html"))
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
-        server.login(smtp_email, smtp_password)
-        server.sendmail(smtp_email, to_email, msg.as_string())
+    payload = msg.as_string()
+
+    # Try implicit TLS on 465 first, then STARTTLS on 587. "Connection
+    # unexpectedly closed" on 465 often means the network/ISP or antivirus
+    # intercepts port 465, or Gmail hung up mid-handshake; 587 via STARTTLS
+    # frequently succeeds where 465 does not.
+    attempts = []
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
+            server.login(smtp_email, smtp_password)
+            server.sendmail(smtp_email, to_email, payload)
+        return
+    except Exception as exc:  # noqa: BLE001 - fall through to next attempt
+        attempts.append(f"port 465: {exc}")
+
+    try:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as server:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(smtp_email, smtp_password)
+            server.sendmail(smtp_email, to_email, payload)
+        return
+    except Exception as exc:  # noqa: BLE001
+        attempts.append(f"port 587: {exc}")
+
+    raise RuntimeError(
+        "Could not reach Gmail SMTP. Check that SMTP_EMAIL is your Gmail address "
+        "and SMTP_APP_PASSWORD is a 16-character Gmail App Password (not your "
+        "account password), and that ports 465/587 are not blocked. Details: "
+        + "; ".join(attempts)
+    )

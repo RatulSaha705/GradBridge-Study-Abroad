@@ -1,40 +1,108 @@
-{% extends "base.html" %}
+{% extends "app_base.html" %}
+{% set active_nav = "dashboard" %}
+{% set page_crumb = "Dashboard" %}
+{% set u = user if user is defined and user else (current_user if current_user is defined and current_user else {}) %}
+{% set prof = u.profile if u and u.profile else {} %}
+
 {% block title %}Student Dashboard — GradBridge{% endblock %}
 
 {% block content %}
-<div class="space-y-6">
-  <div class="bg-white rounded-xl border border-slate-200 p-6 flex items-center justify-between">
-    <div>
-      <h1 class="text-2xl font-bold text-slate-900">Welcome, {{ user.name }}</h1>
-      <p class="text-sm text-slate-600 mt-1">Student Dashboard • Postgraduate IT Study-Abroad Planner</p>
-    </div>
-    <a href="{{ url_for('profile.view_profile') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">
-      Edit Academic Profile
+<!-- Hero Welcome Band -->
+<section class="bg-white border border-sand-200 rounded-[28px] p-6 sm:p-7 flex flex-wrap items-center justify-between gap-6">
+  <div class="flex flex-col gap-1.5">
+    <div id="dhaka-greeting" class="text-xs font-bold tracking-[0.12em] text-clay-500 uppercase">Good day</div>
+    <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900">
+      Welcome back, {{ u.name if u and u.name else 'Student' }}
+    </h1>
+    <p class="text-sm text-sand-500">
+      Explore sourced IT Master's &amp; PhD scholarships across the USA, Canada, Australia, and Germany.
+    </p>
+  </div>
+  <div class="flex flex-wrap gap-2.5">
+    <a href="/scholarships/" class="h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-sm font-bold inline-flex items-center gap-2 transition">
+      <i data-lucide="search" class="w-4 h-4"></i>
+      <span>Browse scholarships</span>
+    </a>
+    <a href="/profile/" class="h-11 px-[22px] rounded-full bg-white border-[1.5px] border-teal-600 hover:bg-teal-50 text-teal-600 text-sm font-semibold inline-flex items-center gap-2 transition">
+      <i data-lucide="user" class="w-4 h-4"></i>
+      <span>Update profile</span>
     </a>
   </div>
+</section>
 
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-    <div class="bg-white rounded-xl border border-slate-200 p-5">
-      <p class="text-xs uppercase font-semibold text-slate-500">CGPA</p>
-      <p class="text-2xl font-bold text-slate-900 mt-1">{{ user.profile.cgpa or "Not set" }}</p>
+<!-- Rotating-tint KPI Tiles -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+  <a href="/scholarships/shortlist" class="rounded-[20px] p-[18px] bg-teal-50 flex flex-col gap-1 hover:ring-2 hover:ring-teal-200 transition">
+    <span class="text-[13px] font-semibold text-teal-800">Shortlisted</span>
+    <span class="font-display font-extrabold text-[34px] text-teal-800 tabular-nums">{{ stats.shortlist_count if stats is defined and stats.shortlist_count is defined else '—' }}</span>
+    <span class="text-xs text-sand-500">Saved scholarships</span>
+  </a>
+
+  <a href="/profile/" class="rounded-[20px] p-[18px] bg-clay-50 flex flex-col gap-1 hover:ring-2 hover:ring-clay-200 transition">
+    <span class="text-[13px] font-semibold text-clay-800">CGPA</span>
+    <span class="font-display font-extrabold text-[34px] text-clay-700 tabular-nums">{{ prof.cgpa if prof.cgpa else '—' }}</span>
+    <span class="text-xs text-sand-500">{{ prof.degree_level if prof.degree_level else 'Add degree in profile' }}</span>
+  </a>
+
+  <a href="/profile/" class="rounded-[20px] p-[18px] bg-saffron-50 flex flex-col gap-1 hover:ring-2 hover:ring-saffron-200 transition">
+    <span class="text-[13px] font-semibold text-saffron-800">IELTS</span>
+    <span class="font-display font-extrabold text-[34px] text-saffron-800 tabular-nums">{{ prof.ielts_score if prof.ielts_score else '—' }}</span>
+    <span class="text-xs text-sand-500">{{ 'Valid until ' ~ prof.ielts_valid_until if prof.ielts_valid_until else 'Not added yet' }}</span>
+  </a>
+
+  <div class="rounded-[20px] p-[18px] bg-white border border-sand-200 flex flex-col gap-1">
+    <span class="text-[13px] font-semibold text-sand-700">Target hubs</span>
+    <span class="font-display font-extrabold text-[34px] text-steel-700">4</span>
+    <span class="text-xs text-sand-500">USA &middot; CAN &middot; AUS &middot; DEU</span>
+  </div>
+</section>
+
+<!-- Main Action Panels -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+  <div class="bg-white border border-sand-200 rounded-[28px] px-6 py-[22px] flex flex-col gap-3">
+    <div class="flex justify-between items-center">
+      <h2 class="font-display font-bold text-xl">Scholarship catalog</h2>
+      <a href="/scholarships/" class="text-[13px] font-bold text-teal-600 hover:underline">Open catalog &rarr;</a>
     </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-5">
-      <p class="text-xs uppercase font-semibold text-slate-500">IELTS Score</p>
-      <p class="text-2xl font-bold text-slate-900 mt-1">{{ user.profile.ielts_score or "Not set" }}</p>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-5">
-      <p class="text-xs uppercase font-semibold text-slate-500">GRE Score</p>
-      <p class="text-2xl font-bold text-slate-900 mt-1">{{ user.profile.gre_score or "Not set" }}</p>
+    <p class="text-sm text-sand-600 leading-relaxed">
+      Filter verified Master's and PhD IT scholarships by destination, funding coverage, intake, and deadline. Expired entries stay hidden unless you opt in.
+    </p>
+    <div class="flex flex-wrap gap-2 pt-1">
+      <a href="/scholarships/?destination=USA" class="px-3 py-1 rounded-full text-xs font-bold bg-clay-50 text-clay-700">USA</a>
+      <a href="/scholarships/?destination=Canada" class="px-3 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700">Canada</a>
+      <a href="/scholarships/?destination=Australia" class="px-3 py-1 rounded-full text-xs font-bold bg-saffron-50 text-saffron-700">Australia</a>
+      <a href="/scholarships/?destination=Germany" class="px-3 py-1 rounded-full text-xs font-bold bg-moss-50 text-moss-700">Germany</a>
     </div>
   </div>
 
-  <div class="bg-white rounded-xl border border-slate-200 p-6">
-    <h2 class="text-lg font-semibold text-slate-900">Quick Modules</h2>
-    <p class="text-sm text-slate-500 mt-1">Module 1–3 features (Scholarship Catalog, Mentor Booking, AI Assistant) will appear here as we build each module.</p>
-    <div class="mt-4 flex flex-wrap gap-2">
-      <a href="{{ url_for('checker.home') }}" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg">Requirement Checker</a>
-      <a href="{{ url_for('checker.reports') }}" class="border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded-lg">My Match Reports</a>
+  <div class="bg-white border border-sand-200 rounded-[28px] px-6 py-[22px] flex flex-col gap-3">
+    <div class="flex justify-between items-center">
+      <h2 class="font-display font-bold text-xl">Profile readiness</h2>
+      <a href="/profile/" class="text-[13px] font-bold text-teal-600 hover:underline">Edit profile &rarr;</a>
+    </div>
+    <p class="text-sm text-sand-600 leading-relaxed">
+      Keep your CGPA, completed IT courses, research interests, and IELTS/GRE validity dates up to date for upcoming requirement checks.
+    </p>
+    <div class="flex flex-wrap gap-2 pt-1">
+      {% if prof.research_interests %}
+        {% set interests = prof.research_interests if prof.research_interests is iterable and prof.research_interests is not string else prof.research_interests.split(',') %}
+        {% for tag in interests[:5] %}
+          {% if tag.strip() %}
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700">{{ tag.strip() }}</span>
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sand-100 text-sand-600 border border-dashed border-sand-300">No research interests added yet</span>
+      {% endif %}
     </div>
   </div>
-</div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const h = new Date().getHours();
+  const el = document.getElementById('dhaka-greeting');
+  if (el) el.textContent = h < 12 ? 'GOOD MORNING' : (h < 17 ? 'GOOD AFTERNOON' : 'GOOD EVENING');
+</script>
 {% endblock %}
