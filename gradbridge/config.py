@@ -1,7 +1,14 @@
 import os
+from pathlib import Path
+
 from dotenv import load_dotenv
 
-load_dotenv()
+# Resolve the project root (parent of the `gradbridge` package) and load its
+# .env explicitly, so `MONGO_URI` / `SMTP_*` are found no matter which folder
+# the server was launched from. Previously `load_dotenv()` only looked in the
+# current working directory, which broke when started from elsewhere.
+_BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(_BASE_DIR / ".env")
 
 
 class Config:
