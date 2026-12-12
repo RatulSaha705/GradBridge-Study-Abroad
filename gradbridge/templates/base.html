@@ -115,10 +115,10 @@
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </a>
           {% else %}
-            <a href="{{ url_for('auth.login') }}" class="text-[15px] font-semibold text-teal-600 hover:bg-teal-50 px-4 py-2.5 rounded-full transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+            <a href="{{ url_for('auth.login') }}" data-bow class="text-[15px] font-semibold text-teal-600 hover:bg-teal-50 px-4 py-2.5 rounded-full transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
               Log in
             </a>
-            <a href="{{ url_for('auth.register') }}" class="bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold px-[22px] py-3 rounded-full transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+            <a href="{{ url_for('auth.register') }}" data-bow class="bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold px-[22px] py-3 rounded-full transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
               Create free account
             </a>
           {% endif %}
@@ -227,6 +227,7 @@
       lucide.createIcons();
     }
   </script>
+  <script src="{{ url_for('static', filename='js/bow-transition.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

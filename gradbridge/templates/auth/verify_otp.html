@@ -80,7 +80,7 @@
           Code sent to <strong class="text-white">{{ email }}</strong> &middot; expires in 10 min
         </p>
 
-        <form method="POST" id="otp-form" class="w-full flex flex-col items-center gap-5 mt-2">
+        <form method="POST" id="otp-form" data-bow-form class="w-full flex flex-col items-center gap-5 mt-2">
           <input type="hidden" name="otp" id="otp-hidden" required>
           <div class="flex gap-2 sm:gap-2.5 justify-center" id="otp-boxes">
             {% for i in range(6) %}
@@ -116,7 +116,7 @@
           We sent a code to <strong class="text-sand-900">{{ email }}</strong>.<br>It expires in 10 minutes.
         </p>
 
-        <form method="POST" id="otp-form" class="w-full flex flex-col items-center gap-5">
+        <form method="POST" id="otp-form" data-bow-form class="w-full flex flex-col items-center gap-5">
           <input type="hidden" name="otp" id="otp-hidden" required>
           <div class="flex gap-2 sm:gap-2.5 justify-center" id="otp-boxes">
             {% for i in range(6) %}
