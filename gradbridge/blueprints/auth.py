@@ -5,14 +5,19 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from ..db import get_db
 from ..mailer import send_otp_email
 from ..auth_utils import utcnow, log_activity, get_current_user
-
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
 ALLOWED_PUBLIC_ROLES = {"student", "professor", "mentor"}
 OTP_EXPIRY_MINUTES = 10
 OTP_MAX_ATTEMPTS = 5
 RESEND_COOLDOWN_SECONDS = 60
-
+def _go(endpoint, **values):
+    """Redirect for normal requests; JSON for the bow-and-arrow animation (X-Bow header)."""
+    target = url_for(endpoint, **values)
+    if request.headers.get("X-Bow") == "1":
+        return jsonify(ok=True, redirect=target)
+    return redirect(target)
 
 def _create_and_send_otp(email: str, purpose: str, recipient_name: str, payload: dict | None = None):
     db = get_db()
@@ -110,7 +115,8 @@ def register():
 
         session["pending_register_email"] = email
         flash(f"We sent a 6-digit verification code to {email}.", "success")
-        return redirect(url_for("auth.verify_register_otp"))
+        return _go("auth.verify_register_otp")
+        
 
     return render_template("auth/register.html")
 
@@ -176,7 +182,7 @@ def verify_register_otp():
         log_activity("user_registered", p["email"], f"role={p['role']}")
 
         flash("Email verified! Your GradBridge account is ready.", "success")
-        return redirect(url_for("dashboard.home"))
+        return _go("dashboard.home")
 
     return render_template("auth/verify_otp.html", email=email, mode="register")
 
@@ -211,14 +217,14 @@ def login():
 
             session["pending_admin_email"] = email
             flash("Admin login requires OTP verification. Check your email for the 6-digit code.", "success")
-            return redirect(url_for("auth.verify_admin_otp"))
+            return _go("auth.verify_admin_otp")
 
         # Normal users log in directly with password (no OTP needed)
         session["user_id"] = str(user["_id"])
         session["role"] = user["role"]
         log_activity("user_login", email, f"role={user['role']}")
         flash(f"Welcome back, {user['name']}!", "success")
-        return redirect(url_for("dashboard.home"))
+        return _go("dashboard.home")
 
     return render_template("auth/login.html")
 
@@ -264,7 +270,7 @@ def verify_admin_otp():
         session["role"] = "admin"
         log_activity("admin_login_otp_verified", email)
         flash("Admin verification successful!", "success")
-        return redirect(url_for("dashboard.home"))
+        return _go("dashboard.home")
 
     return render_template("auth/verify_otp.html", email=email, mode="admin_login")
 
@@ -312,4 +318,4 @@ def logout():
         log_activity("user_logout", user["email"])
     session.clear()
     flash("You have been logged out.", "success")
-    return redirect(url_for("auth.login"))
+    return _go("auth.login")

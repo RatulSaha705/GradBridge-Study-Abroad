@@ -31,12 +31,12 @@
             <span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 uppercase">
               {{ current_user.role }}
             </span>
-            <form method="POST" action="{{ url_for('auth.logout') }}" class="inline">
+            <form method="POST" action="{{ url_for('auth.logout') }}" data-bow-form class="inline">
               <button type="submit" class="text-red-600 hover:text-red-700">Logout</button>
             </form>
           {% else %}
-          <a href="{{ url_for('auth.login') }}" class="hover:text-indigo-700">Log In</a>
-          <a href="{{ url_for('auth.register') }}" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700">Register</a>
+          <a href="{{ url_for('auth.login') }}" data-bow class="hover:text-indigo-700">Log In</a>
+          <a href="{{ url_for('auth.register') }}" data-bow class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700">Register</a>
         {% endif %}
       </div>
     </div>
@@ -60,5 +60,6 @@
 
     {% block content %}{% endblock %}
   </main>
+  <script src="{{ url_for('static', filename='js/bow-transition.js') }}" defer></script>
 </body>
 </html>
