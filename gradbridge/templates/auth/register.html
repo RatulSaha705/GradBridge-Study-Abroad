@@ -12,6 +12,8 @@
       <path d="M30 490 Q250 -10 470 490" fill="none" stroke="#3A4C61" stroke-width="56" stroke-linecap="round"/>
     </svg>
 
+
+
     <a href="{{ url_for('main.home') }}" class="relative inline-flex items-center gap-2.5 self-start">
       <img src="{{ url_for('static', filename='brand/logo-reversed.svg') }}" alt="" aria-hidden="true" class="w-9 h-9" onerror="this.style.display='none'">
       <span class="font-display font-extrabold text-[22px] tracking-[-0.02em]">
@@ -27,6 +29,7 @@
       <p class="text-base leading-[1.65] text-steel-100">
         Students start right away. Professor and mentor accounts are checked by an admin before they can publish or review.
       </p>
+
     </div>
 
     <!-- Flight-path SVG -->
@@ -100,7 +103,7 @@
       </div>
 
       <!-- Form Card -->
-      <form method="POST" class="bg-white border border-sand-200 rounded-[28px] p-6 sm:p-[30px] flex flex-col gap-5">
+      <form method="POST" data-bow-form class="bg-white border border-sand-200 rounded-[28px] p-6 sm:p-[30px] flex flex-col gap-5">
         {% with messages = get_flashed_messages(with_categories=true) %}
           {% if messages %}
             <div class="flex flex-col gap-2">
