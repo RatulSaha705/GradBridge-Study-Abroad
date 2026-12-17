@@ -9,19 +9,24 @@ from .professor_directory_db import (
 from ...auth_utils import get_current_user, log_activity
 
 
-def _resolve_email(data=None):
+def _require_user():
     user = get_current_user()
-    if user:
-        return user["email"]
-    if data and data.get("student_email"):
-        return data["student_email"].strip()
-    return request.args.get("student_email", "antu.das@bracu.ac.bd").strip()
+    return user, (user["email"] if user else None)
 
 
-# --- HTML Form Action from Figma Frame 2 Modal ("Save Pipeline State") ---
+def _owns_pipeline_item(bookmark_id, user_email):
+    items = get_student_pipeline_list(user_email)
+    return any(item["_id"] == bookmark_id for item in items)
+
+
+# --- HTML Form ("Save Pipeline State") ---
 @professor_directory_bp.route("/professors/<prof_id>/pipeline", methods=["POST"])
 def save_pipeline_form(prof_id):
-    student_email = _resolve_email()
+    user, student_email = _require_user()
+    if not user:
+        flash("Please sign in to save supervisors to your pipeline.", "warning")
+        return redirect(url_for("auth.login"))
+
     stage = request.form.get("stage", "Shortlisted").strip()
     outreach_objective = request.form.get("outreach_objective", "").strip()
 
@@ -35,8 +40,11 @@ def save_pipeline_form(prof_id):
 # --- REST APIs for Postman (Feature 01 - Custom Pipeline Management) ---
 @professor_directory_bp.route("/api/professors/pipeline", methods=["POST"])
 def api_save_pipeline_state():
+    user, student_email = _require_user()
+    if not user:
+        return jsonify({"status": "error", "message": "Authentication required"}), 401
+
     data = request.get_json(silent=True) or {}
-    student_email = _resolve_email(data)
     professor_id = data.get("professor_id", "").strip()
     stage = data.get("stage", "Shortlisted").strip()
     outreach_objective = data.get("outreach_objective", "").strip()
@@ -56,7 +64,10 @@ def api_save_pipeline_state():
 
 @professor_directory_bp.route("/api/professors/pipeline", methods=["GET"])
 def api_get_pipeline():
-    student_email = _resolve_email()
+    user, student_email = _require_user()
+    if not user:
+        return jsonify({"status": "error", "message": "Authentication required"}), 401
+
     stage = request.args.get("stage", "").strip() or None
     items = get_student_pipeline_list(student_email, stage=stage)
     return jsonify({
@@ -69,6 +80,12 @@ def api_get_pipeline():
 
 @professor_directory_bp.route("/api/professors/pipeline/<bookmark_id>", methods=["PUT"])
 def api_update_pipeline(bookmark_id):
+    user, student_email = _require_user()
+    if not user:
+        return jsonify({"status": "error", "message": "Authentication required"}), 401
+    if not _owns_pipeline_item(bookmark_id, student_email):
+        return jsonify({"status": "error", "message": "Forbidden: pipeline item not found for this user"}), 403
+
     data = request.get_json(silent=True) or {}
     stage = data.get("stage", "").strip()
     outreach_objective = data.get("outreach_objective")
@@ -85,6 +102,12 @@ def api_update_pipeline(bookmark_id):
 
 @professor_directory_bp.route("/api/professors/pipeline/<bookmark_id>", methods=["DELETE"])
 def api_delete_pipeline(bookmark_id):
+    user, student_email = _require_user()
+    if not user:
+        return jsonify({"status": "error", "message": "Authentication required"}), 401
+    if not _owns_pipeline_item(bookmark_id, student_email):
+        return jsonify({"status": "error", "message": "Forbidden: pipeline item not found for this user"}), 403
+
     deleted = delete_pipeline_by_id(bookmark_id)
     if not deleted:
         return jsonify({"status": "error", "message": "Pipeline item not found"}), 404
