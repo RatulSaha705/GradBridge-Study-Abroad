@@ -15,7 +15,7 @@ from .features.checker import checker_bp
 from .features.budget_planner import budget_bp       
 from .features.mentor_booking import mentor_booking_bp
 from .features.connection_requests import connection_requests_bp
-
+from .features.research_opportunities import research_opportunities_bp
 
 def create_app():
     app = Flask(__name__, static_folder="../assets", static_url_path="/assets")
@@ -40,4 +40,5 @@ def create_app():
     app.register_blueprint(budget_bp)
     app.register_blueprint(mentor_booking_bp)
     app.register_blueprint(connection_requests_bp)
+    app.register_blueprint(research_opportunities_bp)
     return app
