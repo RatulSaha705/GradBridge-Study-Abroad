@@ -1,0 +1,126 @@
+{% extends "app_base.html" %}
+{% set active_nav = "sop" %}
+{% set page_crumb = "New AI draft" %}
+
+{% block title %}New AI draft — GradBridge{% endblock %}
+
+{% block content %}
+{% set field = "w-full px-3.5 py-2.5 rounded-xl border border-sand-300 bg-white text-sand-900 text-sm placeholder:text-sand-400 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 transition" %}
+{% set label = "block text-sm font-semibold text-sand-700 mb-1.5" %}
+{% set p = user.profile or {} %}
+<section>
+  <a href="{{ url_for('sop.sop_list') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-600 hover:underline">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i> My drafts
+  </a>
+  <h1 class="mt-2 font-display font-bold text-[28px] sm:text-[32px] tracking-[-0.02em] text-sand-900">Write a new draft with AI</h1>
+  <p class="mt-1 text-sm text-sand-600">The AI uses your profile, the scholarship you pick and your notes below. You can edit everything afterwards.</p>
+</section>
+
+<div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
+  <form method="POST" id="sop-form" class="bg-white border border-sand-200 rounded-[24px] p-6 sm:p-7 flex flex-col gap-5">
+
+    <fieldset>
+      <legend class="{{ label }}">What do you want to write?</legend>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {% for key, t in doc_types.items() %}
+        <label class="relative cursor-pointer">
+          <input type="radio" name="doc_type" value="{{ key }}" class="peer sr-only" {% if form.doc_type == key %}checked{% endif %}>
+          <span class="flex flex-col gap-1.5 h-full rounded-2xl border-[1.5px] border-sand-200 p-4 peer-checked:border-clay-500 peer-checked:bg-clay-50 peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-teal-500 transition">
+            <i data-lucide="{{ t.icon }}" class="w-5 h-5 text-clay-600"></i>
+            <span class="font-bold text-sand-900 text-sm">{{ t.label }}</span>
+            <span class="text-xs text-sand-500">{{ t.words }}</span>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <div>
+      <label for="scholarship_id" class="{{ label }}">Scholarship</label>
+      <select id="scholarship_id" name="scholarship_id" class="{{ field }}">
+        <option value="">No specific scholarship (general draft)</option>
+        {% for s in shortlist %}
+        <option value="{{ s.id }}" {% if form.scholarship_id == s.id %}selected{% endif %}>
+          {{ s.title }}{% if s.institution %} — {{ s.institution }}{% endif %}{% if s.is_expired %} (deadline passed){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+      {% if not shortlist %}
+      <p class="mt-1.5 text-xs text-sand-500">Your shortlist is empty. <a href="{{ url_for('scholarships.catalog_search') }}" class="font-semibold text-teal-600 hover:underline">Shortlist scholarships</a> to tailor the draft to one.</p>
+      {% endif %}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="target_program" class="{{ label }}">Target programme / field <span class="font-normal text-sand-400">(optional)</span></label>
+        <input id="target_program" name="target_program" maxlength="200" value="{{ form.target_program }}" placeholder="e.g. MSc in Computer Science (AI)" class="{{ field }}">
+      </div>
+      <div>
+        <label for="tone" class="{{ label }}">Tone</label>
+        <select id="tone" name="tone" class="{{ field }}">
+          {% for key, name in tones.items() %}
+          <option value="{{ key }}" {% if form.tone == key %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <label for="career_goals" class="{{ label }}">Career goals <span class="text-brick-600">*</span></label>
+      <textarea id="career_goals" name="career_goals" rows="3" maxlength="2000" required placeholder="e.g. Become an ML researcher working on Bangla NLP, then teach at a university in Bangladesh." class="{{ field }}">{{ form.career_goals }}</textarea>
+    </div>
+
+    <div>
+      <label for="achievements" class="{{ label }}">Key achievements &amp; projects</label>
+      <textarea id="achievements" name="achievements" rows="4" maxlength="2000" placeholder="e.g. Final-year thesis on fake-news detection in Bangla (published at ICCIT 2025); 2nd place in a national hackathon; TA for Data Structures." class="{{ field }}">{{ form.achievements }}</textarea>
+      <p class="mt-1.5 text-xs text-sand-500">Be specific — the AI will not invent achievements. Anything missing becomes a [placeholder] for you to fill.</p>
+    </div>
+
+    <div>
+      <label for="notes" class="{{ label }}">Anything else to include <span class="font-normal text-sand-400">(optional)</span></label>
+      <textarea id="notes" name="notes" rows="2" maxlength="2000" placeholder="e.g. A gap year spent working at a startup; why this country." class="{{ field }}">{{ form.notes }}</textarea>
+    </div>
+
+    <div class="flex items-start gap-2.5 rounded-xl bg-saffron-50 border border-saffron-200 p-3.5 text-xs text-saffron-800" role="note">
+      <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 mt-0.5 text-saffron-600"></i>
+      <p>To write the draft, your profile details and these notes are sent to Google's Gemini AI. Always review the result — it is a starting point, not a finished application.</p>
+    </div>
+
+    <button type="submit" id="sop-submit"
+            class="h-12 rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift disabled:opacity-70 disabled:cursor-wait text-white text-[15px] font-bold inline-flex items-center justify-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+      <i data-lucide="sparkles" class="w-[18px] h-[18px]"></i>
+      <span id="sop-submit-text">Generate draft</span>
+    </button>
+  </form>
+
+  <aside class="bg-steel-700 text-white rounded-[24px] p-6 flex flex-col gap-3">
+    <h2 class="font-display font-bold text-lg">What the AI will use</h2>
+    <dl class="flex flex-col gap-2 text-sm">
+      {% for name, value in [
+          ("Degree", p.degree_level), ("CGPA", p.cgpa),
+          ("Research interests", (p.research_interests or [])|join(", ")),
+          ("Skills", (p.skills or [])|join(", ")),
+          ("Courses", (p.completed_courses or [])|join(", ")),
+          ("IELTS", p.ielts_score), ("GRE", p.gre_score)] %}
+      <div>
+        <dt class="text-steel-200 text-xs font-semibold uppercase tracking-[0.06em]">{{ name }}</dt>
+        <dd class="{{ 'text-white' if value else 'text-steel-300 italic' }}">{{ value if value else 'Not filled in' }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+    <a href="{{ url_for('profile.view_profile') }}" class="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-saffron-300 hover:underline">
+      <i data-lucide="pencil" class="w-4 h-4"></i> Complete my profile
+    </a>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('sop-form').addEventListener('submit', function () {
+    var btn = document.getElementById('sop-submit');
+    btn.disabled = true;
+    document.getElementById('sop-submit-text').textContent = 'Writing your draft… (10–30 seconds)';
+  });
+</script>
+{% endblock %}

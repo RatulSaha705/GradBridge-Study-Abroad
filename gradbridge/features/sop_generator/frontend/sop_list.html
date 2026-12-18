@@ -1,0 +1,61 @@
+{% extends "app_base.html" %}
+{% set active_nav = "sop" %}
+{% set page_crumb = "SOP / CV Generator" %}
+
+{% block title %}AI SOP / CV Generator — GradBridge{% endblock %}
+
+{% block content %}
+<section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <h1 class="font-display font-bold text-[28px] sm:text-[32px] tracking-[-0.02em] text-sand-900">
+      SOP, Letter &amp; CV Generator
+    </h1>
+    <p class="mt-1 text-sm text-sand-600">
+      Get an AI first draft from your profile and a scholarship, then edit it, keep versions and export the final text.
+    </p>
+  </div>
+  <a href="{{ url_for('sop.sop_new') }}"
+     class="h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-sm font-bold inline-flex items-center gap-2 transition self-start sm:self-auto">
+    <i data-lucide="sparkles" class="w-4 h-4"></i>
+    <span>New draft</span>
+  </a>
+</section>
+
+{% if docs %}
+<section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+  {% for d in docs %}
+  {% set t = doc_types[d.doc_type] %}
+  <a href="{{ url_for('sop.sop_editor', doc_id=d.id) }}"
+     class="group bg-white border border-sand-200 rounded-[20px] p-5 flex flex-col gap-3 hover:border-clay-300 hover:shadow-lift transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+    <div class="flex items-center gap-2.5">
+      <span class="w-10 h-10 rounded-xl bg-clay-50 text-clay-600 flex items-center justify-center shrink-0">
+        <i data-lucide="{{ t.icon }}" class="w-5 h-5"></i>
+      </span>
+      <span class="text-xs font-bold tracking-[0.08em] uppercase text-clay-600">{{ t.label }}</span>
+    </div>
+    <h2 class="font-display font-bold text-lg text-sand-900 leading-snug group-hover:text-clay-700">{{ d.title }}</h2>
+    <p class="text-sm text-sand-600 line-clamp-3">{{ d.current_text[:220] }}{% if d.current_text|length > 220 %}…{% endif %}</p>
+    <div class="mt-auto pt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-sand-500">
+      <span class="inline-flex items-center gap-1"><i data-lucide="layers" class="w-3.5 h-3.5"></i>{{ d.versions|length }} version{{ 's' if d.versions|length != 1 }}</span>
+      <span class="inline-flex items-center gap-1"><i data-lucide="type" class="w-3.5 h-3.5"></i>{{ d.word_count }} words</span>
+      <span class="inline-flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i>{{ d.updated_at.strftime('%d %b %Y') }}</span>
+    </div>
+  </a>
+  {% endfor %}
+</section>
+{% else %}
+<section class="bg-white border border-dashed border-sand-300 rounded-[24px] p-10 flex flex-col items-center text-center gap-3">
+  <span class="w-14 h-14 rounded-2xl bg-clay-50 text-clay-500 flex items-center justify-center">
+    <i data-lucide="sparkles" class="w-7 h-7"></i>
+  </span>
+  <h2 class="font-display font-bold text-xl text-sand-900">No drafts yet</h2>
+  <p class="max-w-md text-sm text-sand-600">
+    Pick a scholarship from your shortlist, tell us your goals and achievements, and get a first draft in seconds.
+  </p>
+  <a href="{{ url_for('sop.sop_new') }}"
+     class="mt-2 h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold inline-flex items-center gap-2 transition">
+    <i data-lucide="sparkles" class="w-4 h-4"></i><span>Write my first draft</span>
+  </a>
+</section>
+{% endif %}
+{% endblock %}

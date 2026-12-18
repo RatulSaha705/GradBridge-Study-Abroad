@@ -17,3 +17,6 @@ class Config:
     MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "GradBridge-Study-Abroad")
     SMTP_EMAIL = os.getenv("SMTP_EMAIL", "")
     SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "")
+    # AI SOP / LOM / CV generator (Google Gemini API key from https://aistudio.google.com/apikey)
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")

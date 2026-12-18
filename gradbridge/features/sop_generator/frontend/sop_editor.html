@@ -1,0 +1,175 @@
+{% extends "app_base.html" %}
+{% set active_nav = "sop" %}
+{% set page_crumb = "Edit draft" %}
+
+{% block title %}{{ doc.title }} — GradBridge{% endblock %}
+
+{% block content %}
+{% set field = "w-full px-3.5 py-2.5 rounded-xl border border-sand-300 bg-white text-sand-900 text-sm placeholder:text-sand-400 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 transition" %}
+{% set ghost_btn = "h-10 px-4 rounded-full border-[1.5px] border-sand-300 bg-white hover:bg-sand-50 text-sand-800 text-sm font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500" %}
+
+<section class="flex flex-col gap-2">
+  <a href="{{ url_for('sop.sop_list') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-600 hover:underline self-start">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i> My drafts
+  </a>
+  <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3">
+    <div class="min-w-0 flex-1">
+      <span class="text-xs font-bold tracking-[0.08em] uppercase text-clay-600">{{ doc_type.label }}</span>
+      <form method="POST" action="{{ url_for('sop.sop_rename', doc_id=doc.id) }}" class="flex items-center gap-2 w-full max-w-[720px]">
+        <input name="title" value="{{ doc.title }}" maxlength="120" aria-label="Document title"
+               class="min-w-0 flex-1 font-display font-bold text-[24px] sm:text-[28px] tracking-[-0.02em] text-sand-900 bg-transparent border-b-2 border-transparent hover:border-sand-200 focus:border-clay-500 focus:outline-none py-0.5">
+        <button type="submit" class="text-xs font-semibold text-teal-600 hover:underline shrink-0">Rename</button>
+      </form>
+      {% if doc.scholarship_title %}
+      <p class="text-sm text-sand-600 inline-flex items-center gap-1.5"><i data-lucide="graduation-cap" class="w-4 h-4"></i>{{ doc.scholarship_title }}</p>
+      {% endif %}
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" id="copy-btn" class="{{ ghost_btn }}"><i data-lucide="copy" class="w-4 h-4"></i><span>Copy</span></button>
+      <a href="{{ url_for('sop.sop_export', doc_id=doc.id) }}" class="{{ ghost_btn }}"><i data-lucide="download" class="w-4 h-4"></i>Export .txt</a>
+      <button type="button" onclick="window.print()" class="{{ ghost_btn }}"><i data-lucide="printer" class="w-4 h-4"></i>Print / PDF</button>
+    </div>
+  </div>
+</section>
+
+<div class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-6 items-start">
+  <!-- Editor -->
+  <section class="bg-white border border-sand-200 rounded-[24px] p-5 sm:p-6 flex flex-col gap-4">
+    {% if viewing %}
+    <div class="flex flex-col gap-3 rounded-xl bg-teal-50 border border-teal-200 p-3.5 text-sm text-teal-800">
+      <p class="flex items-start gap-2.5"><i data-lucide="history" class="w-5 h-5 shrink-0 text-teal-600"></i>
+        <span>You are looking at <strong>version {{ viewing.no }}</strong> (read-only). Your current version is {{ doc.current_version }}.</span></p>
+      <div class="flex flex-wrap gap-2">
+        <form method="POST" action="{{ url_for('sop.sop_restore', doc_id=doc.id, version_no=viewing.no) }}">
+          <button type="submit" class="h-9 px-4 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold">Make this current</button>
+        </form>
+        <a href="{{ url_for('sop.sop_editor', doc_id=doc.id) }}" class="h-9 px-4 rounded-full border border-teal-300 text-teal-700 text-sm font-semibold inline-flex items-center">Back to current</a>
+      </div>
+    </div>
+    <textarea id="doc-text" readonly rows="24" class="{{ field }} font-[inherit] leading-[1.7] bg-sand-50 text-sand-700">{{ viewing.text }}</textarea>
+    {% else %}
+    <form method="POST" action="{{ url_for('sop.sop_save', doc_id=doc.id) }}" id="save-form" class="flex flex-col gap-4">
+      <textarea id="doc-text" name="text" rows="24" maxlength="{{ max_chars }}" aria-label="Document text"
+                class="{{ field }} leading-[1.7] text-[15px]">{{ doc.current_text }}</textarea>
+      <p class="-mt-1 text-xs text-sand-500">
+        <span id="word-count" class="font-bold text-sand-700 tabular-nums">{{ doc.word_count }}</span> words ·
+        aim for {{ doc_type.words }} ·
+        <span id="placeholder-count" class="font-semibold"></span>
+      </p>
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+        <input name="note" maxlength="120" placeholder="What did you change? (optional)" class="{{ field }} flex-1">
+        <button type="submit" class="h-10 px-5 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition shrink-0">
+          <i data-lucide="save" class="w-4 h-4"></i> Save as new version
+        </button>
+      </div>
+    </form>
+    {% endif %}
+  </section>
+
+  <!-- Side panel -->
+  <aside class="flex flex-col gap-5">
+    <section class="bg-white border border-sand-200 rounded-[24px] p-5 flex flex-col gap-3">
+      <h2 class="font-display font-bold text-base text-sand-900 inline-flex items-center gap-2"><i data-lucide="wand-sparkles" class="w-[18px] h-[18px] text-clay-500"></i>Ask the AI to revise</h2>
+      <form method="POST" action="{{ url_for('sop.sop_regenerate', doc_id=doc.id) }}" id="regen-form" class="flex flex-col gap-2.5">
+        <textarea id="instruction" name="instruction" rows="2" maxlength="{{ max_instruction }}" required
+                  placeholder="e.g. Make it shorter and more focused on my research." class="{{ field }}"></textarea>
+        <div class="flex flex-wrap gap-1.5">
+          {% for chip in ["Make it shorter", "More formal", "Stronger opening paragraph", "Focus more on research", "Fix grammar only"] %}
+          <button type="button" data-chip="{{ chip }}" class="px-2.5 py-1 rounded-full bg-sand-100 hover:bg-clay-50 hover:text-clay-700 text-xs font-semibold text-sand-700 transition">{{ chip }}</button>
+          {% endfor %}
+        </div>
+        <button type="submit" id="regen-btn" class="h-10 rounded-full bg-steel-700 hover:bg-steel-800 disabled:opacity-70 disabled:cursor-wait text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition">
+          <i data-lucide="sparkles" class="w-4 h-4"></i><span id="regen-text">Revise current version</span>
+        </button>
+        <p class="text-[11px] text-sand-500">The revision is saved as a new version — nothing is lost.</p>
+      </form>
+    </section>
+
+    <section class="bg-white border border-sand-200 rounded-[24px] p-5 flex flex-col gap-3">
+      <h2 class="font-display font-bold text-base text-sand-900 inline-flex items-center gap-2"><i data-lucide="layers" class="w-[18px] h-[18px] text-clay-500"></i>Versions</h2>
+      <ol class="flex flex-col gap-1.5">
+        {% for v in doc.versions|reverse %}
+        {% set is_current = v.no == doc.current_version %}
+        {% set is_viewing = viewing and v.no == viewing.no %}
+        <li>
+          <a href="{{ url_for('sop.sop_editor', doc_id=doc.id, v=v.no) if not is_current else url_for('sop.sop_editor', doc_id=doc.id) }}"
+             class="flex items-start gap-2.5 rounded-xl p-2.5 transition {% if is_viewing %}bg-teal-50 ring-1 ring-teal-200{% elif is_current and not viewing %}bg-clay-50 ring-1 ring-clay-200{% else %}hover:bg-sand-50{% endif %}">
+            <span class="mt-0.5 text-xs font-bold tabular-nums text-sand-500 w-7 shrink-0">v{{ v.no }}</span>
+            <span class="flex-1 min-w-0">
+              <span class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold px-1.5 py-0.5 rounded-md {{ 'bg-steel-100 text-steel-700' if v.source == 'ai' else 'bg-moss-50 text-moss-700' }}">{{ 'AI' if v.source == 'ai' else 'You' }}</span>
+                {% if is_current %}<span class="text-[11px] font-bold text-clay-600">Current</span>{% endif %}
+              </span>
+              <span class="block text-xs text-sand-700 truncate mt-0.5">{{ v.note or '—' }}</span>
+              <span class="block text-[11px] text-sand-400">{{ v.created_at.strftime('%d %b, %H:%M') }} UTC</span>
+            </span>
+          </a>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <form method="POST" action="{{ url_for('sop.sop_delete', doc_id=doc.id) }}"
+          onsubmit="return confirm('Delete this document and all its versions? This cannot be undone.')">
+      <button type="submit" class="w-full h-10 rounded-full border-[1.5px] border-brick-200 text-brick-600 hover:bg-brick-50 text-sm font-semibold inline-flex items-center justify-center gap-2 transition">
+        <i data-lucide="trash-2" class="w-4 h-4"></i> Delete document
+      </button>
+    </form>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+  @media print {
+    body * { visibility: hidden; }
+    #print-area, #print-area * { visibility: visible; }
+    #print-area { position: absolute; inset: 0; padding: 2cm; white-space: pre-wrap; font: 12pt/1.6 Georgia, serif; color: #000; }
+  }
+</style>
+<div id="print-area" class="hidden print:block"></div>
+<script>
+  (function () {
+    var ta = document.getElementById('doc-text');
+    var wc = document.getElementById('word-count');
+    var ph = document.getElementById('placeholder-count');
+    var dirty = false;
+
+    function refresh() {
+      if (wc) wc.textContent = (ta.value.trim().match(/\S+/g) || []).length;
+      if (ph) {
+        var n = (ta.value.match(/\[[^\]\n]{3,}\]/g) || []).length;
+        ph.textContent = n ? n + ' [placeholder]' + (n > 1 ? 's' : '') + ' to fill in' : 'no placeholders left';
+        ph.className = 'font-semibold ' + (n ? 'text-saffron-700' : 'text-moss-700');
+      }
+    }
+    if (ta) { refresh(); ta.addEventListener('input', function () { dirty = true; refresh(); }); }
+
+    var saveForm = document.getElementById('save-form');
+    if (saveForm) saveForm.addEventListener('submit', function () { dirty = false; });
+    window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+    document.querySelectorAll('[data-chip]').forEach(function (b) {
+      b.addEventListener('click', function () { document.getElementById('instruction').value = b.dataset.chip; });
+    });
+
+    var regen = document.getElementById('regen-form');
+    regen.addEventListener('submit', function (e) {
+      if (dirty && !confirm('You have unsaved edits. The AI revises your last SAVED version. Continue anyway?')) { e.preventDefault(); return; }
+      dirty = false;
+      document.getElementById('regen-btn').disabled = true;
+      document.getElementById('regen-text').textContent = 'Revising… (10–30 seconds)';
+    });
+
+    var copyBtn = document.getElementById('copy-btn');
+    copyBtn.addEventListener('click', function () {
+      navigator.clipboard.writeText(ta.value).then(function () {
+        copyBtn.querySelector('span').textContent = 'Copied!';
+        setTimeout(function () { copyBtn.querySelector('span').textContent = 'Copy'; }, 1500);
+      });
+    });
+
+    window.addEventListener('beforeprint', function () { document.getElementById('print-area').textContent = ta.value; });
+  })();
+</script>
+{% endblock %}
