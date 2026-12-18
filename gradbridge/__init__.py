@@ -16,6 +16,8 @@ from .features.budget_planner import budget_bp
 from .features.sop_generator import sop_bp
 from .features.mentor_review import review_bp
 
+      
+from .features.mentor_booking import mentor_booking_bp
 
 
 
@@ -42,4 +44,5 @@ def create_app():
     app.register_blueprint(budget_bp)
     app.register_blueprint(sop_bp)
     app.register_blueprint(review_bp)
+    app.register_blueprint(mentor_booking_bp)
     return app

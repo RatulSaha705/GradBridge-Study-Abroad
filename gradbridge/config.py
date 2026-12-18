@@ -3,10 +3,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# Resolve the project root (parent of the `gradbridge` package) and load its
-# .env explicitly, so `MONGO_URI` / `SMTP_*` are found no matter which folder
-# the server was launched from. Previously `load_dotenv()` only looked in the
-# current working directory, which broke when started from elsewhere.
+
 _BASE_DIR = Path(__file__).resolve().parent.parent
 # override=True: values in .env win over stale copies that VS Code's Python
 # extension injects into a terminal when it is opened (otherwise editing .env
@@ -31,3 +28,8 @@ class Config:
     BKASH_PASSWORD = os.getenv("BKASH_PASSWORD", "")
     # Largest upload accepted (review files are limited to 5 MB; a little extra for the form itself).
     MAX_CONTENT_LENGTH = 6 * 1024 * 1024
+    GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
+    GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
+    GOOGLE_REDIRECT_URI = os.getenv(
+        "GOOGLE_REDIRECT_URI", "http://127.0.0.1:5000/calendar/callback"
+    )

@@ -1,0 +1,208 @@
+{% extends "app_base.html" %}
+{% set active_nav = 'calendar' %}
+{% set page_crumb = 'Calendar sync' %}
+
+{% block title %}Google Calendar Sync — GradBridge{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-6">
+  <div>
+    <h1 class="font-display font-extrabold text-[26px] text-sand-900 tracking-[-0.02em]">Google Calendar sync</h1>
+    <p class="text-sm text-sand-500 mt-0.5">
+      Explicitly authorize GradBridge to create and update only its own session and deadline events in your calendar.
+    </p>
+  </div>
+
+  <!-- Connection Card (B4-P06) -->
+  <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+    <div class="flex items-start gap-4">
+      <div class="w-16 h-16 rounded-2xl bg-teal-50 border border-teal-200/70 text-teal-600 flex items-center justify-center shrink-0">
+        <i data-lucide="calendar-check" class="w-8 h-8"></i>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="font-display font-bold text-lg text-sand-900">Google Calendar connection</h2>
+          {% if token_doc %}
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-moss-50 text-moss-700 border border-moss-200">
+              <span class="w-2 h-2 rounded-full bg-moss-500"></span> Connected
+            </span>
+          {% else %}
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sand-100 text-sand-600">
+              Not connected
+            </span>
+          {% endif %}
+        </div>
+
+        {% if token_doc %}
+          <p class="text-xs text-sand-600">
+            Authorized account: <strong class="text-sand-900">{{ token_doc.masked_email or 'Connected Google Account' }}</strong>
+          </p>
+        {% endif %}
+        <p class="text-xs text-sand-500 max-w-2xl leading-relaxed">
+          GradBridge uses the <code class="px-1.5 py-0.5 rounded bg-sand-100 text-sand-700">calendar.events</code> scope strictly to create, update, or remove events it created itself (tracked by retained <code class="px-1.5 py-0.5 rounded bg-sand-100 text-sand-700">google_event_id</code>). It never reads or alters your unrelated calendar events.
+        </p>
+        {% if not oauth_configured %}
+          <p class="text-xs text-saffron-700 bg-saffron-50 border border-saffron-200 rounded-xl px-3 py-2 mt-1">
+            <strong>Setup note:</strong> Add <code class="font-semibold">GOOGLE_CLIENT_ID</code> and <code class="font-semibold">GOOGLE_CLIENT_SECRET</code> to your <code class="font-semibold">.env</code> file to enable live Google OAuth2 authorization.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="shrink-0">
+      {% if token_doc %}
+        <form method="POST" action="{{ url_for('mentor_booking.calendar_disconnect') }}"
+              onsubmit="return confirm('Disconnect Google Calendar? Your GradBridge bookings will remain unchanged.');">
+          <button type="submit"
+                  class="px-4 py-2.5 rounded-xl border border-brick-200 bg-brick-50 hover:bg-brick-100 text-brick-700 text-sm font-bold transition">
+            Disconnect
+          </button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('mentor_booking.calendar_connect') }}"
+           class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold transition">
+          <i data-lucide="link" class="w-4 h-4"></i>
+          <span>Connect Google Calendar</span>
+        </a>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Main Grid: Export Saved Deadlines (Students) + Sync Log (All) -->
+  <div class="grid grid-cols-1 {% if role == 'student' %}xl:grid-cols-2{% endif %} gap-6 items-start">
+    {% if role == 'student' %}
+      <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="font-display font-bold text-lg text-sand-900">Export saved scholarship deadlines</h2>
+            <p class="text-xs text-sand-500 mt-0.5">
+              Push shortlisted deadlines from Module 1 as all-day Google Calendar events with reminders.
+            </p>
+          </div>
+          <a href="{{ url_for('scholarships.shortlist') }}" class="text-xs font-bold text-teal-600 hover:underline shrink-0">
+            Shortlist &rarr;
+          </a>
+        </div>
+
+        {% if not shortlisted %}
+          <div class="rounded-2xl border border-dashed border-sand-300 bg-sand-50 p-6 text-center text-xs text-sand-500">
+            Your scholarship shortlist is empty. Save scholarships in Module 1 to export their deadlines here.
+          </div>
+        {% else %}
+          <form method="POST" action="{{ url_for('mentor_booking.export_deadlines') }}" id="deadline-export-form" class="flex flex-col gap-4">
+            <div class="flex flex-col gap-2 max-h-[340px] overflow-y-auto pr-1">
+              {% for sch in shortlisted %}
+                {% set sid = sch._id|string %}
+                {% set exp = exports_map.get(sid) %}
+                <label class="flex items-start gap-3 p-3.5 rounded-2xl border border-sand-200 hover:border-teal-300 bg-sand-50/40 cursor-pointer">
+                  <input type="checkbox" name="scholarship_ids" value="{{ sid }}"
+                         class="deadline-cb mt-1 rounded border-sand-300 text-teal-600 focus:ring-teal-500"
+                         {% if not exp or exp.sync_status != 'synced' %}checked{% endif %}>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="font-bold text-sm text-sand-900 truncate">{{ sch.title }}</span>
+                      {% if exp and exp.sync_status == 'synced' %}
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-moss-50 text-moss-700 border border-moss-200">In calendar</span>
+                      {% elif exp and exp.sync_status == 'failed' %}
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-brick-50 text-brick-700 border border-brick-200">Failed</span>
+                      {% else %}
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">New</span>
+                      {% endif %}
+                    </div>
+                    <p class="text-xs text-sand-500 mt-0.5">
+                      {{ sch.destination or 'International' }} &middot; Deadline: <strong class="text-sand-800 tabular-nums">{{ sch.deadline or 'Unknown' }}</strong>
+                    </p>
+                  </div>
+                </label>
+              {% endfor %}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-sand-100">
+              <div class="flex items-center gap-2">
+                <label for="reminder-preset" class="text-xs font-bold text-sand-700">Reminder:</label>
+                <select id="reminder-preset" name="reminder_preset"
+                        class="px-3 py-2 rounded-xl border border-sand-200 text-xs text-sand-800 bg-white focus:border-teal-600 focus:outline-none">
+                  {% for k, preset in reminder_presets.items() %}
+                    <option value="{{ k }}">{{ preset.label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <button type="submit" id="export-deadlines-btn" {% if not token_doc %}disabled{% endif %}
+                      class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-bold transition">
+                Add selected deadlines to Google Calendar
+              </button>
+            </div>
+          </form>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    <!-- Sync Log Card (Last 30 days) -->
+    <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-bold text-lg text-sand-900">Sync log <span class="text-xs font-semibold text-sand-400">(last 30 days)</span></h2>
+          <p class="text-xs text-sand-500 mt-0.5">Failed syncs are always visible and retryable with one click.</p>
+        </div>
+      </div>
+
+      {% if not sync_logs %}
+        <div class="rounded-2xl border border-dashed border-sand-300 bg-sand-50 p-6 text-center text-xs text-sand-500">
+          No calendar synchronization attempts recorded in the last 30 days.
+        </div>
+      {% else %}
+        <div class="flex flex-col divide-y divide-sand-100">
+          {% for log in sync_logs %}
+            <div class="py-3 flex items-start justify-between gap-3">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 {% if log.status != 'failed' %}bg-moss-500{% else %}bg-brick-500{% endif %}"></span>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-sand-900 truncate">
+                    {{ log.title or (log.record_type|capitalize ~ ' ' ~ log.status) }}
+                  </p>
+                  <p class="text-[11px] text-sand-500 mt-0.5">
+                    {{ log.status|upper }} &middot; {{ log.created_at.strftime('%d %b %Y %H:%M UTC') if log.created_at else '' }}
+                    {% if log.google_event_id %} &middot; ID retained{% endif %}
+                  </p>
+                  {% if log.status == 'failed' and log.error_message %}
+                    <p class="text-[11px] text-brick-700 mt-1">{{ log.error_message }}</p>
+                  {% endif %}
+                </div>
+              </div>
+              {% if log.status == 'failed' and log.record_id %}
+                <form method="POST" action="{{ url_for('mentor_booking.retry_calendar_sync', record_type=log.record_type, record_id=log.record_id) }}" class="shrink-0">
+                  <input type="hidden" name="next" value="{{ url_for('mentor_booking.calendar_sync_page') }}">
+                  <button type="submit"
+                          class="px-3 py-1.5 rounded-xl bg-brick-50 border border-brick-200 text-brick-700 text-xs font-bold hover:bg-brick-100 transition">
+                    Retry
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <p class="text-[11px] text-sand-500 pt-2 border-t border-sand-100 leading-relaxed">
+        <strong>Authority footnote:</strong> GradBridge MongoDB remains the authoritative booking database. External edits made inside Google Calendar will not modify or cancel bookings in GradBridge.
+      </p>
+    </section>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const cbs = document.querySelectorAll('.deadline-cb');
+    const btn = document.getElementById('export-deadlines-btn');
+    if (!btn || !cbs.length) return;
+    function updateLabel() {
+      const n = Array.from(cbs).filter(c => c.checked).length;
+      btn.textContent = n === 1
+        ? 'Add 1 deadline to Google Calendar'
+        : 'Add ' + n + ' deadlines to Google Calendar';
+    }
+    cbs.forEach(c => c.addEventListener('change', updateLabel));
+    updateLabel();
+  });
+</script>
+{% endblock %}
