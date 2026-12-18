@@ -8,7 +8,10 @@ from dotenv import load_dotenv
 # the server was launched from. Previously `load_dotenv()` only looked in the
 # current working directory, which broke when started from elsewhere.
 _BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(_BASE_DIR / ".env")
+# override=True: values in .env win over stale copies that VS Code's Python
+# extension injects into a terminal when it is opened (otherwise editing .env
+# and restarting the server in the same terminal keeps using the old values).
+load_dotenv(_BASE_DIR / ".env", override=True)
 
 
 class Config:
@@ -19,4 +22,4 @@ class Config:
     SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "")
     # AI SOP / LOM / CV generator (Google Gemini API key from https://aistudio.google.com/apikey)
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")

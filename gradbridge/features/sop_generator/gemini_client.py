@@ -1,14 +1,17 @@
-"""Small client for the Google Gemini REST API (uses `requests`, no extra package).
+"""Small client for the Google Gemini Interactions API (uses `requests`, no extra package).
 
-Docs: https://ai.google.dev/api/generate-content
+Docs: https://ai.google.dev/api/interactions-api
 """
+
+import time
 
 import requests
 from flask import current_app
 
 from .sop_constants import DOC_TYPES, TONES
 
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
+DEFAULT_MODEL = "gemini-4-hydrogen"
 
 
 class GeminiError(RuntimeError):
@@ -105,56 +108,94 @@ def generate_text(prompt: str) -> str:
         raise GeminiError(
             "The AI writer is not set up yet: GEMINI_API_KEY is missing in the .env file."
         )
-    model = (current_app.config.get("GEMINI_MODEL") or "gemini-2.5-flash").strip()
+    model = (current_app.config.get("GEMINI_MODEL") or DEFAULT_MODEL).strip()
 
     body = {
-        "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "temperature": 0.7,
-            "maxOutputTokens": 4096,
-            # Skip hidden "thinking" so the whole token budget goes to the document.
-            "thinkingConfig": {"thinkingBudget": 0},
-        },
+        "model": model,
+        "system_instruction": SYSTEM_INSTRUCTION,
+        "input": prompt,
+        # Do not keep the student's profile text on Google's side after answering.
+        "store": False,
+        "generation_config": {"max_output_tokens": 8192},
     }
 
-    try:
-        resp = requests.post(
-            GEMINI_URL.format(model=model),
-            headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-            json=body,
-            timeout=60,
+    # Google's servers sometimes fail briefly (500/503 "overloaded"): retry twice, waiting 2 s then 4 s.
+    for attempt in range(3):
+        try:
+            resp = requests.post(
+                GEMINI_URL,
+                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                json=body,
+                timeout=90,
+            )
+        except requests.Timeout:
+            raise GeminiError("The AI writer took too long to answer. Please try again.")
+        except requests.RequestException:
+            raise GeminiError("Could not reach the AI writer. Check your internet connection and try again.")
+        if resp.status_code < 500:
+            break
+        current_app.logger.warning(
+            "Gemini server error (%s), attempt %s of 3: %s", resp.status_code, attempt + 1, _error_detail(resp)
         )
-    except requests.Timeout:
-        raise GeminiError("The AI writer took too long to answer. Please try again.")
-    except requests.RequestException:
-        raise GeminiError("Could not reach the AI writer. Check your internet connection and try again.")
+        if attempt < 2:
+            time.sleep(2 * (attempt + 1))
 
     if resp.status_code == 429:
         raise GeminiError("The AI writer is busy (rate limit reached). Please wait a minute and try again.")
-    if resp.status_code in (400, 401, 403):
-        try:
-            detail = resp.json().get("error", {}).get("message", "")
-        except ValueError:
-            detail = ""
+    if resp.status_code in (400, 401, 403, 404):
+        detail = _error_detail(resp)
         current_app.logger.warning("Gemini rejected the request (%s): %s", resp.status_code, detail)
+        low = detail.lower()
+        if "billing" in low or "free tier" in low:
+            raise GeminiError(
+                "Your Gemini project cannot use the free tier for this model. Try another model in "
+                "GEMINI_MODEL (for example gemini-4-hydrogen), or set up billing in Google AI Studio."
+            )
+        if "model" in low and any(s in low for s in ("not found", "not supported", "invalid", "no longer available")):
+            raise GeminiError(f"The AI model '{model}' is not available for your key. Change GEMINI_MODEL in the .env file.")
+        if "api key" in low or "api_key" in low or resp.status_code == 401:
+            raise GeminiError("Google did not accept the GEMINI_API_KEY. Copy the key again from Google AI Studio.")
+        if "location" in low and "not supported" in low:
+            raise GeminiError("The Gemini API is not available from your current location or network.")
         raise GeminiError("The AI writer rejected the request. Check that GEMINI_API_KEY and GEMINI_MODEL are correct.")
     if resp.status_code >= 500:
-        raise GeminiError("The AI writer had a temporary problem. Please try again.")
+        if resp.status_code == 503:
+            raise GeminiError("Google's AI service is overloaded right now. Please wait a minute and try again.")
+        raise GeminiError("The AI writer had a temporary problem on Google's side. Please try again in a minute.")
     if resp.status_code != 200:
         raise GeminiError(f"The AI writer returned an unexpected error ({resp.status_code}).")
 
     data = resp.json()
-    if data.get("promptFeedback", {}).get("blockReason"):
-        raise GeminiError("The AI writer refused this request. Try rewording your notes.")
+    if str(data.get("status", "")).lower() in ("failed", "cancelled"):
+        raise GeminiError("The AI writer could not finish this draft. Please try again.")
 
-    candidates = data.get("candidates") or []
-    if not candidates:
-        raise GeminiError("The AI writer returned no text. Please try again.")
-    cand = candidates[0]
-    text = "".join(part.get("text", "") for part in (cand.get("content") or {}).get("parts", [])).strip()
+    text = _extract_text(data)
     if not text:
-        if cand.get("finishReason") == "SAFETY":
-            raise GeminiError("The AI writer stopped for safety reasons. Try rewording your notes.")
-        raise GeminiError("The AI writer returned an empty answer. Please try again.")
+        raise GeminiError("The AI writer returned an empty answer. Try rewording your notes and try again.")
     return text
+
+
+def _error_detail(resp) -> str:
+    """Google's error message from a failed response (never contains the API key)."""
+    try:
+        err = resp.json().get("error", {})
+        return f"{err.get('status', '')} {err.get('message', '')}".strip()
+    except ValueError:
+        return (resp.text or "")[:300]
+
+
+def _extract_text(data: dict) -> str:
+    """Pull the model's text out of an Interactions API response.
+
+    Current schema: steps[] -> {type: "model_output", content: [{type: "text", text}]}
+    Older schema:   outputs[] -> {type: "text", text}
+    """
+    parts = []
+    for step in data.get("steps") or []:
+        if step.get("type") == "model_output":
+            parts += [c.get("text", "") for c in step.get("content") or [] if c.get("type") == "text"]
+    if not parts:
+        parts = [o.get("text", "") for o in data.get("outputs") or [] if o.get("type") == "text"]
+    if not parts and isinstance(data.get("output_text"), str):
+        parts = [data["output_text"]]
+    return "".join(parts).strip()
