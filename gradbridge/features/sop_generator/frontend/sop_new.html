@@ -17,7 +17,15 @@
 </section>
 
 <div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
-  <form method="POST" id="sop-form" class="bg-white border border-sand-200 rounded-[24px] p-6 sm:p-7 flex flex-col gap-5">
+  <form method="POST" id="sop-form" data-user="{{ user._id }}" class="bg-white border border-sand-200 rounded-[24px] p-6 sm:p-7 flex flex-col gap-5">
+
+    <div id="restore-note" hidden>
+      <div class="flex flex-wrap items-center gap-2 rounded-xl bg-teal-50 border border-teal-200 px-3.5 py-2.5 text-sm text-teal-800">
+        <i data-lucide="history" class="w-4 h-4 text-teal-600"></i>
+        <span class="flex-1">We restored what you typed last time.</span>
+        <button type="button" id="restore-clear" class="text-xs font-bold text-teal-700 hover:underline">Clear form</button>
+      </div>
+    </div>
 
     <fieldset>
       <legend class="{{ label }}">What do you want to write?</legend>
@@ -117,10 +125,64 @@
 
 {% block scripts %}
 <script>
-  document.getElementById('sop-form').addEventListener('submit', function () {
-    var btn = document.getElementById('sop-submit');
-    btn.disabled = true;
-    document.getElementById('sop-submit-text').textContent = 'Writing your draft… (10–30 seconds)';
-  });
+  (function () {
+    var form = document.getElementById('sop-form');
+    // Saved per student, in this browser only, so typed notes survive leaving the page.
+    var KEY = 'gb-sop-new-form-' + form.dataset.user;
+    var FIELDS = ['doc_type', 'scholarship_id', 'target_program', 'tone', 'career_goals', 'achievements', 'notes'];
+    var TEXT = ['target_program', 'career_goals', 'achievements', 'notes'];
+
+    function read() {
+      var data = {};
+      FIELDS.forEach(function (n) {
+        var el = form.elements[n];
+        if (!el) return;
+        data[n] = (el instanceof RadioNodeList) ? el.value : el.value;
+      });
+      return data;
+    }
+    function hasText(d) { return TEXT.some(function (n) { return (d[n] || '').trim(); }); }
+    function save() {
+      var d = read();
+      try { hasText(d) ? localStorage.setItem(KEY, JSON.stringify(d)) : localStorage.removeItem(KEY); } catch (e) {}
+    }
+
+    // Restore only into an empty form (after an error the server already refilled it).
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (saved && hasText(saved) && !hasText(read())) {
+      FIELDS.forEach(function (n) {
+        var el = form.elements[n];
+        if (!el || saved[n] === undefined) return;
+        if (el instanceof RadioNodeList) {
+          Array.prototype.forEach.call(el, function (r) { r.checked = (r.value === saved[n]); });
+        } else if (el.tagName === 'SELECT') {
+          if (Array.prototype.some.call(el.options, function (o) { return o.value === saved[n]; })) el.value = saved[n];
+        } else {
+          el.value = saved[n];
+        }
+      });
+      document.getElementById('restore-note').hidden = false;
+    }
+
+    form.addEventListener('input', save);
+    form.addEventListener('change', save);
+    window.addEventListener('pagehide', save);
+
+    document.getElementById('restore-clear').addEventListener('click', function () {
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      TEXT.forEach(function (n) { form.elements[n].value = ''; });
+      document.getElementById('restore-note').hidden = true;
+    });
+
+    form.addEventListener('submit', function () {
+      // The server keeps the values if generation fails, so the saved copy can go.
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      window.removeEventListener('pagehide', save);
+      var btn = document.getElementById('sop-submit');
+      btn.disabled = true;
+      document.getElementById('sop-submit-text').textContent = 'Writing your draft… (10–30 seconds)';
+    });
+  })();
 </script>
 {% endblock %}
