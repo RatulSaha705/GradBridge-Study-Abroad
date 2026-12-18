@@ -69,6 +69,8 @@
         {{ nav_item('mentors', 'Find a mentor', 'users-round', '/mentors') }}
         {{ nav_item('sessions', 'My sessions', 'calendar-clock', '/mentors/sessions') }}
         {{ nav_item('communities', 'Communities', 'users', '/communities/') }}
+        {{ nav_item('sop', 'SOP / CV generator', 'sparkles', '/sop/') }}
+        {{ nav_item('reviews', 'Mentor reviews', 'clipboard-check', '/reviews/') }}
       </div>
 
     {% elif role == 'professor' %}
@@ -87,6 +89,7 @@
       <div class="flex flex-col gap-1">
         {{ nav_item('dashboard', 'Dashboard', 'layout-dashboard', '/dashboard/') }}
         {{ nav_item('profile', 'Mentor profile', 'user', '/profile/') }}
+        {{ nav_item('review_queue', 'Review queue', 'inbox', '/reviews/mentor', False, mentor_review_waiting) }}
       </div>
       <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Mentoring</div>
