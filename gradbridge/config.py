@@ -23,3 +23,11 @@ class Config:
     # AI SOP / LOM / CV generator (Google Gemini API key from https://aistudio.google.com/apikey)
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
     GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+    # Mentor SOP / CV review payments: bKash Tokenized Checkout (sandbox credentials from developer.bka.sh)
+    BKASH_BASE_URL = os.getenv("BKASH_BASE_URL", "https://tokenized.sandbox.bka.sh/v1.2.0-beta/tokenized/checkout")
+    BKASH_APP_KEY = os.getenv("BKASH_APP_KEY", "")
+    BKASH_APP_SECRET = os.getenv("BKASH_APP_SECRET", "")
+    BKASH_USERNAME = os.getenv("BKASH_USERNAME", "")
+    BKASH_PASSWORD = os.getenv("BKASH_PASSWORD", "")
+    # Largest upload accepted (review files are limited to 5 MB; a little extra for the form itself).
+    MAX_CONTENT_LENGTH = 6 * 1024 * 1024

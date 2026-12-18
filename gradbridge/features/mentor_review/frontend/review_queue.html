@@ -1,0 +1,90 @@
+{% extends "app_base.html" %}
+{% from "review_macros.html" import status_badge, fee_label %}
+{% set active_nav = "review_queue" %}
+{% set page_crumb = "Review queue" %}
+
+{% block title %}Review queue — GradBridge{% endblock %}
+
+{% block content %}
+<section>
+  <h1 class="font-display font-bold text-[28px] sm:text-[32px] tracking-[-0.02em] text-sand-900">Review queue</h1>
+  <p class="mt-1 text-sm text-sand-600">Score students' SOPs and CVs on the 5-part rubric and leave feedback they can act on.</p>
+</section>
+
+{% if unverified %}
+<section class="flex items-start gap-3 rounded-[20px] bg-saffron-50 border border-saffron-200 p-5 text-sm text-saffron-800">
+  <i data-lucide="shield-alert" class="w-5 h-5 shrink-0 text-saffron-600"></i>
+  <p><strong>Your mentor account is waiting for admin verification.</strong> Once an admin verifies you, students can choose you and requests will appear here.</p>
+</section>
+{% else %}
+
+<div class="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-6 items-start">
+  <section class="flex flex-col gap-4">
+    <nav class="flex flex-wrap gap-2" aria-label="Queue tabs">
+      {% for key, t in tabs.items() %}
+      <a href="{{ url_for('reviews.mentor_queue', tab=key) }}"
+         class="h-10 px-4 rounded-full text-sm font-bold inline-flex items-center gap-2 transition {{ 'bg-steel-700 text-white' if tab == key else 'bg-white border border-sand-200 text-sand-700 hover:bg-sand-50' }}">
+        {{ t[0] }}
+        <span class="min-w-[22px] h-[22px] px-1.5 rounded-full text-xs inline-flex items-center justify-center {{ 'bg-white/20' if tab == key else 'bg-sand-100 text-sand-600' }}">{{ counts[key] }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+
+    {% if reviews %}
+    {% for r in reviews %}
+    <article class="bg-white border border-sand-200 rounded-[20px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+      <span class="w-11 h-11 rounded-xl bg-clay-50 text-clay-600 flex items-center justify-center shrink-0">
+        <i data-lucide="{{ 'file-text' if r.doc_kind == 'sop' else 'id-card' }}" class="w-5 h-5"></i>
+      </span>
+      <div class="flex-1 min-w-0">
+        <p class="font-bold text-sand-900 truncate">{{ r.student_name }} · {{ doc_kinds[r.doc_kind] }}</p>
+        <p class="text-sm text-sand-600 truncate">{{ r.filename }}{% if r.scholarship_title %} · {{ r.scholarship_title }}{% endif %}</p>
+        <p class="text-xs text-sand-400 mt-0.5">
+          {% if tab == 'done' %}Reviewed {{ r.reviewed_at.strftime('%d %b %Y') }} · {{ r.total }}/{{ max_total }}
+          {% else %}Submitted {{ r.submitted_at.strftime('%d %b %Y, %H:%M') }}{% endif %}
+          {% if r.fee_bdt %} · paid {{ r.fee_bdt }} BDT{% endif %}
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a href="{{ url_for('reviews.review_file', request_id=r.id) }}" class="h-9 px-3.5 rounded-full border border-sand-300 text-sand-700 hover:bg-sand-50 text-sm font-semibold inline-flex items-center gap-1.5" title="Download file">
+          <i data-lucide="download" class="w-4 h-4"></i><span class="sr-only sm:not-sr-only">File</span>
+        </a>
+        {% if r.status == 'submitted' %}
+        <form method="POST" action="{{ url_for('reviews.mentor_start', request_id=r.id) }}">
+          <button type="submit" class="h-9 px-4 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold inline-flex items-center gap-1.5"><i data-lucide="play" class="w-4 h-4"></i>Start review</button>
+        </form>
+        {% elif r.status == 'in_review' %}
+        <a href="{{ url_for('reviews.mentor_score', request_id=r.id) }}" class="h-9 px-4 rounded-full bg-steel-700 hover:bg-steel-800 text-white text-sm font-bold inline-flex items-center gap-1.5"><i data-lucide="pencil-ruler" class="w-4 h-4"></i>Continue scoring</a>
+        {% else %}
+        <a href="{{ url_for('reviews.review_detail', request_id=r.id) }}" class="h-9 px-4 rounded-full border border-sand-300 text-sand-700 hover:bg-sand-50 text-sm font-semibold inline-flex items-center">View</a>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+    {% else %}
+    <div class="bg-white border border-dashed border-sand-300 rounded-[20px] p-8 text-center text-sm text-sand-600">
+      {% if tab == 'waiting' %}No new requests. Students who pick you will appear here.{% elif tab == 'in_review' %}Nothing in progress.{% else %}No finished reviews yet.{% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  <aside class="bg-steel-700 text-white rounded-[24px] p-6 flex flex-col gap-4">
+    <h2 class="font-display font-bold text-lg inline-flex items-center gap-2"><i data-lucide="wallet" class="w-5 h-5 text-saffron-300"></i>My review fee</h2>
+    <form method="POST" action="{{ url_for('reviews.mentor_fee') }}" class="flex flex-col gap-3">
+      <label class="text-sm text-steel-100" for="fee_bdt">Fee per review (BDT) — 0 means free</label>
+      <div class="flex items-center gap-2">
+        <input id="fee_bdt" name="fee_bdt" type="number" min="{{ fee_min }}" max="{{ fee_max }}" step="1" value="{{ settings.fee_bdt }}"
+               class="w-full px-3.5 py-2.5 rounded-xl bg-steel-600 border border-steel-500 text-white text-sm focus:outline-none focus:ring-2 focus:ring-saffron-300">
+        <span class="text-sm font-bold text-steel-100">BDT</span>
+      </div>
+      <label class="flex items-center gap-2 text-sm text-steel-100 cursor-pointer">
+        <input type="checkbox" name="accepting" {% if settings.accepting %}checked{% endif %} class="w-4 h-4 accent-saffron-400">
+        Accept new review requests
+      </label>
+      <button type="submit" class="h-10 rounded-full bg-saffron-400 hover:bg-saffron-500 text-sand-900 text-sm font-bold">Save</button>
+      <p class="text-xs text-steel-200">Students currently see: <strong class="text-white">{{ fee_label(settings.fee_bdt) }}</strong>. Paid fees are collected through bKash (sandbox) before the request reaches you.</p>
+    </form>
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

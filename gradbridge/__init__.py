@@ -14,6 +14,7 @@ from .features.communities import communities_bp
 from .features.checker import checker_bp
 from .features.budget_planner import budget_bp
 from .features.sop_generator import sop_bp
+from .features.mentor_review import review_bp
 
 
 
@@ -40,4 +41,5 @@ def create_app():
     app.register_blueprint(checker_bp)
     app.register_blueprint(budget_bp)
     app.register_blueprint(sop_bp)
+    app.register_blueprint(review_bp)
     return app

@@ -1,0 +1,54 @@
+{% extends "app_base.html" %}
+{% from "review_macros.html" import status_badge, fee_label %}
+{% set active_nav = "reviews" %}
+{% set page_crumb = "Mentor reviews" %}
+
+{% block title %}Mentor reviews — GradBridge{% endblock %}
+
+{% block content %}
+<section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <h1 class="font-display font-bold text-[28px] sm:text-[32px] tracking-[-0.02em] text-sand-900">Mentor reviews</h1>
+    <p class="mt-1 text-sm text-sand-600">Send your SOP or CV to an alumni mentor. They score it on a 5-part rubric and tell you what to improve.</p>
+  </div>
+  <a href="{{ url_for('reviews.new_review') }}"
+     class="h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-sm font-bold inline-flex items-center gap-2 transition self-start sm:self-auto">
+    <i data-lucide="upload" class="w-4 h-4"></i><span>New review</span>
+  </a>
+</section>
+
+{% if reviews %}
+<section class="flex flex-col gap-3">
+  {% for r in reviews %}
+  <a href="{{ url_for('reviews.review_detail', request_id=r.id) }}"
+     class="group bg-white border border-sand-200 rounded-[20px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 hover:border-clay-300 hover:shadow-lift transition">
+    <span class="w-11 h-11 rounded-xl bg-clay-50 text-clay-600 flex items-center justify-center shrink-0">
+      <i data-lucide="{{ 'file-text' if r.doc_kind == 'sop' else 'id-card' }}" class="w-5 h-5"></i>
+    </span>
+    <div class="flex-1 min-w-0">
+      <p class="font-bold text-sand-900 group-hover:text-clay-700 truncate">{{ doc_kinds[r.doc_kind] }} · {{ r.filename }}</p>
+      <p class="text-sm text-sand-600 truncate">
+        Mentor: {{ r.mentor_name }}{% if r.scholarship_title %} · {{ r.scholarship_title }}{% endif %} · {{ fee_label(r.fee_bdt) }}
+      </p>
+      <p class="text-xs text-sand-400 mt-0.5">Sent {{ r.created_at.strftime('%d %b %Y') }}</p>
+    </div>
+    <div class="flex items-center gap-3 shrink-0">
+      {% if r.status == 'reviewed' %}
+      <span class="text-sm font-bold text-moss-700 tabular-nums">{{ r.total }}/{{ max_total }}</span>
+      {% endif %}
+      {{ status_badge(r) }}
+    </div>
+  </a>
+  {% endfor %}
+</section>
+{% else %}
+<section class="bg-white border border-dashed border-sand-300 rounded-[24px] p-10 flex flex-col items-center text-center gap-3">
+  <span class="w-14 h-14 rounded-2xl bg-clay-50 text-clay-500 flex items-center justify-center"><i data-lucide="clipboard-check" class="w-7 h-7"></i></span>
+  <h2 class="font-display font-bold text-xl text-sand-900">No reviews yet</h2>
+  <p class="max-w-md text-sm text-sand-600">Upload your SOP or CV as a PDF or Word file and choose a verified alumni mentor to review it.</p>
+  <a href="{{ url_for('reviews.new_review') }}" class="mt-2 h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold inline-flex items-center gap-2 transition">
+    <i data-lucide="upload" class="w-4 h-4"></i><span>Request my first review</span>
+  </a>
+</section>
+{% endif %}
+{% endblock %}

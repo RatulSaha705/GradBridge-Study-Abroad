@@ -1,0 +1,157 @@
+{% extends "app_base.html" %}
+{% from "review_macros.html" import status_badge, fee_label, file_size %}
+{% set active_nav = "reviews" if is_owner else "review_queue" %}
+{% set page_crumb = "Review" %}
+
+{% block title %}{{ doc_kinds[r.doc_kind] }} review — GradBridge{% endblock %}
+
+{% block content %}
+<section class="flex flex-col gap-2">
+  {% if is_owner %}
+  <a href="{{ url_for('reviews.my_reviews') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-600 hover:underline self-start"><i data-lucide="arrow-left" class="w-4 h-4"></i> My reviews</a>
+  {% else %}
+  <a href="{{ url_for('reviews.mentor_queue', tab='done') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-600 hover:underline self-start"><i data-lucide="arrow-left" class="w-4 h-4"></i> Review queue</a>
+  {% endif %}
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h1 class="font-display font-bold text-[26px] sm:text-[30px] tracking-[-0.02em] text-sand-900">{{ doc_kinds[r.doc_kind] }} review</h1>
+      <p class="text-sm text-sand-600">
+        {% if is_owner %}Mentor: <strong class="text-sand-800">{{ r.mentor_name }}</strong>{% else %}Student: <strong class="text-sand-800">{{ r.student_name }}</strong>{% endif %}
+        {% if r.scholarship_title %} · {{ r.scholarship_title }}{% endif %} · {{ fee_label(r.fee_bdt) }}
+      </p>
+    </div>
+    {{ status_badge(r) }}
+  </div>
+</section>
+
+{# Progress timeline #}
+{% if r.status != 'cancelled' %}
+<section class="bg-white border border-sand-200 rounded-[20px] p-5">
+  {% set order = ['awaiting_payment'] + timeline %}
+  {% set current = order.index(r.status) %}
+  <ol class="grid grid-cols-3 gap-2">
+    {% for key in timeline %}
+    {% set idx = order.index(key) %}
+    {% set done = current >= idx %}
+    <li class="flex flex-col gap-2">
+      <span class="h-1.5 rounded-full {{ 'bg-clay-500' if done else 'bg-sand-200' }}"></span>
+      <span class="flex items-center gap-1.5 text-xs sm:text-sm font-bold {{ 'text-sand-900' if done else 'text-sand-400' }}">
+        <i data-lucide="{{ statuses[key].icon }}" class="w-4 h-4 {{ 'text-clay-600' if done else 'text-sand-300' }}"></i>{{ statuses[key].label }}
+      </span>
+      <span class="text-[11px] text-sand-500">
+        {% if key == 'submitted' and r.submitted_at %}{{ r.submitted_at.strftime('%d %b, %H:%M') }}
+        {% elif key == 'in_review' and r.started_at %}{{ r.started_at.strftime('%d %b, %H:%M') }}
+        {% elif key == 'reviewed' and r.reviewed_at %}{{ r.reviewed_at.strftime('%d %b, %H:%M') }}{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 items-start">
+  <div class="flex flex-col gap-6">
+
+    {# Payment #}
+    {% if r.status == 'awaiting_payment' and is_owner %}
+    <section class="bg-white border-[1.5px] border-saffron-300 rounded-[24px] p-6 flex flex-col sm:flex-row sm:items-center gap-4">
+      <span class="w-12 h-12 rounded-2xl bg-[#E2136E] text-white font-black text-lg flex items-center justify-center shrink-0" aria-hidden="true">b</span>
+      <div class="flex-1">
+        <h2 class="font-display font-bold text-lg text-sand-900">Pay {{ r.fee_bdt }} BDT with bKash</h2>
+        <p class="text-sm text-sand-600">Your file goes to {{ r.mentor_name }} as soon as the payment is confirmed.
+          {% if r.payment and r.payment.status in ['failed', 'cancelled'] %}<span class="block mt-1 font-semibold text-brick-700">Your last attempt was {{ r.payment.status }}. You can try again.</span>{% endif %}
+        </p>
+        {% if not bkash_ready %}<p class="mt-1 text-xs font-semibold text-brick-700">bKash payments are not set up on this server yet (missing BKASH_* settings).</p>{% endif %}
+      </div>
+      <form method="POST" action="{{ url_for('reviews.pay_review', request_id=r.id) }}">
+        <button type="submit" {% if not bkash_ready %}disabled{% endif %}
+                class="h-11 px-6 rounded-full bg-[#E2136E] hover:bg-[#C40F5F] disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-bold inline-flex items-center gap-2 transition">
+          <i data-lucide="wallet" class="w-4 h-4"></i> Pay with bKash
+        </button>
+      </form>
+    </section>
+    {% endif %}
+
+    {# Result #}
+    {% if r.status == 'reviewed' %}
+    <section class="bg-white border border-sand-200 rounded-[24px] p-6 flex flex-col gap-5">
+      <div class="flex items-center gap-4">
+        <div class="w-20 h-20 rounded-full flex items-center justify-center shrink-0"
+             style="background: conic-gradient(#B9532E {{ r.total_pct * 3.6 }}deg, #F3EBDD 0deg);">
+          <span class="w-[66px] h-[66px] rounded-full bg-white flex flex-col items-center justify-center">
+            <span class="font-display font-extrabold text-xl text-sand-900 tabular-nums leading-none">{{ r.total }}</span>
+            <span class="text-[11px] text-sand-500">/ {{ max_total }}</span>
+          </span>
+        </div>
+        <div>
+          <h2 class="font-display font-bold text-xl text-sand-900">Rubric scores</h2>
+          <p class="text-sm text-sand-600">Reviewed by {{ r.mentor_name }} on {{ r.reviewed_at.strftime('%d %b %Y') }}</p>
+        </div>
+      </div>
+      <ul class="flex flex-col gap-4">
+        {% for key, label, hint in rubric %}
+        {% set s = r.scores[key] %}
+        <li>
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="text-sm font-bold text-sand-800">{{ label }} <span class="font-normal text-xs text-sand-400">· {{ hint }}</span></span>
+            <span class="text-sm font-bold tabular-nums {{ 'text-moss-700' if s >= 8 else ('text-saffron-700' if s >= 5 else 'text-brick-700') }}">{{ s }}/10</span>
+          </div>
+          <div class="mt-1.5 h-2.5 rounded-full bg-sand-100 overflow-hidden">
+            <div class="h-full rounded-full {{ 'bg-moss-500' if s >= 8 else ('bg-saffron-400' if s >= 5 else 'bg-brick-500') }}" style="width: {{ s * 10 }}%"></div>
+          </div>
+          {% if r.criterion_comments and r.criterion_comments[key] %}
+          <p class="mt-1.5 text-sm text-sand-700">{{ r.criterion_comments[key] }}</p>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="rounded-2xl bg-sand-50 border border-sand-200 p-4">
+        <h3 class="text-sm font-bold text-sand-800 mb-1.5 inline-flex items-center gap-1.5"><i data-lucide="message-square-text" class="w-4 h-4 text-clay-600"></i>Overall feedback</h3>
+        <p class="text-sm text-sand-800 whitespace-pre-line leading-relaxed">{{ r.overall_feedback }}</p>
+      </div>
+    </section>
+    {% elif r.status in ['submitted', 'in_review'] %}
+    <section class="bg-white border border-sand-200 rounded-[24px] p-6 text-sm text-sand-700 flex items-start gap-3">
+      <i data-lucide="hourglass" class="w-5 h-5 text-teal-600 shrink-0"></i>
+      <p>{% if r.status == 'submitted' %}Waiting for {{ r.mentor_name }} to start the review.{% else %}{{ r.mentor_name }} is reviewing your file now.{% endif %}
+        Scores and feedback will appear here when the review is finished.</p>
+    </section>
+    {% elif r.status == 'cancelled' %}
+    <section class="bg-white border border-sand-200 rounded-[24px] p-6 text-sm text-sand-600">This request was cancelled and its file deleted.</section>
+    {% endif %}
+  </div>
+
+  <aside class="flex flex-col gap-4">
+    {% if r.status != 'cancelled' %}
+    <section class="bg-white border border-sand-200 rounded-[20px] p-5 flex flex-col gap-3">
+      <h2 class="text-sm font-bold text-sand-800">File</h2>
+      <a href="{{ url_for('reviews.review_file', request_id=r.id) }}" class="flex items-center gap-3 rounded-xl border border-sand-200 p-3 hover:bg-sand-50 transition">
+        <i data-lucide="{{ 'file-type' if r.content_type == 'application/pdf' else 'file-text' }}" class="w-5 h-5 text-clay-600 shrink-0"></i>
+        <span class="flex-1 min-w-0"><span class="block text-sm font-semibold text-sand-900 truncate">{{ r.filename }}</span><span class="block text-xs text-sand-500">{{ file_size(r.size) }}</span></span>
+        <i data-lucide="download" class="w-4 h-4 text-sand-500"></i>
+      </a>
+    </section>
+    {% endif %}
+    {% if r.note %}
+    <section class="bg-white border border-sand-200 rounded-[20px] p-5">
+      <h2 class="text-sm font-bold text-sand-800 mb-1.5">Note to the mentor</h2>
+      <p class="text-sm text-sand-700 whitespace-pre-line">{{ r.note }}</p>
+    </section>
+    {% endif %}
+    {% if r.payment and r.payment.status == 'completed' %}
+    <section class="bg-white border border-sand-200 rounded-[20px] p-5 text-sm flex flex-col gap-1">
+      <h2 class="font-bold text-sand-800 inline-flex items-center gap-1.5"><i data-lucide="receipt" class="w-4 h-4 text-moss-600"></i>Payment received</h2>
+      <p class="text-sand-700">{{ r.payment.amount }} BDT via bKash (sandbox)</p>
+      <p class="text-xs text-sand-500">trxID <span class="font-mono font-semibold text-sand-700">{{ r.payment.trxID }}</span> · invoice {{ r.payment.invoice }}</p>
+    </section>
+    {% endif %}
+    {% if is_owner and (r.status == 'awaiting_payment' or (r.status == 'submitted' and not r.fee_bdt)) %}
+    <form method="POST" action="{{ url_for('reviews.cancel_review', request_id=r.id) }}" onsubmit="return confirm('Cancel this review request? Your uploaded file will be deleted.')">
+      <button type="submit" class="w-full h-10 rounded-full border-[1.5px] border-brick-200 text-brick-700 hover:bg-brick-50 text-sm font-semibold inline-flex items-center justify-center gap-2 transition">
+        <i data-lucide="x" class="w-4 h-4"></i> Cancel request
+      </button>
+    </form>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
