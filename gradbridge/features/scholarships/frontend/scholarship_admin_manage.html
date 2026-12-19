@@ -17,10 +17,11 @@
       <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">Scholarship catalog management</h1>
       <p class="text-sm text-sand-500 mt-1">Publish, edit and archive listings, and review suggestions from verified mentors.</p>
     </div>
-    <a href="{{ url_for('scholarships.admin_sync') }}" class="h-[46px] px-[22px] rounded-full bg-white border-[1.5px] border-sand-200 hover:border-teal-600 text-sand-900 text-[15px] font-semibold inline-flex items-center gap-2 transition">
+    <button type="button" id="sync-all-btn" data-one-click-tool title="Read every published scholarship's official page and update its details"
+            class="h-[46px] px-[22px] rounded-full bg-white border-[1.5px] border-sand-200 hover:border-teal-600 text-sand-900 text-[15px] font-semibold inline-flex items-center gap-2 transition disabled:opacity-60">
       <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-      Update center
-    </a>
+      <span>Sync all scholarships</span>
+    </button>
     <a href="{{ url_for('scholarships.admin_create') }}" class="h-[46px] px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
       <i data-lucide="plus" class="w-4 h-4"></i>
       Publish scholarship
@@ -44,6 +45,10 @@
       </div>
     </div>
   {% endif %}
+
+  {% include "scholarship_sync_panel.html" %}
+
+  {% include "scholarship_auto_discover_panel.html" %}
 
   <!-- Import from official URL -->
   <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-3">
@@ -154,6 +159,9 @@
               <td class="py-3.5 pl-[22px] pr-4">
                 <p class="font-bold text-sand-900">{{ s.title }}</p>
                 <p class="text-xs text-sand-500">{{ s.institution }} &middot; Verified {{ s.last_verification_date }}</p>
+                {% if s.last_check_result %}
+                  <p class="text-xs {{ 'text-brick-500' if s.last_check_result.startswith('Skipped') else 'text-moss-700' if s.last_check_result.startswith('Updated') else 'text-sand-500' }}">Last sync: {{ s.last_check_result }}</p>
+                {% endif %}
               </td>
               <td class="py-3.5 px-4">
                 <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white {{ country_bg.get(s.destination, 'bg-steel-700') }}">{{ s.destination }}</span>

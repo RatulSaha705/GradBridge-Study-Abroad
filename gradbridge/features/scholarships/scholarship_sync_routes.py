@@ -1,54 +1,61 @@
-from flask import render_template, request, redirect, url_for, flash
-from ...auth_utils import role_required, get_current_user, log_activity
+"""JSON routes for the two one-click tools on the admin catalog page.
+
+The page's JavaScript calls "start" once, then "step" again and again.
+Each step does one small job, so no request runs into Vercel's time limit.
+"""
+
+from flask import current_app, jsonify
+
+from ...auth_utils import get_current_user, log_activity, role_required
 from . import scholarships_bp
-from .scholarship_constants import APPROVED_DESTINATIONS
-from .scholarship_sync_service import (
-    list_sources, add_source, delete_source, import_source,
-    recheck_scholarship, scholarships_for_recheck,
-)
+from .scholarship_discovery import run_step, start_run
+from .scholarship_sync_service import start_sync, sync_step
 
 
-@scholarships_bp.route("/admin/sync")
+# ------------------------------------------------------------ Find scholarships automatically
+
+@scholarships_bp.route("/admin/discover/start", methods=["POST"])
 @role_required("admin")
-def admin_sync():
-    return render_template(
-        "scholarship_admin_sync.html",
-        sources=list_sources(),
-        scholarships=scholarships_for_recheck(),
-        destinations=APPROVED_DESTINATIONS,
-    )
-
-
-@scholarships_bp.route("/admin/sync/sources", methods=["POST"])
-@role_required("admin")
-def admin_sync_add_source():
+def admin_auto_start():
     admin = get_current_user()
-    error = add_source(request.form.get("url", ""), request.form.get("country", ""), admin["email"])
-    flash(error or "Link added to the source list.", "error" if error else "success")
-    return redirect(url_for("scholarships.admin_sync"))
+    log_activity("scholarship_auto_discovery", admin["email"], "Started automatic scholarship search")
+    return jsonify({"run_id": start_run(admin["email"])})
 
 
-@scholarships_bp.route("/admin/sync/sources/<source_id>/delete", methods=["POST"])
+@scholarships_bp.route("/admin/discover/<run_id>/step", methods=["POST"])
 @role_required("admin")
-def admin_sync_delete_source(source_id):
-    delete_source(source_id)
-    flash("Link removed.", "success")
-    return redirect(url_for("scholarships.admin_sync"))
+def admin_auto_step(run_id):
+    try:
+        result = run_step(run_id)
+    except Exception:
+        current_app.logger.exception("Scholarship discovery step failed")
+        result = {"done": True, "wait": 0,
+                  "message": "Stopped because of an unexpected error. Click the button again to continue."}
+    if result["done"]:
+        log_activity("scholarship_auto_discovery", get_current_user()["email"], result["message"][:120])
+    return jsonify(result)
 
 
-@scholarships_bp.route("/admin/sync/sources/<source_id>/import", methods=["POST"])
+# ------------------------------------------------------------ Sync all published scholarships
+
+@scholarships_bp.route("/admin/sync/start", methods=["POST"])
 @role_required("admin")
-def admin_sync_import(source_id):
-    category, message = import_source(source_id)
-    log_activity("scholarship_source_import", get_current_user()["email"], message[:120])
-    flash(message, category)
-    return redirect(url_for("scholarships.admin_sync"))
+def admin_sync_start():
+    admin = get_current_user()
+    run_id, total = start_sync(admin["email"])
+    log_activity("scholarship_sync", admin["email"], f"Started sync of {total} published scholarships")
+    return jsonify({"run_id": run_id, "total": total})
 
 
-@scholarships_bp.route("/admin/sync/recheck/<scholarship_id>", methods=["POST"])
+@scholarships_bp.route("/admin/sync/<run_id>/step", methods=["POST"])
 @role_required("admin")
-def admin_sync_recheck(scholarship_id):
-    category, message = recheck_scholarship(scholarship_id)
-    log_activity("scholarship_recheck", get_current_user()["email"], message[:120])
-    flash(message, category)
-    return redirect(url_for("scholarships.admin_sync"))
+def admin_sync_step(run_id):
+    try:
+        result = sync_step(run_id)
+    except Exception:
+        current_app.logger.exception("Scholarship sync step failed")
+        result = {"done": True, "wait": 0,
+                  "message": "Sync stopped because of a server problem. Click Sync again to finish the rest."}
+    if result["done"]:
+        log_activity("scholarship_sync", get_current_user()["email"], result["message"][:120])
+    return jsonify(result)

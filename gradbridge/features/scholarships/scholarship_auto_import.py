@@ -34,6 +34,10 @@ class AutoImportError(RuntimeError):
     """A problem with a simple message that is safe to show to the admin."""
 
 
+class GeminiLimitError(AutoImportError):
+    """Gemini's free-tier limit was hit. Wait and try the same item again."""
+
+
 # ---------------------------------------------------------------- 1. Download the page
 
 def _allowed_by_robots(url: str) -> bool:
@@ -132,7 +136,7 @@ def _response_text(data: dict) -> str:
     return "".join(parts)
 
 
-def _ask_gemini(prompt: str) -> dict:
+def _ask_gemini(prompt: str, system: str = SYSTEM_INSTRUCTION) -> dict:
     api_key = (current_app.config.get("GEMINI_API_KEY") or "").strip()
     if not api_key:
         raise AutoImportError("GEMINI_API_KEY is missing in the .env file.")
@@ -144,7 +148,7 @@ def _ask_gemini(prompt: str) -> dict:
             GENERATE_CONTENT_URL.format(model=model),
             headers=headers,
             json={
-                "system_instruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
+                "system_instruction": {"parts": [{"text": system}]},
                 "contents": [{"role": "user", "parts": [{"text": prompt}]}],
                 "generationConfig": {
                     "temperature": 0,
@@ -160,7 +164,7 @@ def _ask_gemini(prompt: str) -> dict:
                 headers=headers,
                 json={
                     "model": model,
-                    "system_instruction": SYSTEM_INSTRUCTION,
+                    "system_instruction": system,
                     "input": prompt,
                     "store": False,
                     "generation_config": {"max_output_tokens": 4096},
@@ -171,7 +175,9 @@ def _ask_gemini(prompt: str) -> dict:
         raise AutoImportError("Could not reach Gemini. Try again in a minute.")
 
     if resp.status_code == 429:
-        raise AutoImportError("Gemini free-tier limit reached. Wait a minute and try again.")
+        raise GeminiLimitError("Gemini free-tier limit reached. Wait a minute and try again.")
+    if resp.status_code in (500, 503):
+        raise GeminiLimitError("Gemini is busy right now. Wait a minute and try again.")
     if resp.status_code != 200:
         raise AutoImportError(f"Gemini returned error {resp.status_code}. Check GEMINI_API_KEY and GEMINI_MODEL.")
 
