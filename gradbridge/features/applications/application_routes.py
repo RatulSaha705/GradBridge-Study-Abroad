@@ -139,7 +139,50 @@ def applications_list():
         if best.get("attention_score", 0) > 0:
             top_attention_id = best["id"]
 
-    programs, scholarships = _published_catalog_options()
+    # Pre-fill form when redirected from Programs or Scholarships tabs
+    prefill = {}
+    db = get_db()
+    req_program_id = (request.args.get("program_id") or "").strip()
+    req_scholarship_id = (request.args.get("scholarship_id") or "").strip()
+
+    if req_program_id and ObjectId.is_valid(req_program_id):
+        prog = db.programs.find_one({"_id": ObjectId(req_program_id)})
+        if prog:
+            prefill = {
+                "source_label": "Programs directory",
+                "program_id": str(prog["_id"]),
+                "program_name": prog.get("program_name", ""),
+                "university": prog.get("institution_name") or prog.get("institution") or "",
+                "country": prog.get("country", ""),
+                "degree_level": prog.get("degree_level", ""),
+                "intake": prog.get("intake", ""),
+                "deadline": str(prog.get("deadline") or "")[:10],
+                "portal_url": prog.get("source_url", ""),
+                "scholarship_id": "",
+                "scholarship_title": "",
+            }
+
+    if req_scholarship_id and ObjectId.is_valid(req_scholarship_id):
+        sch = db.scholarships.find_one({"_id": ObjectId(req_scholarship_id)})
+        if sch:
+            deg = sch.get("degree_level", "")
+            if isinstance(deg, list):
+                deg = ", ".join(str(x) for x in deg if x)
+            raw_deadline = str(sch.get("deadline") or "").strip()
+            iso_deadline = raw_deadline[:10] if len(raw_deadline) >= 10 and raw_deadline[4] == "-" else ""
+
+            prefill.update({
+                "source_label": prefill.get("source_label") or "Scholarship catalog",
+                "scholarship_id": str(sch["_id"]),
+                "scholarship_title": sch.get("title", ""),
+                "program_name": prefill.get("program_name") or sch.get("title", ""),
+                "university": prefill.get("university") or sch.get("institution", ""),
+                "country": prefill.get("country") or sch.get("destination", ""),
+                "degree_level": prefill.get("degree_level") or deg,
+                "intake": prefill.get("intake") or sch.get("intake", ""),
+                "deadline": prefill.get("deadline") or iso_deadline,
+                "portal_url": prefill.get("portal_url") or sch.get("official_url", ""),
+            })
 
     return render_template(
         "applications_list.html",
@@ -154,8 +197,8 @@ def applications_list():
             "due_30": due_30_count,
             "missing_docs": missing_docs_total,
         },
-        programs=programs,
-        scholarships=scholarships,
+        prefill=prefill,
+        open_new_form=bool(prefill),
         statuses=APPLICATION_STATUSES,
     )
 
