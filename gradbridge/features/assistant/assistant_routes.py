@@ -3,6 +3,7 @@ from ...auth_utils import role_required, get_current_user, log_activity
 from . import assistant_bp
 from .assistant_constants import (
     LANGUAGES,
+    SUGGESTED_QUESTIONS,
     QUESTION_TEMPLATES,
     PRIVACY_REFUSAL_MESSAGES,
     is_private_or_prediction_question,
@@ -34,8 +35,8 @@ def _render_assistant_page(
     user: dict,
     active_session: dict,
     sessions: list[dict],
-    selected_record_key: str = "",
-    selected_template: str = "deadlines",
+    selected_record_key: str = "catalog:all",
+    selected_template: str = "open",
     selected_language: str = "en",
     question_value: str = "",
     fallback_notice: str = "",
@@ -47,19 +48,11 @@ def _render_assistant_page(
     usage = get_daily_usage(student_id)
 
     if not selected_record_key:
-        if catalog_choices["scholarships"]:
-            selected_record_key = catalog_choices["scholarships"][0]["key"]
-        elif catalog_choices["programs"]:
-            selected_record_key = catalog_choices["programs"][0]["key"]
-
+        selected_record_key = "catalog:all"
     if selected_template not in QUESTION_TEMPLATES:
-        selected_template = "deadlines"
+        selected_template = "open"
     if selected_language not in LANGUAGES:
         selected_language = "en"
-
-    if not question_value:
-        tpl = QUESTION_TEMPLATES[selected_template]
-        question_value = tpl["bn_prompt"] if selected_language == "bn" else tpl["en_prompt"]
 
     return render_template(
         "assistant.html",
@@ -68,6 +61,7 @@ def _render_assistant_page(
         active_session=active_session,
         messages=messages,
         catalog_choices=catalog_choices,
+        suggested_questions=SUGGESTED_QUESTIONS,
         templates=QUESTION_TEMPLATES,
         languages=LANGUAGES,
         usage=usage,
@@ -92,12 +86,14 @@ def assistant_home():
     else:
         active = sessions[0]
 
-    # Allow deep-linking from Scholarship/Program detail pages
-    pre_record = ""
+    # Deep-link from Scholarship, Program, or Professor detail pages
+    pre_record = request.args.get("focus", "").strip() or "catalog:all"
     if request.args.get("scholarship_id"):
         pre_record = f"scholarship:{request.args.get('scholarship_id').strip()}"
     elif request.args.get("program_id"):
         pre_record = f"program:{request.args.get('program_id').strip()}"
+    elif request.args.get("professor_id"):
+        pre_record = f"professor:{request.args.get('professor_id').strip()}"
 
     return _render_assistant_page(
         user, active, sessions, selected_record_key=pre_record
@@ -115,7 +111,11 @@ def assistant_session_view(session_id):
         return redirect(url_for("assistant.assistant_home"))
 
     sessions = list_student_sessions(student_id)
-    return _render_assistant_page(user, active, sessions)
+    focus = request.args.get("focus", "").strip() or "catalog:all"
+    lang = request.args.get("lang", "en").strip()
+    return _render_assistant_page(
+        user, active, sessions, selected_record_key=focus, selected_language=lang
+    )
 
 
 @assistant_bp.route("/assistant/sessions/new", methods=["POST"])
@@ -161,24 +161,26 @@ def assistant_ask(session_id):
         flash("Assistant session not found.", "error")
         return redirect(url_for("assistant.assistant_home"))
 
-    record_key = request.form.get("record_key", "").strip()
-    template_key = request.form.get("template_key", "deadlines").strip()
+    record_key = request.form.get("record_key", "catalog:all").strip() or "catalog:all"
+    template_key = request.form.get("template_key", "open").strip() or "open"
     language = request.form.get("language", "en").strip()
     question = request.form.get("question", "").strip()
 
     if template_key not in QUESTION_TEMPLATES:
-        template_key = "deadlines"
+        template_key = "open"
     if language not in LANGUAGES:
         language = "en"
     tpl = QUESTION_TEMPLATES[template_key]
+
     if not question:
-        question = tpl["bn_prompt"] if language == "bn" else tpl["en_prompt"]
+        flash("Please type a question or click one of the suggested prompts.", "warning")
+        return redirect(url_for("assistant.assistant_session_view", session_id=session_id, focus=record_key, lang=language))
 
     # 1. Retrieve ONLY approved public catalog fields + FAQ passages from MongoDB
-    ctx = retrieve_approved_context(record_key, faq_category=tpl["faq_category"])
+    ctx = retrieve_approved_context(record_key, faq_category=tpl["faq_category"], query_text=question)
     if not ctx:
-        flash("Please select an approved published scholarship or program.", "warning")
-        return redirect(url_for("assistant.assistant_session_view", session_id=session_id))
+        flash("No published catalog records found to answer from.", "warning")
+        return redirect(url_for("assistant.assistant_session_view", session_id=session_id, focus=record_key, lang=language))
 
     # 2. Guardrail: never evaluate private student profiles, review documents, or admission odds
     if is_private_or_prediction_question(question):
@@ -197,7 +199,7 @@ def assistant_ask(session_id):
             is_insufficient=True,
             from_cache=False,
         )
-        return redirect(url_for("assistant.assistant_session_view", session_id=session_id))
+        return redirect(url_for("assistant.assistant_session_view", session_id=session_id, focus=record_key, lang=language))
 
     # 3. Check response cache first (repeated questions never consume daily quota)
     cache_key = build_cache_key(
@@ -220,7 +222,7 @@ def assistant_ask(session_id):
             is_insufficient=bool(cached.get("is_insufficient")),
             from_cache=True,
         )
-        return redirect(url_for("assistant.assistant_session_view", session_id=session_id))
+        return redirect(url_for("assistant.assistant_session_view", session_id=session_id, focus=record_key, lang=language))
 
     # 4. Enforce daily per-user request cap -> ordinary catalog search fallback
     usage = get_daily_usage(student_id)
@@ -249,6 +251,7 @@ def assistant_ask(session_id):
             template_label=tpl["label"],
             generic_question=question,
             language=language,
+            is_discovery=bool(ctx.get("is_discovery")),
         )
     except AssistantGeminiError as exc:
         sessions = list_student_sessions(student_id)
@@ -283,7 +286,7 @@ def assistant_ask(session_id):
         from_cache=False,
     )
     log_activity("Asked Gemini assistant", user["email"], ctx["primary_title"])
-    return redirect(url_for("assistant.assistant_session_view", session_id=session_id))
+    return redirect(url_for("assistant.assistant_session_view", session_id=session_id, focus=record_key, lang=language))
 
 
 @assistant_bp.route("/assistant/messages/<message_id>/refresh", methods=["POST"])
@@ -298,8 +301,8 @@ def assistant_refresh_stale(message_id):
         return redirect(url_for("assistant.assistant_home"))
 
     session_id = msg["session_id"]
-    tpl = QUESTION_TEMPLATES.get(msg["template_key"], QUESTION_TEMPLATES["deadlines"])
-    ctx = retrieve_approved_context(msg["record_key"], faq_category=tpl["faq_category"])
+    tpl = QUESTION_TEMPLATES.get(msg["template_key"], QUESTION_TEMPLATES["open"])
+    ctx = retrieve_approved_context(msg["record_key"], faq_category=tpl["faq_category"], query_text=msg["question"])
     if not ctx:
         flash("The underlying catalog record is no longer published.", "warning")
         return redirect(url_for("assistant.assistant_session_view", session_id=session_id))
@@ -323,6 +326,7 @@ def assistant_refresh_stale(message_id):
                 template_label=tpl["label"],
                 generic_question=msg["question"],
                 language=msg["language"],
+                is_discovery=bool(ctx.get("is_discovery")),
             )
             increment_daily_usage(student_id)
             save_cached_answer(cache_key, answer_text, is_insufficient)
@@ -347,4 +351,4 @@ def assistant_refresh_stale(message_id):
         from_cache=from_cache,
     )
     flash("Answer refreshed from the latest published source record.", "success")
-    return redirect(url_for("assistant.assistant_session_view", session_id=session_id))
+    return redirect(url_for("assistant.assistant_session_view", session_id=session_id, focus=msg["record_key"], lang=msg["language"]))

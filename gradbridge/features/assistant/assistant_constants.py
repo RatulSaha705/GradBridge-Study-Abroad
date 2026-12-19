@@ -7,69 +7,102 @@ LANGUAGES = {
     "bn": {"label": "বাংলা (Bangla)", "short": "বাংলা"},
 }
 
-QUESTION_TEMPLATES = {
-    "deadlines": {
-        "label": "Deadlines & key dates",
-        "faq_category": "deadlines",
-        "en_prompt": "What are the application deadlines, intake, and key dates for this record?",
-        "bn_prompt": "এই স্কলারশিপ বা প্রোগ্রামের আবেদনের শেষ তারিখ, ইনটেক ও গুরুত্বপূর্ণ সময়সূচি কী?",
+# Shown as clickable suggestion chips (users can also type any free-form question)
+SUGGESTED_QUESTIONS = [
+    {
+        "key": "discover",
+        "label": "Best options for CS / AI",
+        "faq_category": "general",
+        "en_prompt": "Which scholarships, programs, or professors with RA roles are available for Computer Science or AI?",
+        "bn_prompt": "কম্পিউটার সায়েন্স বা এআই-এর জন্য কোন কোন স্কলারশিপ, প্রোগ্রাম এবং প্রফেসরের RA পদ আছে?",
     },
-    "eligibility": {
+    {
+        "key": "professors_ra",
+        "label": "Professors & RA roles",
+        "faq_category": "general",
+        "en_prompt": "Which professors have open RA/TA positions or active research grants?",
+        "bn_prompt": "কোন কোন প্রফেসরের বর্তমানে RA/TA পদ বা রিসার্চ গ্রান্ট চালু আছে?",
+    },
+    {
+        "key": "deadlines",
+        "label": "Deadlines & dates",
+        "faq_category": "deadlines",
+        "en_prompt": "What are the application deadlines, intake, and key dates?",
+        "bn_prompt": "আবেদনের শেষ তারিখ, ইনটেক ও গুরুত্বপূর্ণ সময়সূচি কী?",
+    },
+    {
+        "key": "eligibility",
         "label": "Eligibility & requirements",
         "faq_category": "eligibility",
-        "en_prompt": "What are the eligibility criteria, degree, GPA, language, and test requirements?",
-        "bn_prompt": "এই প্রোগ্রাম বা স্কলারশিপের যোগ্যতা, ডিগ্রি, সিজিপিএ ও ভাষাগত শর্তগুলো কী কী?",
+        "en_prompt": "What are the eligibility criteria, GPA, IELTS, and GRE requirements?",
+        "bn_prompt": "যোগ্যতা, সিজিপিএ, IELTS ও GRE শর্তগুলো কী কী?",
     },
-    "funding": {
+    {
+        "key": "funding",
         "label": "Funding coverage",
         "faq_category": "funding",
         "en_prompt": "What funding coverage, tuition details, or stipend information is published?",
-        "bn_prompt": "এতে টিউশন ফি, মাসিক ভাতা বা ফান্ডিং কভারেজ সম্পর্কে প্রকাশিত তথ্য কী?",
+        "bn_prompt": "টিউশন ফি, মাসিক ভাতা বা ফান্ডিং কভারেজ সম্পর্কে প্রকাশিত তথ্য কী?",
     },
-    "steps": {
+    {
+        "key": "steps",
         "label": "Application steps",
         "faq_category": "steps",
         "en_prompt": "What are the published application steps and official portal instructions?",
         "bn_prompt": "আবেদনের ধাপগুলো এবং অফিসিয়াল পোর্টালের নির্দেশনা কী?",
     },
-    "documents": {
+    {
+        "key": "documents",
         "label": "Documents needed",
         "faq_category": "documents",
-        "en_prompt": "What application documents and verifications are mentioned in the published records?",
-        "bn_prompt": "প্রকাশিত রেকর্ড অনুযায়ী আবেদনের জন্য কী কী ডকুমেন্ট প্রয়োজন?",
+        "en_prompt": "What application documents are needed?",
+        "bn_prompt": "আবেদনের জন্য কী কী ডকুমেন্ট প্রয়োজন?",
     },
+]
+
+QUESTION_TEMPLATES = {item["key"]: item for item in SUGGESTED_QUESTIONS}
+QUESTION_TEMPLATES["open"] = {
+    "key": "open",
+    "label": "Open question",
+    "faq_category": "general",
+    "en_prompt": "",
+    "bn_prompt": "",
 }
 
 INSUFFICIENT_MESSAGES = {
     "en": (
-        "GradBridge's published catalog records and FAQs do not contain enough approved "
-        "information to answer this question. Please check the official source page directly."
+        "GradBridge's published catalog records (scholarships, programs, professors, and FAQs) "
+        "do not contain enough approved information to answer this question. "
+        "Please check the official source page or try a broader catalog search."
     ),
     "bn": (
         "এই প্রশ্নের উত্তর দেওয়ার মতো পর্যাপ্ত তথ্য GradBridge-এর প্রকাশিত রেকর্ডে নেই। "
-        "অনুগ্রহ করে অফিসিয়াল পেজ দেখুন।"
+        "অনুগ্রহ করে অফিসিয়াল পেজ দেখুন অথবা ক্যাটালগ সার্চ ব্যবহার করুন।"
     ),
 }
 
 PRIVACY_REFUSAL_MESSAGES = {
     "en": (
-        "This assistant only explains approved public catalog records and FAQs. "
-        "It cannot read your private profile, review your documents, or predict your admission chances."
+        "This assistant only explains and compares approved public catalog records (scholarships, "
+        "programs, professors/RA roles, and FAQs). It cannot read your private profile, review your "
+        "SOP/CV documents, or predict your admission chances. Tell me your target country, degree, or "
+        "research interest and I can list matching public options instead."
     ),
     "bn": (
-        "এই অ্যাসিস্ট্যান্ট শুধুমাত্র GradBridge-এর প্রকাশিত পাবলিক ক্যাটালগ ও FAQ থেকে উত্তর দেয়। "
-        "এটি আপনার ব্যক্তিগত প্রোফাইল, ডকুমেন্ট মূল্যায়ন বা ভর্তির সম্ভাবনা অনুমান করতে পারে না।"
+        "এই অ্যাসিস্ট্যান্ট শুধুমাত্র GradBridge-এর প্রকাশিত পাবলিক ক্যাটালগ (স্কলারশিপ, প্রোগ্রাম, "
+        "প্রফেসর/RA পদ ও FAQ) থেকে তথ্য দেয়। এটি আপনার ব্যক্তিগত প্রোফাইল, SOP/CV মূল্যায়ন বা ভর্তির "
+        "সম্ভাবনা অনুমান করতে পারে না। আপনার পছন্দের দেশ, ডিগ্রি বা রিসার্চ বিষয় জানালে আমি উপযুক্ত অপশনগুলো দেখাতে পারি।"
     ),
 }
 
-# Patterns that indicate the user is asking for private profile evaluation,
-# document review, or admission probability predictions (strictly out of scope).
+# Strictly blocks private profile evaluation, document review, and admission predictions
+# while allowing discovery questions like "what is best for AI in Germany?"
 OUT_OF_SCOPE_PATTERNS = [
     r"\bmy\s+(cgpa|gpa|ielts|gre|toefl|profile|sop|lom|cv|resume|chance|chances|score|scores)\b",
-    r"\b(will i get|can i get|am i eligible|do i qualify|predict my|my admission|admit me|evaluate my|review my)\b",
+    r"\b(will i get|can i get admitted|predict my|my admission|admit me|evaluate my|review my)\b",
     r"\b(chance of getting|chances of admission|odds of admission|acceptance chance)\b",
-    r"(আমার\s*(সিজিপিএ|জিপিএ|প্রোফাইল|আইইএলটিএস|জিআরই|এসওপি|সিভি|ভর্তি|চান্স|সম্ভাবনা))",
-    r"(আমি\s*(কি\s*)?(চান্স|ভর্তি|যোগ্য|পাবো|পাব))",
+    r"(আমার\s*(সিজিপিএ|জিপিএ|প্রোফাইল|আইইএলটিএস|জিআরই|এসওপি|সিভি|ভর্তির সম্ভাবনা|চান্স))",
+    r"(আমি\s*(কি\s*)?(ভর্তি\s*হতে\s*পারব|চান্স\s*পাব))",
 ]
 
 

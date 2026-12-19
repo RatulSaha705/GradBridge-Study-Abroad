@@ -63,7 +63,7 @@
       {% endif %}
     </div>
 
-    <!-- Daily Usage Quota Box (B5-P01) -->
+    <!-- Daily Usage Quota Box -->
     <div class="bg-steel-50 border border-steel-200/70 rounded-2xl p-3.5 text-xs text-steel-700 flex flex-col gap-1.5">
       <div class="flex items-center justify-between font-bold">
         <span>Daily assistant quota</span>
@@ -87,21 +87,28 @@
         Gemini assistant
       </h1>
       <p class="text-sm text-sand-500 mt-1 max-w-2xl leading-relaxed">
-        Answers come only from GradBridge's published records and FAQ, with links to each source. It never reads your private profile, reviews documents, or predicts admission.
+        Explore scholarships, programs, professors &amp; RA roles across GradBridge's published catalog, or focus on one specific record. It never reads your private profile, reviews documents, or predicts admission.
       </p>
     </section>
 
-    <!-- Question Form Card (B5-P01) -->
+    <!-- Flexible Question Form Card -->
     <form method="POST"
           action="{{ url_for('assistant.assistant_ask', session_id=active_session._id_str) }}"
           id="assistant-ask-form"
           class="bg-white border border-sand-200 rounded-[26px] p-5 flex flex-col gap-4">
-      <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.1fr)_180px] gap-3 items-end">
-        <!-- In-scope Scholarship or Program -->
+      <input type="hidden" name="template_key" id="template-key-input" value="{{ selected_template }}">
+
+      <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_190px] gap-3 items-end">
+        <!-- Optional Focus Dropdown (All catalog OR specific Scholarship / Program / Professor) -->
         <div class="flex flex-col gap-1.5">
-          <label for="record-select" class="text-xs font-bold text-sand-700">Scholarship or program</label>
-          <select id="record-select" name="record_key" required
-                  class="px-3 py-2.5 rounded-xl border border-sand-200 text-sm text-sand-900 bg-white focus:border-teal-600 focus:outline-none">
+          <label for="record-select" class="text-xs font-bold text-sand-700">
+            Focus on <span class="font-normal text-sand-400">(optional — leave on All to discover options)</span>
+          </label>
+          <select id="record-select" name="record_key"
+                  class="px-3.5 py-2.5 rounded-xl border border-sand-200 text-sm text-sand-900 bg-white focus:border-teal-600 focus:outline-none">
+            <option value="catalog:all" {% if selected_record_key == 'catalog:all' %}selected{% endif %}>
+              All published catalog — Discover scholarships, programs &amp; professors / RA roles
+            </option>
             {% if catalog_choices.scholarships %}
               <optgroup label="Published Scholarships">
                 {% for item in catalog_choices.scholarships %}
@@ -116,22 +123,13 @@
                 {% endfor %}
               </optgroup>
             {% endif %}
-          </select>
-        </div>
-
-        <!-- Question Template -->
-        <div class="flex flex-col gap-1.5">
-          <label for="template-select" class="text-xs font-bold text-sand-700">Question type</label>
-          <select id="template-select" name="template_key"
-                  class="px-3 py-2.5 rounded-xl border border-sand-200 text-sm text-sand-900 bg-white focus:border-teal-600 focus:outline-none">
-            {% for key, tpl in templates.items() %}
-              <option value="{{ key }}"
-                      data-en="{{ tpl.en_prompt }}"
-                      data-bn="{{ tpl.bn_prompt }}"
-                      {% if selected_template == key %}selected{% endif %}>
-                {{ tpl.label }}
-              </option>
-            {% endfor %}
+            {% if catalog_choices.professors %}
+              <optgroup label="Professors &amp; Research Labs (RA/TA)">
+                {% for item in catalog_choices.professors %}
+                  <option value="{{ item.key }}" {% if selected_record_key == item.key %}selected{% endif %}>{{ item.label }}</option>
+                {% endfor %}
+              </optgroup>
+            {% endif %}
           </select>
         </div>
 
@@ -151,16 +149,30 @@
         </div>
       </div>
 
-      <!-- Editable Generic Question + Ask Button -->
+      <!-- Free-form Question Input + Ask Button -->
       <div class="flex flex-col sm:flex-row gap-2.5">
         <input id="question-input" type="text" name="question" value="{{ question_value }}" maxlength="320" required
-               placeholder="Ask a catalog question about requirements, funding, deadlines, or application steps..."
-               class="flex-1 px-4 py-3 rounded-xl border border-sand-200 bg-white text-sm text-sand-900 focus:border-teal-600 focus:outline-none">
+               placeholder="Ask anything — e.g. Which scholarships or professors with RA roles in Germany fit AI/ML?"
+               class="flex-1 px-4 py-3 rounded-xl border border-sand-200 bg-white text-sm text-sand-900 placeholder:text-sand-400 focus:border-teal-600 focus:outline-none">
         <button type="submit" id="ask-submit-btn"
                 class="h-[46px] px-6 rounded-xl bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold inline-flex items-center justify-center gap-2 shrink-0 transition">
           <i data-lucide="sparkles" class="w-4 h-4"></i>
           <span>Ask</span>
         </button>
+      </div>
+
+      <!-- Clickable Suggested Question Chips (Never Forced) -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-sand-400 mr-1">Suggested:</span>
+        {% for item in suggested_questions %}
+          <button type="button"
+                  class="suggest-chip px-3 py-1 rounded-full border border-sand-200 bg-sand-50 hover:bg-teal-50 hover:border-teal-300 hover:text-teal-800 text-xs font-semibold text-sand-700 transition"
+                  data-key="{{ item.key }}"
+                  data-en="{{ item.en_prompt }}"
+                  data-bn="{{ item.bn_prompt }}">
+            {{ item.label }}
+          </button>
+        {% endfor %}
       </div>
     </form>
 
@@ -171,11 +183,11 @@
       </div>
       <div>
         <p class="text-sm font-bold text-sand-900">Reading approved GradBridge records&hellip;</p>
-        <p class="text-xs text-sand-500">Checking published fields and FAQ passages only (your private profile is never sent).</p>
+        <p class="text-xs text-sand-500">Checking published scholarships, programs, professors &amp; FAQs only (your private profile is never sent).</p>
       </div>
     </div>
 
-    <!-- Quota Reached / Ordinary Search Fallback Panel (B5-P01) -->
+    <!-- Quota Reached / Ordinary Search Fallback Panel -->
     {% if fallback_notice %}
       <section class="flex flex-col gap-3">
         <div class="rounded-2xl border border-saffron-200 bg-saffron-50 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 text-sm text-saffron-900">
@@ -218,9 +230,9 @@
           <div class="w-12 h-12 rounded-2xl bg-clay-50 text-clay-600 flex items-center justify-center">
             <i data-lucide="sparkles" class="w-6 h-6"></i>
           </div>
-          <h2 class="font-display font-bold text-base text-sand-900">Ask your first catalog question</h2>
+          <h2 class="font-display font-bold text-base text-sand-900">Start exploring GradBridge's catalog</h2>
           <p class="text-xs text-sand-500 max-w-md leading-relaxed">
-            Pick any published scholarship or program above, choose a question template and language (English or বাংলা), and GradBridge will answer strictly from verified catalog records.
+            Ask an open question to discover matching scholarships, programs, and professors with RA openings—or pick a specific record above to dive into deadlines, funding, and requirements.
           </p>
         </div>
       {% else %}
@@ -230,12 +242,12 @@
             <div class="self-end max-w-2xl rounded-2xl rounded-tr-sm bg-steel-700 text-white px-4 py-3 text-sm leading-relaxed"
                  {% if m.language == 'bn' %}style="font-family: 'Hind Siliguri', sans-serif;"{% endif %}>
               <div class="text-[10px] font-bold uppercase tracking-wider text-saffron-300 mb-1">
-                {{ m.record_title }} &middot; {{ templates[m.template_key].label if m.template_key in templates else m.template_key }}
+                {{ m.record_title }}
               </div>
               <p>{{ m.question }}</p>
             </div>
 
-            <!-- Answer Card (Insufficient vs Normal + Optional Stale Strip) -->
+            <!-- Answer Card -->
             <article class="{% if m.is_insufficient %}bg-sand-50 border border-sand-300{% else %}bg-white border border-sand-200{% endif %} rounded-[24px] overflow-hidden">
               {% if m.is_stale %}
                 <div class="bg-saffron-50 border-b border-saffron-200 px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-saffron-900">
@@ -285,17 +297,30 @@
                 <div class="answer-body text-[15px] text-sand-800 whitespace-pre-line leading-[1.7]"
                      {% if m.language == 'bn' %}style="font-family: 'Hind Siliguri', sans-serif;"{% endif %}>{{ m.answer_text }}</div>
 
-                <!-- Retrieved Source Chips (M3-a) -->
+                <!-- Retrieved Source Chips + One-Click "Focus" Drill-Down -->
                 {% if m.sources %}
                   <div class="flex flex-wrap items-center gap-2 pt-1">
                     {% for src in m.sources %}
                       {% if src.internal_url %}
-                        <a href="{{ src.internal_url }}"
-                           class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 transition">
-                          <i data-lucide="file-text" class="w-3 h-3"></i>
-                          <span>{{ src.title }}</span>
-                          <span class="text-[10px] opacity-70 tabular-nums">({{ src.version }})</span>
-                        </a>
+                        <div class="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 overflow-hidden">
+                          <a href="{{ src.internal_url }}"
+                             class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 text-teal-800 hover:bg-teal-100 transition">
+                            {% if src.kind == 'professor' %}
+                              <i data-lucide="flask-conical" class="w-3 h-3"></i>
+                            {% elif src.kind == 'program' %}
+                              <i data-lucide="landmark" class="w-3 h-3"></i>
+                            {% else %}
+                              <i data-lucide="graduation-cap" class="w-3 h-3"></i>
+                            {% endif %}
+                            <span>{{ src.title }}</span>
+                            <span class="text-[10px] opacity-70 tabular-nums">({{ src.version }})</span>
+                          </a>
+                          <a href="{{ url_for('assistant.assistant_session_view', session_id=active_session._id_str, focus=src.source_key, lang=m.language) }}"
+                             class="px-2.5 py-1 text-[11px] font-bold bg-teal-600 hover:bg-teal-700 text-white transition"
+                             title="Select this record to ask detailed follow-up questions">
+                            Focus &rarr;
+                          </a>
+                        </div>
                       {% else %}
                         <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-sand-100 text-sand-700 border border-sand-200">
                           <i data-lucide="book-open" class="w-3 h-3"></i>
@@ -306,14 +331,14 @@
                       {% if src.official_url %}
                         <a href="{{ src.official_url }}" target="_blank" rel="noopener"
                            class="inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full bg-steel-50 text-steel-700 border border-steel-200 hover:bg-steel-100 transition">
-                          <span>Official page &#8599;</span>
+                          <span>Official &#8599;</span>
                         </a>
                       {% endif %}
                     {% endfor %}
                   </div>
                 {% endif %}
 
-                <!-- Footer: Copy + Saved Indicator -->
+                <!-- Footer -->
                 <div class="flex items-center justify-between gap-3 pt-3 border-t border-sand-100 text-xs">
                   <span class="text-sand-400">Saved in session &middot; source versions retained</span>
                   <button type="button"
@@ -347,22 +372,27 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    const tplSelect = document.getElementById('template-select');
-    const langRadios = document.querySelectorAll('.lang-radio');
+    const chips = document.querySelectorAll('.suggest-chip');
     const qInput = document.getElementById('question-input');
+    const tplInput = document.getElementById('template-key-input');
     const form = document.getElementById('assistant-ask-form');
     const loadingCard = document.getElementById('gemini-loading-card');
     const submitBtn = document.getElementById('ask-submit-btn');
 
-    function syncTemplatePrompt() {
-      const opt = tplSelect.options[tplSelect.selectedIndex];
-      const lang = document.querySelector('.lang-radio:checked')?.value || 'en';
-      qInput.value = lang === 'bn' ? opt.dataset.bn : opt.dataset.en;
-    }
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        const lang = document.querySelector('.lang-radio:checked')?.value || 'en';
+        qInput.value = lang === 'bn' ? chip.dataset.bn : chip.dataset.en;
+        tplInput.value = chip.dataset.key || 'open';
+        qInput.focus();
+      });
+    });
 
-    tplSelect.addEventListener('change', syncTemplatePrompt);
-    langRadios.forEach(function (r) {
-      r.addEventListener('change', syncTemplatePrompt);
+    // If user edits the input manually, treat it as an open question unless a chip was just clicked
+    qInput.addEventListener('input', function () {
+      if (!qInput.value.trim()) {
+        tplInput.value = 'open';
+      }
     });
 
     form.addEventListener('submit', function () {
