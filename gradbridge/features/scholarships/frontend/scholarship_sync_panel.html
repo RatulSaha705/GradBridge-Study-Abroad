@@ -1,0 +1,100 @@
+<!-- Progress box for the "Sync all scholarships" button in the catalog page header -->
+<section id="sync-box" class="hidden bg-white border border-sand-200 rounded-[28px] p-6 flex-col gap-2">
+  <div class="flex items-center gap-2">
+    <i data-lucide="refresh-cw" class="w-4 h-4 text-steel-700"></i>
+    <h2 class="font-display font-bold text-[20px] text-sand-900">Syncing with official pages</h2>
+  </div>
+  <p id="sync-status" class="text-sm font-semibold text-sand-900"></p>
+  <div class="h-2 rounded-full bg-sand-100 overflow-hidden">
+    <div id="sync-bar" class="h-full bg-teal-600 transition-all" style="width: 0%"></div>
+  </div>
+  <p class="text-xs text-sand-500">Keep this page open. Each official page is read one at a time. Pages that cannot be read are skipped and keep their saved details.</p>
+  <ul id="sync-log" class="text-[13px] text-sand-700 list-disc pl-5 max-h-[220px] overflow-y-auto space-y-0.5"></ul>
+</section>
+
+<script>
+(function () {
+  const btn = document.getElementById('sync-all-btn');
+  if (!btn) return;
+  const box = document.getElementById('sync-box');
+  const statusEl = document.getElementById('sync-status');
+  const bar = document.getElementById('sync-bar');
+  const log = document.getElementById('sync-log');
+  const startUrl = "{{ url_for('scholarships.admin_sync_start') }}";
+  const stepUrl = id => "{{ url_for('scholarships.admin_sync_step', run_id='RUN') }}".replace('RUN', id);
+  const sleep = s => new Promise(r => setTimeout(r, s * 1000));
+  const setToolsDisabled = on => document.querySelectorAll('[data-one-click-tool]').forEach(b => b.disabled = on);
+  const warnLeave = e => { e.preventDefault(); e.returnValue = ''; };
+
+  function addLine(text) {
+    const li = document.createElement('li');
+    li.textContent = text;
+    log.prepend(li);
+  }
+
+  async function post(url) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Accept': 'application/json' } });
+    if (!r.ok || !(r.headers.get('Content-Type') || '').includes('json')) throw new Error('Server error ' + r.status);
+    return r.json();
+  }
+
+  function stop(message) {
+    window.removeEventListener('beforeunload', warnLeave);
+    statusEl.textContent = message;
+    setToolsDisabled(false);
+    btn.querySelector('span').textContent = 'Sync all scholarships';
+  }
+
+  btn.addEventListener('click', async () => {
+    setToolsDisabled(true);
+    btn.querySelector('span').textContent = 'Syncing...';
+    box.classList.remove('hidden'); box.classList.add('flex');
+    box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    log.innerHTML = '';
+    bar.style.width = '0%';
+    statusEl.textContent = 'Starting...';
+    window.addEventListener('beforeunload', warnLeave);
+
+    let start;
+    try {
+      start = await post(startUrl);
+    } catch (e) {
+      stop('Could not start the sync (' + e.message + '). Please try again.');
+      return;
+    }
+    if (!start.total) {
+      stop('There are no published scholarships to sync.');
+      return;
+    }
+
+    let errors = 0;
+    while (true) {
+      let res;
+      try {
+        res = await post(stepUrl(start.run_id));
+        errors = 0;
+      } catch (e) {
+        // A step that keeps failing is skipped by the server after its second try
+        if (++errors >= 4) { stop('Sync stopped: ' + e.message + '. Click "Sync all scholarships" to run it again.'); return; }
+        addLine('Network or server problem, trying again...');
+        await sleep(10);
+        continue;
+      }
+      addLine(res.message);
+      if (res.done) break;
+      if (res.position) {
+        bar.style.width = Math.round(100 * res.position / res.total) + '%';
+        statusEl.textContent = 'Synced ' + res.position + ' of ' + res.total + ' scholarships...';
+      }
+      if (res.wait >= 30) statusEl.textContent = 'Waiting ' + res.wait + ' s for the Gemini free limit...';
+      await sleep(res.wait || 2);
+    }
+
+    bar.style.width = '100%';
+    window.removeEventListener('beforeunload', warnLeave);
+    statusEl.textContent = log.firstChild.textContent + ' Reloading...';
+    await sleep(4);
+    location.reload();
+  });
+})();
+</script>

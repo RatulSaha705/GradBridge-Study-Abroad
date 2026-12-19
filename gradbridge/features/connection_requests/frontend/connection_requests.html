@@ -18,8 +18,7 @@
   <!-- Page Header -->
   <section class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex flex-col gap-1.5 max-w-[680px]">
-      <span class="text-xs font-bold tracking-[0.12em] uppercase text-teal-600">Module 3 · Contact pipeline</span>
-      <h1 class="font-display font-bold text-[36px] tracking-[-0.02em] text-sand-900 leading-tight">Connection requests</h1>
+      <h1 class="font-display font-bold text-[36px] tracking-[-0.02em] text-sand-900 leading-tight">Connection Requests</h1>
       <p class="text-sm text-sand-500">
         {% if user_role == 'professor' %}
           Review research introductions from students. Accepted requests open a private reply thread.
@@ -29,12 +28,117 @@
       </p>
     </div>
     {% if user_role == 'student' %}
-    <a href="{{ url_for('professor_directory.directory_page') }}"
-      class="h-11 px-5 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold inline-flex items-center gap-2 transition">
-      <i data-lucide="search" class="w-4 h-4"></i> Find a professor
-    </a>
+    <div class="flex flex-wrap gap-2">
+      <button type="button" onclick="toggleForm('new-request-form')"
+        class="h-11 px-5 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold inline-flex items-center gap-2 transition">
+        <i data-lucide="send" class="w-4 h-4"></i> New request
+      </button>
+      <button type="button" onclick="toggleForm('external-outreach-form')"
+        class="h-11 px-5 rounded-full bg-white border border-sand-300 hover:bg-sand-50 text-sand-800 text-sm font-bold inline-flex items-center gap-2 transition">
+        <i data-lucide="external-link" class="w-4 h-4"></i> Log external outreach
+      </button>
+      <a href="{{ url_for('professor_directory.directory_page') }}"
+        class="h-11 px-5 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold inline-flex items-center gap-2 transition">
+        <i data-lucide="search" class="w-4 h-4"></i> Find a professor
+      </a>
+    </div>
     {% endif %}
   </section>
+
+  <!-- New Connection Request Form (Student only) -->
+  {% if user_role == 'student' %}
+  <form id="new-request-form" onsubmit="createConnectionRequest(event)"
+    class="hidden bg-white border border-sand-200 rounded-[26px] p-6 flex flex-col gap-4">
+    <h2 class="font-display font-bold text-xl text-sand-900">Send a new connection request</h2>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Select professor</label>
+      <select name="professor_id" required
+        class="h-11 rounded-[14px] bg-sand-50 border border-sand-200 px-3 text-sm text-sand-800 focus:outline-none focus:border-teal-600">
+        <option value="">Choose a professor...</option>
+        {% for prof in professors_list %}
+          <option value="{{ prof._id }}">
+            {{ prof.name }} — {{ prof.institution }} ({{ prof.verification_status or 'Unclaimed' }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Research introduction</label>
+      <textarea name="research_intro" rows="3" required
+        placeholder="Briefly introduce yourself and why you are reaching out..."
+        class="rounded-[14px] bg-sand-50 border border-sand-200 p-3 text-sm text-sand-800 focus:outline-none focus:border-teal-600"></textarea>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Profile fields to share</label>
+      <div class="flex flex-wrap gap-4 text-sm text-sand-700">
+        <label class="inline-flex items-center gap-2"><input type="checkbox" name="shared_fields" value="CGPA" checked> CGPA</label>
+        <label class="inline-flex items-center gap-2"><input type="checkbox" name="shared_fields" value="Research Areas" checked> Research Areas</label>
+        <label class="inline-flex items-center gap-2"><input type="checkbox" name="shared_fields" value="Thesis Topic" checked> Thesis Topic</label>
+        <label class="inline-flex items-center gap-2"><input type="checkbox" name="shared_fields" value="CV Link"> CV Link</label>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" onclick="toggleForm('new-request-form')"
+        class="h-10 px-5 rounded-full border border-sand-300 text-sand-700 text-xs font-bold hover:bg-sand-50">Cancel</button>
+      <button type="submit"
+        class="h-10 px-5 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Send request</button>
+    </div>
+  </form>
+
+  <!-- Manual External Outreach Form (Student only) -->
+  <form id="external-outreach-form" onsubmit="logExternalOutreach(event)"
+    class="hidden bg-white border border-sand-200 rounded-[26px] p-6 flex flex-col gap-4">
+    <h2 class="font-display font-bold text-xl text-sand-900">Log manual external outreach</h2>
+    <p class="text-xs text-sand-500">Use this for unclaimed professor profiles you contacted outside GradBridge.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Select professor</label>
+        <select name="professor_id" required
+          class="h-11 rounded-[14px] bg-sand-50 border border-sand-200 px-3 text-sm text-sand-800 focus:outline-none focus:border-teal-600">
+          <option value="">Choose a professor...</option>
+          {% for prof in professors_list %}
+            <option value="{{ prof._id }}">{{ prof.name }} — {{ prof.institution }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Outreach status</label>
+        <select name="status"
+          class="h-11 rounded-[14px] bg-sand-50 border border-sand-200 px-3 text-sm text-sand-800 focus:outline-none focus:border-teal-600">
+          <option value="Sent">Sent</option>
+          <option value="Replied">Replied</option>
+          <option value="No response">No response</option>
+          <option value="Follow-up planned">Follow-up planned</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Official contact URL (optional)</label>
+      <input type="url" name="contact_url" placeholder="https://university.edu/faculty/profile"
+        class="h-11 rounded-[14px] bg-sand-50 border border-sand-200 px-3 text-sm text-sand-800 focus:outline-none focus:border-teal-600">
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Note</label>
+      <textarea name="note" rows="2" placeholder="e.g. Sent a short intro email via department page."
+        class="rounded-[14px] bg-sand-50 border border-sand-200 p-3 text-sm text-sand-800 focus:outline-none focus:border-teal-600"></textarea>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" onclick="toggleForm('external-outreach-form')"
+        class="h-10 px-5 rounded-full border border-sand-300 text-sand-700 text-xs font-bold hover:bg-sand-50">Cancel</button>
+      <button type="submit"
+        class="h-10 px-5 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-xs font-bold">Save log</button>
+    </div>
+  </form>
+  {% endif %}
 
   <!-- Status Tabs -->
   <nav class="flex gap-6 border-b border-sand-200 text-sm font-semibold overflow-x-auto" aria-label="Filter by status">
@@ -49,6 +153,7 @@
   <!-- Requests List -->
   <section class="flex flex-col gap-4">
     {% for req in requests_list %}
+    {% set other_email = req.student_email if user_role == 'professor' else req.professor_email %}
     <article class="bg-white border border-sand-200 rounded-[26px] p-6 flex flex-col gap-4">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -63,7 +168,7 @@
           <p class="text-xs text-sand-500 mt-1">{{ req.institution }}</p>
         </div>
 
-        <!-- Status Actions -->
+        <!-- Status + Safety Actions -->
         <div class="flex flex-wrap gap-2">
           {% if user_role == 'professor' and req.status == 'Pending' %}
             <button onclick="updateStatus('{{ req._id }}', 'Accepted')"
@@ -76,6 +181,13 @@
           {% elif user_role == 'student' and req.status in ('Pending', 'Accepted') %}
             <button onclick="updateStatus('{{ req._id }}', 'Withdrawn')"
               class="h-9 px-4 rounded-full bg-white border border-sand-300 text-sand-700 hover:bg-sand-100 text-xs font-bold transition">Withdraw</button>
+          {% endif %}
+
+          {% if user_role in ('student', 'professor') and other_email %}
+            <button onclick="reportUser('{{ other_email }}', '{{ req._id }}')"
+              class="h-9 px-3 rounded-full bg-white border border-sand-200 text-sand-600 hover:bg-saffron-50 text-xs font-bold transition">Report</button>
+            <button onclick="blockUser('{{ other_email }}')"
+              class="h-9 px-3 rounded-full bg-white border border-brick-200 text-brick-600 hover:bg-brick-50 text-xs font-bold transition">Block</button>
           {% endif %}
         </div>
       </div>
@@ -155,6 +267,48 @@
 </div>
 
 <script>
+function toggleForm(id) {
+  document.getElementById(id).classList.toggle('hidden');
+}
+
+async function createConnectionRequest(event) {
+  event.preventDefault();
+  const form = event.target;
+  const professor_id = form.professor_id.value;
+  const research_intro = form.research_intro.value.trim();
+  const shared_profile_fields = Array.from(form.querySelectorAll('input[name="shared_fields"]:checked'))
+    .map(cb => cb.value);
+
+  const res = await fetch('/api/connections', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ professor_id, research_intro, shared_profile_fields })
+  });
+  const data = await res.json();
+  if (res.ok) location.reload();
+  else alert(data.message || 'Could not send connection request.');
+}
+
+async function logExternalOutreach(event) {
+  event.preventDefault();
+  const form = event.target;
+  const payload = {
+    professor_id: form.professor_id.value,
+    status: form.status.value,
+    contact_url: form.contact_url.value.trim(),
+    note: form.note.value.trim()
+  };
+
+  const res = await fetch('/api/connections/external', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (res.ok) location.reload();
+  else alert(data.message || 'Could not save outreach log.');
+}
+
 async function updateStatus(reqId, newStatus) {
   const res = await fetch(`/api/connections/${reqId}/status`, {
     method: 'PUT',
@@ -162,11 +316,8 @@ async function updateStatus(reqId, newStatus) {
     body: JSON.stringify({ status: newStatus })
   });
   const data = await res.json();
-  if (res.ok) {
-    location.reload();
-  } else {
-    alert(data.message || 'Could not update status.');
-  }
+  if (res.ok) location.reload();
+  else alert(data.message || 'Could not update status.');
 }
 
 async function sendMessage(event, reqId) {
@@ -180,11 +331,36 @@ async function sendMessage(event, reqId) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ body })
   });
+  if (res.ok) location.reload();
+  else alert((await res.json()).message || 'Could not send message.');
+}
+
+async function reportUser(reported_email, request_id) {
+  const reason = prompt(`Why are you reporting ${reported_email}?`);
+  if (!reason || !reason.trim()) return;
+  const res = await fetch('/api/connections/report', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ reported_email, request_id, reason: reason.trim() })
+  });
+  const data = await res.json();
+  if (res.ok) alert('Report submitted for admin review.');
+  else alert(data.message || 'Could not submit report.');
+}
+
+async function blockUser(blocked_email) {
+  if (!confirm(`Block ${blocked_email}? They will no longer be able to message or send requests to you.`)) return;
+  const res = await fetch('/api/connections/block', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ blocked_email, reason: 'Blocked from connection request card' })
+  });
+  const data = await res.json();
   if (res.ok) {
+    alert('User blocked.');
     location.reload();
   } else {
-    const data = await res.json();
-    alert(data.message || 'Could not send message.');
+    alert(data.message || 'Could not block user.');
   }
 }
 </script>

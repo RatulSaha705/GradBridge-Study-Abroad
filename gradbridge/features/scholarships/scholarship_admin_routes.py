@@ -19,6 +19,8 @@ from .scholarship_suggestions_db import (
     approve_suggestion,
     reject_suggestion,
 )
+from .scholarship_auto_import import import_from_url, AutoImportError
+from ...features.notifications.change_detector import detect_and_record
 
 
 def _parse_scholarship_form(form):
@@ -101,6 +103,31 @@ def admin_create():
         funding_options=FUNDING_OPTIONS,
     )
 
+@scholarships_bp.route("/admin/import", methods=["POST"])
+@role_required("admin")
+def admin_import_from_url():
+    url = request.form.get("source_url", "").strip()
+    try:
+        data, evidence, problems, _hash = import_from_url(url)
+    except AutoImportError as e:
+        flash(str(e), "error")
+        return redirect(url_for("scholarships.admin_manage"))
+
+    for p in problems:
+        flash(f"Check this: {p}", "warning")
+    flash("Fields were filled from the official page. Check each one before publishing.", "info")
+
+    return render_template(
+        "scholarship_admin_form.html",
+        mode="create",
+        scholarship=data,
+        evidence=evidence,
+        form_action=url_for("scholarships.admin_create"),
+        destinations=APPROVED_DESTINATIONS,
+        degree_levels=APPROVED_DEGREE_LEVELS,
+        subjects=APPROVED_IT_SUBJECTS,
+        funding_options=FUNDING_OPTIONS,
+    )
 
 @scholarships_bp.route("/admin/<scholarship_id>/edit", methods=["GET", "POST"])
 @role_required("admin")
@@ -126,7 +153,14 @@ def admin_edit(scholarship_id):
             )
 
         admin = get_current_user()
+        existing = get_scholarship_by_id(scholarship_id)
         update_scholarship(scholarship_id, data, admin["email"])
+        detect_and_record(
+            scholarship_id,
+            data["title"],
+            existing or {},
+            data,
+        )
         log_activity("scholarship_edited", admin["email"], data["title"])
         flash(f"Updated '{data['title']}'.", "success")
         return redirect(url_for("scholarships.admin_manage"))

@@ -1,0 +1,24 @@
+[
+    { "country": "Germany", "url": "https://www.boell.de/en/scholarships?page_id=96851" },
+    { "country": "Germany", "url": "https://www.boell.de/en/applying-scholarship" },
+    { "country": "Germany", "url": "https://www.kas.de/en/web/begabtenfoerderung-und-kultur/international-talent-development" },
+    { "country": "Germany", "url": "https://www.tum.de/en/studies/fees-and-financial-aid/scholarships/tum-scholarships/deutschlandstipendium" },
+  
+    { "country": "USA", "url": "https://foreign.fulbrightonline.org/apply?country=bangladesh" },
+    { "country": "USA", "url": "https://knight-hennessy.stanford.edu/admission/before-you-apply/eligibility" },
+    { "country": "USA", "url": "https://knight-hennessy.stanford.edu/program-overview/funding" },
+    { "country": "USA", "url": "https://www.worldbank.org/en/programs/scholarships" },
+  
+    { "country": "Canada", "url": "https://www.grad.ubc.ca/awards/four-year-doctoral-fellowship-4yf" },
+    { "country": "Canada", "url": "https://www.grad.ubc.ca/awards/canada-graduate-research-scholarships-doctoral-cgrs-d-program" },
+    { "country": "Canada", "url": "https://uwaterloo.ca/current-graduate-students/awards-and-funding/canada-graduate-research-scholarship-doctoral" },
+    { "country": "Canada", "url": "https://uwaterloo.ca/current-graduate-students/awards-and-funding/international-student-funding" },
+    { "country": "Canada", "url": "https://www.sgs.utoronto.ca/awards/ontario-graduate-scholarship/" },
+  
+    { "country": "Australia", "url": "https://study.anu.edu.au/scholarships/find-scholarship/anu-phd-scholarship" },
+    { "country": "Australia", "url": "https://study.anu.edu.au/scholarships/find-scholarship/anu-university-research-scholarship" },
+    { "country": "Australia", "url": "https://study.anu.edu.au/scholarships/find-scholarship/anu-hdr-fee-merit-scholarship" },
+    { "country": "Australia", "url": "https://www.sydney.edu.au/scholarships/australian-government-research-training-program/rtp-international.html" },
+    { "country": "Australia", "url": "https://adelaide.edu.au/research/research-degrees/research-scholarships/" },
+    { "country": "Australia", "url": "https://www.rmit.edu.au/scholarships/research/research-stipend" }
+  ]
