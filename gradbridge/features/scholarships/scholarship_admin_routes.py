@@ -19,6 +19,7 @@ from .scholarship_suggestions_db import (
     approve_suggestion,
     reject_suggestion,
 )
+from ...features.notifications.change_detector import detect_and_record
 
 
 def _parse_scholarship_form(form):
@@ -126,7 +127,14 @@ def admin_edit(scholarship_id):
             )
 
         admin = get_current_user()
+        existing = get_scholarship_by_id(scholarship_id)
         update_scholarship(scholarship_id, data, admin["email"])
+        detect_and_record(
+            scholarship_id,
+            data["title"],
+            existing or {},
+            data,
+        )
         log_activity("scholarship_edited", admin["email"], data["title"])
         flash(f"Updated '{data['title']}'.", "success")
         return redirect(url_for("scholarships.admin_manage"))
