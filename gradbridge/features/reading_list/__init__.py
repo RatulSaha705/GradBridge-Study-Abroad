@@ -6,5 +6,5 @@ reading_list_bp = Blueprint(
     template_folder="frontend"
 )
 
-from . import crossref_routes  # noqa: E402, F401
-from . import workspace_routes  # noqa: E402, F401
+from . import crossref_routes 
+from . import workspace_routes  
