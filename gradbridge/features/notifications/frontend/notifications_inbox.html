@@ -1,0 +1,120 @@
+{% extends "app_base.html" %}
+{% set active_nav = "profile" %}
+{% set page_crumb = "Notifications" %}
+{% block title %}Notifications — GradBridge{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-6">
+  <!-- Header -->
+  <div class="flex flex-wrap justify-between items-end gap-4">
+    <div>
+      <div class="text-xs font-bold tracking-[0.12em] uppercase text-clay-500">Notifications</div>
+      <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">Notifications</h1>
+      <p class="text-sm text-sand-500 max-w-[640px]">Scholarship change alerts and deadline digest summaries. Mark as read or dismiss when you've seen them.</p>
+    </div>
+    <a href="{{ url_for('notifications.preferences') }}" class="h-[46px] px-[22px] rounded-full bg-sand-100 border-[1.5px] border-sand-200 text-sand-700 font-semibold inline-flex items-center gap-2 transition hover:bg-sand-200">
+      <i data-lucide="settings" class="w-4 h-4"></i>
+      Preferences
+    </a>
+  </div>
+
+  {% set unread = notifications | selectattr('read', 'equalto', False) | list | length %}
+
+  {% if notifications %}
+    <!-- Stats -->
+    <div class="grid grid-cols-2 gap-3.5 max-w-[520px]">
+      <div class="rounded-[20px] px-[18px] py-4 bg-clay-50">
+        <div class="text-[13px] font-bold text-clay-700">Unread</div>
+        <div class="font-display font-extrabold text-[32px] text-sand-900 leading-tight">{{ unread }}</div>
+      </div>
+      <div class="rounded-[20px] px-[18px] py-4 bg-white border border-sand-200">
+        <div class="text-[13px] font-bold text-sand-600">Total</div>
+        <div class="font-display font-extrabold text-[32px] text-sand-900 leading-tight">{{ notifications | length }}</div>
+      </div>
+    </div>
+
+    <!-- List -->
+    <div class="bg-white border border-sand-200 rounded-[28px] flex flex-col gap-0">
+      {% for n in notifications %}
+        {% set read = n.read is not defined or not n.read %}
+        <div class="flex items-center gap-4 px-[22px] py-4 {% if not loop.last %}border-b border-sand-100{% endif %} {% if read %}bg-sand-50{% else %}bg-white{% endif %} group hover:bg-sand-100/50 transition">
+          <div class="flex items-center gap-2 shrink-0">
+            {% if n.category == 'digest' %}
+              <span class="w-8 h-8 rounded-full bg-teal-50 flex items-center justify-center">
+                <i data-lucide="mail" class="w-4 h-4 text-teal-600"></i>
+              </span>
+            {% elif n.category == 'alert' %}
+              <span class="w-8 h-8 rounded-full bg-saffron-50 flex items-center justify-center">
+                <i data-lucide="bell" class="w-4 h-4 text-saffron-600"></i>
+              </span>
+            {% else %}
+              <span class="w-8 h-8 rounded-full bg-steel-50 flex items-center justify-center">
+                <i data-lucide="info" class="w-4 h-4 text-steel-600"></i>
+              </span>
+            {% endif %}
+            {% if read %}
+              <span class="w-2 h-2 rounded-full bg-clay-500 absolute translate-x-1/2 translate-y-1/2"></span>
+            {% endif %}
+          </div>
+          <div class="flex-1 min-w-0 flex flex-col gap-1">
+            <div class="flex items-baseline gap-2">
+              <span class="text-sm font-semibold text-sand-900">{{ n.title }}</span>
+              {% if read %}
+                <span class="text-[10px] font-bold text-sand-400 uppercase tracking-wider">new</span>
+              {% endif %}
+            </div>
+            <p class="text-sm text-sand-600 leading-relaxed">{{ n.message }}</p>
+            {% if n.link %}
+              <a href="{{ n.link }}" class="text-xs font-semibold text-teal-600 hover:underline mt-1">View details →</a>
+            {% endif %}
+          </div>
+          <div class="ml-auto flex items-center gap-2 shrink-0">
+            {% if read %}
+              <button onclick="markRead('{{ n._id }}')" class="h-8 w-8 rounded-full bg-white border border-sand-200 flex items-center justify-center text-sand-500 hover:text-teal-600 hover:border-teal-600 transition" aria-label="Mark as read">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              </button>
+            {% endif %}
+            <button onclick="dismissNotif('{{ n._id }}')" class="h-8 w-8 rounded-full bg-white border border-sand-200 flex items-center justify-center text-sand-500 hover:bg-brick-50 hover:text-brick-600 hover:border-brick-200 transition" aria-label="Dismiss">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+  {% else %}
+    <!-- Empty state -->
+    <div class="bg-white border-[1.5px] border-dashed border-sand-300 rounded-3xl p-[30px] flex flex-col items-center text-center gap-3">
+      <svg class="w-[130px] h-[86px] shrink-0" viewBox="0 0 130 86" aria-hidden="true">
+        <ellipse cx="65" cy="76" rx="50" ry="7" fill="#F3EBDD"/>
+        <path d="M26 74 Q65 14 104 74" fill="none" stroke="#EBBBA3" stroke-width="10" stroke-linecap="round"/>
+        <line x1="18" y1="74" x2="112" y2="74" stroke="#A0CDC6" stroke-width="5" stroke-linecap="round"/>
+        <path d="M65 38 a27 27 0 1 1 0 54 a27 27 0 1 1 0 -54" fill="none" stroke="#B9522F" stroke-width="4.5"/>
+      </svg>
+      <h3 class="font-display font-bold text-[22px] text-sand-900">No notifications yet</h3>
+      <p class="text-sm text-sand-500 max-w-[440px]">When an admin updates a scholarship you've shortlisted, the change alert will appear here.</p>
+      <a href="{{ url_for('scholarships.catalog_search') }}" class="mt-2 h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+        <i data-lucide="compass" class="w-4 h-4"></i>
+        Browse scholarships
+      </a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function markRead(id) {
+    try {
+      await fetch(`/notifications/${id}/read`, { method: 'POST' });
+      location.reload();
+    } catch (e) { /* ignore */ }
+  }
+  async function dismissNotif(id) {
+    try {
+      await fetch(`/notifications/${id}/dismiss`, { method: 'POST' });
+      location.reload();
+    } catch (e) { /* ignore */ }
+  }
+</script>
+{% endblock %}

@@ -18,7 +18,11 @@ from .features.mentor_review import review_bp
 
       
 from .features.mentor_booking import mentor_booking_bp
+from .features.connection_requests import connection_requests_bp
+from .features.research_opportunities import research_opportunities_bp
 from .features.assistant import assistant_bp
+from .features.notifications.notifications_db import get_unread_notification_count
+from .features.notifications import notifications_bp
 
 from .features.applications import applications_bp
 from .features.applications.application_db import count_due_soon_applications
@@ -32,9 +36,16 @@ def create_app():
     def inject_user():
         user = get_current_user()
         due_apps = 0
-        if user and user.get("role") == "student":
-            due_apps = count_due_soon_applications(str(user["_id"]))
-        return {"current_user": user, "applications_due_count": due_apps}
+        unread_notifs = 0
+        if user:
+            if user.get("role") == "student":
+                due_apps = count_due_soon_applications(str(user["_id"]))
+                unread_notifs = get_unread_notification_count(str(user["_id"]))
+        return {
+            "current_user": user,
+            "applications_due_count": due_apps,
+            "unread_notifications_count": unread_notifs,
+        }
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
@@ -52,6 +63,9 @@ def create_app():
     app.register_blueprint(sop_bp)
     app.register_blueprint(review_bp)
     app.register_blueprint(mentor_booking_bp)
+    app.register_blueprint(connection_requests_bp)
+    app.register_blueprint(research_opportunities_bp)
     app.register_blueprint(assistant_bp)
     app.register_blueprint(applications_bp)
+    app.register_blueprint(notifications_bp)
     return app

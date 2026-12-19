@@ -11,13 +11,13 @@ from ..professor_directory.professor_directory_db import get_professor_by_id
 from ...auth_utils import get_current_user, log_activity
 
 
-def _active_email(data=None):
+def _current_email():
     user = get_current_user()
-    if user:
-        return user["email"]
-    if data and data.get("student_email"):
-        return data["student_email"].strip()
-    return request.args.get("student_email", "antu.das@bracu.ac.bd").strip()
+    return user["email"] if user else None
+
+
+def _is_staff(user):
+    return bool(user and user.get("role") in ("admin", "faculty", "professor"))
 
 
 # --- HTML Page Matching Figma Frame 3 ---
@@ -27,9 +27,9 @@ def reading_stream_page(prof_id):
     if not prof:
         abort(404)
 
-    student_email = _active_email()
+    student_email = _current_email()
     papers = get_professor_publications(prof_id)
-    saved_items, _ = get_student_reading_list(student_email)
+    saved_items, _ = get_student_reading_list(student_email) if student_email else ([], {})
     saved_map = {item["publication_id"]: item for item in saved_items}
 
     author_query = request.args.get("author_query", "").strip()
@@ -52,16 +52,25 @@ def reading_stream_page(prof_id):
 
 @reading_list_bp.route("/professors/<prof_id>/attach-doi", methods=["POST"])
 def attach_doi_form(prof_id):
+    user = get_current_user()
+    if not user:
+        flash("Please sign in to attach a DOI.", "warning")
+        return redirect(url_for("auth.login"))
+    if not _is_staff(user):
+        flash("Only verified faculty or admins can link DOIs to a professor profile.", "error")
+        return redirect(url_for("reading_list.reading_stream_page", prof_id=prof_id))
+
     doi = request.form.get("doi", "").strip()
     if not doi:
         flash("Please enter a valid DOI.", "error")
         return redirect(url_for("reading_list.reading_stream_page", prof_id=prof_id))
 
-    attached = attach_confirmed_doi(prof_id, doi, confirmed_by="Verified Faculty / Admin")
+    confirmed_by = f"{user.get('role', 'Staff').title()} ({user['email']})"
+    attached = attach_confirmed_doi(prof_id, doi, confirmed_by=confirmed_by)
     if not attached:
         flash("Could not resolve DOI from Crossref REST API.", "error")
     else:
-        log_activity("ATTACHED_CONFIRMED_DOI", _active_email(), f"{doi} -> {prof_id}")
+        log_activity("ATTACHED_CONFIRMED_DOI", user["email"], f"{doi} -> {prof_id}")
         flash(f"DOI {attached['doi']} verified and linked to profile.", "success")
     return redirect(url_for("reading_list.reading_stream_page", prof_id=prof_id))
 
@@ -103,10 +112,16 @@ def api_get_professor_publications(prof_id):
 
 @reading_list_bp.route("/api/professors/<prof_id>/publications", methods=["POST"])
 def api_attach_professor_doi(prof_id):
+    user = get_current_user()
+    if not user:
+        return jsonify({"status": "error", "message": "Authentication required"}), 401
+    if not _is_staff(user):
+        return jsonify({"status": "error", "message": "Admin or faculty role required"}), 403
+
     data = request.get_json(silent=True) or {}
     doi = data.get("doi", "").strip()
     confirmed = data.get("human_confirmed", True)
-    confirmed_by = data.get("confirmed_by", "Verified Faculty").strip()
+    confirmed_by = data.get("confirmed_by", user["email"]).strip()
 
     if not doi:
         return jsonify({"status": "error", "message": "doi is required"}), 400
@@ -117,5 +132,5 @@ def api_attach_professor_doi(prof_id):
     if not attached:
         return jsonify({"status": "error", "message": "Invalid professor_id or unresolvable DOI"}), 400
 
-    log_activity("ATTACHED_PUBLICATION_DOI", _active_email(data), f"{attached['doi']} ({prof_id})")
+    log_activity("ATTACHED_PUBLICATION_DOI", user["email"], f"{attached['doi']} ({prof_id})")
     return jsonify({"status": "created", "publication": attached}), 201

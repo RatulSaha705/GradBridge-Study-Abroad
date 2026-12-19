@@ -52,10 +52,12 @@
       <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Discover</div>
         {{ nav_item('scholarships', 'Scholarships', 'graduation-cap', '/scholarships/') }}
+        {{ nav_item('compare', 'Compare scholarships', 'scale', '/scholarships/compare') }}
         {{ nav_item('shortlist', 'My shortlist', 'bookmark', '/scholarships/shortlist') }}
         {{ nav_item('programs', 'Programs', 'landmark', '/programs/') }}
         {{ nav_item('saved_programs', 'Saved programs', 'bookmark-check', '/programs/saved') }}
         {{ nav_item('professors', 'Professors & labs', 'flask-conical', '/professors') }}
+        {{ nav_item('opportunities', 'Opportunities', 'briefcase', '/opportunities') }}
       </div>
       <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Plan</div>
@@ -64,9 +66,11 @@
         {{ nav_item('checker', 'Requirement checker', 'square-check', '/checker/') }}
         {{ nav_item('reading', 'Reading list', 'book-open', '/reading-workspace') }}
         {{ nav_item('calendar', 'Calendar & deadlines', 'calendar-check', '/calendar') }}
+        {{ nav_item('notifications', 'Notifications', 'bell', '/notifications/', False, unread_notifications_count) }}
       </div>
       <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Connect &amp; AI</div>
+        {{ nav_item('connections', 'Connection requests', 'message-square', '/connections') }}
         {{ nav_item('mentors', 'Find a mentor', 'users-round', '/mentors') }}
         {{ nav_item('sessions', 'My sessions', 'calendar-clock', '/mentors/sessions') }}
         {{ nav_item('communities', 'Communities', 'users', '/communities/') }}
@@ -83,6 +87,8 @@
       <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Community</div>
         {{ nav_item('professors', 'Professor directory', 'flask-conical', '/professors') }}
+        {{ nav_item('connections', 'Connection requests', 'message-square', '/connections') }}
+        {{ nav_item('opportunities', 'Opportunities', 'briefcase', '/opportunities') }}
         {{ nav_item('scholarships', 'Scholarships', 'graduation-cap', '/scholarships/') }}
         {{ nav_item('communities', 'Communities', 'users', '/communities/') }}
       </div>
@@ -103,6 +109,7 @@
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Catalog</div>
         {{ nav_item('suggest', 'Suggest scholarship', 'graduation-cap', '/scholarships/mentor/suggestions') }}
         {{ nav_item('scholarships', 'Browse catalog', 'search', '/scholarships/') }}
+        {{ nav_item('compare', 'Compare scholarships', 'scale', '/scholarships/compare') }}
         {{ nav_item('whatif', 'What-if checker', 'square-check', '/checker/what-if') }}
       </div>
       <div class="flex flex-col gap-1">
@@ -123,8 +130,10 @@
       <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Catalog</div>
         {{ nav_item('scholarships', 'Scholarships', 'graduation-cap', '/scholarships/admin') }}
+        {{ nav_item('compare', 'Compare scholarships', 'scale', '/scholarships/compare') }}
         {{ nav_item('programs', 'Programs & institutions', 'landmark', '/programs/admin') }}
         {{ nav_item('professors', 'Professor directory', 'flask-conical', '/professors') }}
+        {{ nav_item('opportunities', 'Opportunities', 'briefcase', '/opportunities') }}
         {{ nav_item('insights', 'Checker insights', 'chart-column', '/checker/admin/insights') }}
         {{ nav_item('whatif', 'What-if checker', 'square-check', '/checker/what-if') }}
       </div>
