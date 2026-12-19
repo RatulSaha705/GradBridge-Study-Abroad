@@ -1,0 +1,336 @@
+{% extends "app_base.html" %}
+{% set active_nav = 'applications' %}
+{% set page_crumb = 'My applications' %}
+
+{% block title %}My Applications — GradBridge{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-6">
+  <!-- Header (B5-P06) -->
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-clay-600">Plan &middot; Applications</p>
+      <h1 class="font-display font-extrabold text-[30px] leading-tight text-sand-900 tracking-[-0.02em] mt-1">
+        My applications
+      </h1>
+      <p class="text-sm text-sand-600 mt-1 max-w-2xl">
+        Track program deadlines, linked SOP/LOM/CV versions, referees, interviews, and offers in one place. Statuses are what you report.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      {% if counts.offers >= 1 %}
+        <a href="{{ url_for('applications.offer_compare') }}"
+           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-moss-200 bg-moss-50 hover:bg-moss-100 text-moss-700 text-sm font-bold transition">
+          <i data-lucide="scale" class="w-4 h-4"></i>
+          <span>Compare offers ({{ counts.offers }})</span>
+        </a>
+      {% endif %}
+      <button type="button"
+              onclick="document.getElementById('new-app-panel').classList.toggle('hidden')"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold transition shadow-sm">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>New application</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Collapsible New Application Form -->
+  <!-- Collapsible New Application Form -->
+  <section id="new-app-panel" class="{% if apps and not open_new_form %}hidden{% endif %} bg-white border border-sand-200 rounded-[28px] p-6 shadow-sm">
+    <div class="flex items-center justify-between gap-3 mb-4">
+      <div>
+        <h2 class="font-display font-bold text-lg text-sand-900">Start tracking a program application</h2>
+        <p class="text-xs text-sand-500 mt-0.5">
+          Enter your target program details below, or start from any card in the <strong>Programs</strong> or <strong>Scholarships</strong> tabs to pre-fill automatically.
+        </p>
+      </div>
+      {% if apps %}
+        <button type="button" onclick="document.getElementById('new-app-panel').classList.add('hidden')"
+                class="p-2 rounded-xl text-sand-500 hover:bg-sand-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      {% endif %}
+    </div>
+
+    {% if prefill %}
+      <div class="mb-4 rounded-2xl bg-teal-50 border border-teal-200 px-4 py-2.5 text-xs text-teal-800 flex items-center gap-2">
+        <i data-lucide="sparkles" class="w-4 h-4 text-teal-600 shrink-0"></i>
+        <span>
+          Pre-filled from <strong>{{ prefill.source_label }}</strong>. Review or adjust any fields below and click <strong>Create application</strong>.
+        </span>
+      </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('applications.create_application') }}" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <input type="hidden" name="program_id" value="{{ prefill.program_id or '' }}">
+      <input type="hidden" name="scholarship_id" value="{{ prefill.scholarship_id or '' }}">
+
+      <div>
+        <label class="block text-xs font-bold text-sand-700 mb-1">Program name *</label>
+        <input type="text" name="program_name" required value="{{ prefill.program_name or '' }}"
+               placeholder="e.g. MSc in Computer Science"
+               class="w-full rounded-xl border border-sand-200 bg-white px-3.5 py-2.5 text-sm text-sand-900 focus:border-teal-600 focus:outline-none">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-sand-700 mb-1">University *</label>
+        <input type="text" name="university" required value="{{ prefill.university or '' }}"
+               placeholder="e.g. Technical University of Munich"
+               class="w-full rounded-xl border border-sand-200 bg-white px-3.5 py-2.5 text-sm text-sand-900 focus:border-teal-600 focus:outline-none">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-sand-700 mb-1">Country</label>
+        <input type="text" name="country" value="{{ prefill.country or '' }}"
+               placeholder="e.g. Germany, Canada, USA"
+               class="w-full rounded-xl border border-sand-200 bg-white px-3.5 py-2.5 text-sm text-sand-900 focus:border-teal-600 focus:outline-none">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-sand-700 mb-1">Degree &amp; intake</label>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" name="degree_level" value="{{ prefill.degree_level or '' }}" placeholder="Master's / PhD"
+                 class="w-full rounded-xl border border-sand-200 bg-white px-3 py-2.5 text-sm text-sand-900 focus:border-teal-600 focus:outline-none">
+          <input type="text" name="intake" value="{{ prefill.intake or '' }}" placeholder="Fall 2027"
+                 class="w-full rounded-xl border border-sand-200 bg-white px-3 py-2.5 text-sm text-sand-900 focus:border-teal-600 focus:outline-none">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-sand-700 mb-1">Application deadline</label>
+        <input type="date" name="deadline" value="{{ prefill.deadline or '' }}"
+               class="w-full rounded-xl border border-sand-200 bg-white px-3.5 py-2.5 text-sm text-sand-900 focus:border-teal-600 focus:outline-none">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-sand-700 mb-1">Linked scholarship (optional)</label>
+        <input type="text" name="scholarship_title" value="{{ prefill.scholarship_title or '' }}"
+               placeholder="e.g. DAAD EPOS Scholarship"
+               class="w-full rounded-xl border border-sand-200 bg-white px-3.5 py-2.5 text-sm text-sand-900 focus:border-teal-600 focus:outline-none">
+      </div>
+
+      <div class="md:col-span-2 lg:col-span-3">
+        <label class="block text-xs font-bold text-sand-700 mb-1">Official portal URL (optional)</label>
+        <input type="url" name="portal_url" value="{{ prefill.portal_url or '' }}" placeholder="https://..."
+               class="w-full rounded-xl border border-sand-200 bg-white px-3.5 py-2.5 text-sm text-sand-900 focus:border-teal-600 focus:outline-none">
+      </div>
+
+      <div class="md:col-span-2 lg:col-span-3 flex justify-end gap-2.5 pt-2">
+        <button type="submit"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold transition">
+          <i data-lucide="folder-plus" class="w-4 h-4"></i>
+          <span>Create application</span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- KPI Tiles (B5-P06) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <div class="bg-white border border-sand-200 rounded-[24px] p-5 flex items-center gap-4">
+      <div class="w-12 h-12 rounded-2xl bg-steel-50 text-steel-700 flex items-center justify-center shrink-0">
+        <i data-lucide="folder-kanban" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <div class="font-display font-extrabold text-[26px] leading-none text-sand-900 tabular-nums">{{ counts.active }}</div>
+        <div class="text-xs font-semibold text-sand-500 mt-1">Active applications</div>
+      </div>
+    </div>
+
+    <div class="bg-white border border-sand-200 rounded-[24px] p-5 flex items-center gap-4">
+      <div class="w-12 h-12 rounded-2xl bg-brick-50 text-brick-600 flex items-center justify-center shrink-0">
+        <i data-lucide="clock-alert" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <div class="font-display font-extrabold text-[26px] leading-none text-brick-700 tabular-nums">{{ counts.due_30 }}</div>
+        <div class="text-xs font-semibold text-sand-500 mt-1">Due in 30 days</div>
+      </div>
+    </div>
+
+    <div class="bg-white border border-sand-200 rounded-[24px] p-5 flex items-center gap-4">
+      <div class="w-12 h-12 rounded-2xl bg-saffron-50 text-saffron-800 flex items-center justify-center shrink-0">
+        <i data-lucide="file-warning" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <div class="font-display font-extrabold text-[26px] leading-none text-saffron-800 tabular-nums">{{ counts.missing_docs }}</div>
+        <div class="text-xs font-semibold text-sand-500 mt-1">Missing required docs</div>
+      </div>
+    </div>
+
+    <a href="{{ url_for('applications.offer_compare') }}"
+       class="bg-white border border-moss-200 hover:border-moss-400 rounded-[24px] p-5 flex items-center gap-4 transition group">
+      <div class="w-12 h-12 rounded-2xl bg-moss-50 text-moss-700 flex items-center justify-center shrink-0">
+        <i data-lucide="award" class="w-6 h-6"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="font-display font-extrabold text-[26px] leading-none text-moss-700 tabular-nums">{{ counts.offers }}</div>
+        <div class="text-xs font-semibold text-moss-700 mt-1 group-hover:underline">Offers to compare &rarr;</div>
+      </div>
+    </a>
+  </div>
+
+  <!-- Tabs & Sort Bar -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="inline-flex items-center gap-1 p-1 rounded-2xl bg-sand-100 border border-sand-200">
+      <a href="{{ url_for('applications.applications_list', tab='active', sort=sort_by) }}"
+         class="px-4 py-1.5 rounded-xl text-xs font-bold transition {% if tab == 'active' %}bg-white text-sand-900 shadow-sm{% else %}text-sand-600 hover:text-sand-900{% endif %}">
+        Active ({{ counts.active }})
+      </a>
+      <a href="{{ url_for('applications.applications_list', tab='offers', sort=sort_by) }}"
+         class="px-4 py-1.5 rounded-xl text-xs font-bold transition {% if tab == 'offers' %}bg-white text-moss-700 shadow-sm{% else %}text-sand-600 hover:text-sand-900{% endif %}">
+        Offers ({{ counts.offers }})
+      </a>
+      <a href="{{ url_for('applications.applications_list', tab='archived', sort=sort_by) }}"
+         class="px-4 py-1.5 rounded-xl text-xs font-bold transition {% if tab == 'archived' %}bg-white text-sand-900 shadow-sm{% else %}text-sand-600 hover:text-sand-900{% endif %}">
+        Archived ({{ counts.archived }})
+      </a>
+    </div>
+
+    <div class="flex items-center gap-2 text-xs text-sand-600">
+      <span class="font-semibold">Sorted by:</span>
+      <a href="{{ url_for('applications.applications_list', tab=tab, sort='readiness') }}"
+         class="px-2.5 py-1 rounded-lg font-bold {% if sort_by == 'readiness' %}bg-steel-700 text-white{% else %}bg-sand-100 text-sand-700 hover:bg-sand-200{% endif %}">
+        Readiness
+      </a>
+      <a href="{{ url_for('applications.applications_list', tab=tab, sort='deadline') }}"
+         class="px-2.5 py-1 rounded-lg font-bold {% if sort_by == 'deadline' %}bg-steel-700 text-white{% else %}bg-sand-100 text-sand-700 hover:bg-sand-200{% endif %}">
+        Deadline
+      </a>
+      <a href="{{ url_for('applications.applications_list', tab=tab, sort='updated') }}"
+         class="px-2.5 py-1 rounded-lg font-bold {% if sort_by == 'updated' %}bg-steel-700 text-white{% else %}bg-sand-100 text-sand-700 hover:bg-sand-200{% endif %}">
+        Recent
+      </a>
+    </div>
+  </div>
+
+  <!-- Application Rows (B5-P06) -->
+  {% if not apps %}
+    <div class="bg-white border border-dashed border-sand-300 rounded-[28px] p-10 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-sand-100 text-sand-500 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="folder-open" class="w-6 h-6"></i>
+      </div>
+      <h3 class="font-display font-bold text-lg text-sand-900">
+        {% if tab == 'offers' %}No offers recorded yet{% elif tab == 'archived' %}No archived applications{% else %}No active applications yet{% endif %}
+      </h3>
+      <p class="text-sm text-sand-500 mt-1 max-w-md mx-auto">
+        {% if tab == 'offers' %}
+          When you receive an offer, update an application's status to Conditional or Unconditional Offer to compare it here.
+        {% else %}
+          Click <strong>New application</strong> above to track your target programs, document checklists, referees, and deadlines.
+        {% endif %}
+      </p>
+    </div>
+  {% else %}
+    <div class="flex flex-col gap-3.5">
+      {% for app_item in apps %}
+        {% set is_priority = (app_item.id == top_attention_id) %}
+        <div class="bg-white rounded-[24px] px-5 py-4 grid grid-cols-1 lg:grid-cols-[64px_minmax(0,1.6fr)_150px_minmax(0,1.2fr)_150px] gap-[18px] items-center transition
+                    {% if is_priority %}border-2 border-clay-500 shadow-sm{% else %}border border-sand-200 hover:border-sand-300{% endif %}">
+          <!-- Readiness Ring 56px (§5.11) -->
+          <div class="flex items-center gap-3 lg:justify-center">
+            <div class="w-[56px] h-[56px] rounded-full flex items-center justify-center shrink-0"
+                 style="background: conic-gradient({{ app_item.ring_color }} 0 {{ app_item.readiness_pct }}%, #F3EBDD {{ app_item.readiness_pct }}% 100%);">
+              <div class="w-[42px] h-[42px] rounded-full bg-white flex items-center justify-center">
+                <span class="font-extrabold text-[13px] tabular-nums {{ app_item.ring_text_class }}">{{ app_item.readiness_pct }}%</span>
+              </div>
+            </div>
+            {% if is_priority %}
+              <span class="lg:hidden text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-clay-50 text-clay-600 border border-clay-200">
+                Needs attention
+              </span>
+            {% endif %}
+          </div>
+
+          <!-- Program + University + Country / Scholarship -->
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <a href="{{ url_for('applications.application_detail', app_id=app_item.id) }}"
+                 class="font-bold text-[15px] text-sand-900 hover:text-clay-600 truncate">
+                {{ app_item.program_name }}
+              </a>
+              {% if is_priority %}
+                <span class="hidden lg:inline-flex text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-clay-50 text-clay-600 border border-clay-200">
+                  Needs attention
+                </span>
+              {% endif %}
+            </div>
+            <p class="text-xs text-sand-600 mt-0.5 truncate">
+              {{ app_item.university }}
+              &middot; <span class="font-semibold">{{ app_item.country }}</span>
+              {% if app_item.intake %} &middot; {{ app_item.intake }}{% endif %}
+            </p>
+            {% if app_item.scholarship_title %}
+              <p class="text-[11px] font-semibold text-teal-700 mt-1 truncate">
+                <i data-lucide="graduation-cap" class="w-3.5 h-3.5 inline -mt-0.5"></i>
+                {{ app_item.scholarship_title }}
+              </p>
+            {% endif %}
+          </div>
+
+          <!-- Time Left + Deadline -->
+          <div>
+            <div class="font-bold text-sm tabular-nums {{ app_item.deadline_tone }}">
+              {{ app_item.deadline_label }}
+            </div>
+            <div class="text-xs text-sand-500 mt-0.5 tabular-nums">
+              {% if app_item.deadline %}Closes {{ app_item.deadline }}{% else %}Set deadline{% endif %}
+            </div>
+          </div>
+
+          <!-- Status Chip + Missing Required / Next Step -->
+          <div class="min-w-0">
+            {% set st = app_item.status_info %}
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider
+              {% if st.tone == 'moss' %}bg-moss-50 text-moss-700 border border-moss-200
+              {% elif st.tone == 'teal' %}bg-teal-50 text-teal-700 border border-teal-200
+              {% elif st.tone == 'saffron' %}bg-saffron-50 text-saffron-800 border border-saffron-200
+              {% elif st.tone == 'brick' %}bg-brick-50 text-brick-700 border border-brick-200
+              {% else %}bg-sand-100 text-sand-700 border border-sand-200{% endif %}">
+              {{ st.label }}
+            </span>
+
+            {% if app_item.missing_required_count > 0 and not app_item.is_offer %}
+              <p class="text-xs text-brick-700 mt-1 truncate">
+                Missing: {{ app_item.missing_required[:2]|join(', ') }}{% if app_item.missing_required_count > 2 %} +{{ app_item.missing_required_count - 2 }} more{% endif %}
+              </p>
+            {% elif app_item.next_milestone %}
+              <p class="text-xs text-sand-600 mt-1 truncate">
+                Next: {{ app_item.next_milestone.label }}
+              </p>
+            {% else %}
+              <p class="text-xs text-sand-500 mt-1">
+                {{ app_item.checklist_done }} of {{ app_item.checklist_total }} checklist done
+              </p>
+            {% endif %}
+          </div>
+
+          <!-- Action Button -->
+          <div class="flex items-center lg:justify-end gap-2">
+            {% if app_item.is_offer %}
+              <a href="{{ url_for('applications.offer_compare') }}"
+                 class="h-[40px] px-4 rounded-xl bg-moss-50 hover:bg-moss-100 border border-moss-200 text-moss-700 text-xs font-bold inline-flex items-center justify-center transition">
+                Compare
+              </a>
+            {% endif %}
+            <a href="{{ url_for('applications.application_detail', app_id=app_item.id) }}"
+               class="h-[40px] px-4 rounded-xl border border-sand-200 bg-white hover:bg-sand-50 text-sand-900 text-xs font-bold inline-flex items-center justify-center transition">
+              Open
+            </a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <!-- Honesty Strip (B5-P06) -->
+  <div class="rounded-2xl bg-steel-50 border border-steel-100 px-5 py-3.5 text-xs text-steel-700 flex items-start gap-3">
+    <i data-lucide="info" class="w-4 h-4 text-steel-600 shrink-0 mt-0.5"></i>
+    <p>
+      <strong>Readiness</strong> = share of checklist items marked done. GradBridge does not submit external applications, contact referees directly, or verify admission decisions—all statuses and outcomes are recorded by you.
+    </p>
+  </div>
+</div>
+
+
+{% endblock %}

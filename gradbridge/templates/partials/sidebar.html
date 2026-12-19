@@ -59,6 +59,7 @@
       </div>
       <div class="flex flex-col gap-1">
         <div class="text-[11px] font-bold tracking-[0.12em] text-steel-300 px-2.5 pb-1.5 uppercase">Plan</div>
+        {{ nav_item('applications', 'My applications', 'folder-kanban', '/applications/', False, applications_due_count) }}
         {{ nav_item('budget', 'Budget planner', 'calculator', '/budget/') }}
         {{ nav_item('checker', 'Requirement checker', 'square-check', '/checker/') }}
         {{ nav_item('reading', 'Reading list', 'book-open', '/reading-workspace') }}
@@ -69,6 +70,7 @@
         {{ nav_item('mentors', 'Find a mentor', 'users-round', '/mentors') }}
         {{ nav_item('sessions', 'My sessions', 'calendar-clock', '/mentors/sessions') }}
         {{ nav_item('communities', 'Communities', 'users', '/communities/') }}
+        {{ nav_item('assistant', 'Gemini assistant', 'sparkles', '/assistant') }}
         {{ nav_item('sop', 'SOP / CV generator', 'sparkles', '/sop/') }}
         {{ nav_item('reviews', 'Mentor reviews', 'clipboard-check', '/reviews/') }}
       </div>
