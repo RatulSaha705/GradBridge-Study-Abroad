@@ -236,7 +236,7 @@
           </p>
         </div>
       {% else %}
-        {% for m in messages %}
+      {% for m in messages|reverse %}
           <div class="flex flex-col gap-2.5">
             <!-- Student Question Bubble -->
             <div class="self-end max-w-2xl rounded-2xl rounded-tr-sm bg-steel-700 text-white px-4 py-3 text-sm leading-relaxed"
