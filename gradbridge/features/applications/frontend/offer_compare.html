@@ -1,0 +1,245 @@
+{% extends "app_base.html" %}
+{% set active_nav = 'applications' %}
+{% set page_crumb = 'Compare offers' %}
+
+{% block title %}Compare Admission Offers — GradBridge{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <a href="{{ url_for('applications.applications_list', tab='offers') }}"
+         class="inline-flex items-center gap-1.5 text-xs font-bold text-sand-600 hover:text-sand-900 mb-2">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+        <span>Back to applications</span>
+      </a>
+      <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-moss-700">Plan &middot; Offer Comparison</p>
+      <h1 class="font-display font-extrabold text-[30px] leading-tight text-sand-900 tracking-[-0.02em] mt-1">
+        Compare admission offers
+      </h1>
+      <p class="text-sm text-sand-600 mt-1">
+        Weigh funding, net BDT cost, offer conditions, deposits, and acceptance deadlines side by side.
+      </p>
+    </div>
+  </div>
+
+  <!-- Offer Picker Filter -->
+  {% if all_offers|length > 1 %}
+    <form method="GET" action="{{ url_for('applications.offer_compare') }}"
+          class="bg-white border border-sand-200 rounded-[24px] p-4 flex flex-wrap items-center gap-3">
+      <span class="text-xs font-bold text-sand-700">Offers shown:</span>
+      {% for off in all_offers %}
+        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-sand-200 bg-sand-50 text-xs font-semibold text-sand-800 cursor-pointer">
+          <input type="checkbox" class="offer-cb rounded accent-moss-600" value="{{ off.id }}"
+                 {% if off.id in selected_ids %}checked{% endif %}>
+          <span>{{ off.program_name }} ({{ off.university }})</span>
+        </label>
+      {% endfor %}
+      <input type="hidden" name="ids" id="offer-ids-input">
+      <button type="submit" onclick="syncOfferIds()"
+              class="ml-auto px-4 py-1.5 rounded-xl bg-steel-700 hover:bg-steel-600 text-white text-xs font-bold">
+        Update comparison
+      </button>
+    </form>
+  {% endif %}
+
+  {% if not compared %}
+    <div class="bg-white border border-dashed border-sand-300 rounded-[28px] p-10 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-moss-50 text-moss-700 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="award" class="w-6 h-6"></i>
+      </div>
+      <h2 class="font-display font-bold text-lg text-sand-900">No admission offers to compare yet</h2>
+      <p class="text-sm text-sand-500 mt-1 max-w-md mx-auto">
+        Open any application, change its status to <strong>Offer · conditional</strong> or <strong>Offer · unconditional</strong>, and fill in the Offer Details card.
+      </p>
+      <a href="{{ url_for('applications.applications_list') }}"
+         class="inline-flex items-center gap-2 mt-4 px-5 py-2.5 rounded-xl bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold">
+        Go to My applications
+      </a>
+    </div>
+  {% else %}
+    <!-- Side-by-Side Comparison Matrix (B5-P08) -->
+    <div class="bg-white border border-sand-200 rounded-[28px] overflow-x-auto shadow-sm">
+      <table class="w-full min-w-[860px] border-collapse text-left">
+        <thead>
+          <tr class="border-b border-sand-200">
+            <th class="w-[200px] bg-sand-50 p-5 text-xs font-bold uppercase tracking-wider text-sand-600 align-top">
+              Criteria
+            </th>
+            {% for off in compared %}
+              <th class="p-5 align-top border-l border-sand-100">
+                <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border {{ off.country_badge_class }}">
+                    {{ off.country }}
+                  </span>
+                  {% if off.status == 'offer_unconditional' %}
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-moss-50 text-moss-700 border border-moss-200">
+                      Unconditional
+                    </span>
+                  {% else %}
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-saffron-50 text-saffron-800 border border-saffron-200">
+                      Conditional
+                    </span>
+                  {% endif %}
+                </div>
+                <a href="{{ url_for('applications.application_detail', app_id=off.id) }}"
+                   class="font-display font-bold text-[19px] leading-snug text-sand-900 hover:text-clay-600 block">
+                  {{ off.program_name }}
+                </a>
+                <div class="text-xs font-medium text-sand-500 mt-0.5">{{ off.university }}</div>
+              </th>
+            {% endfor %}
+          </tr>
+        </thead>
+
+        <tbody class="divide-y divide-sand-100 text-sm">
+          <!-- Funding -->
+          <tr>
+            <th class="bg-sand-50 px-5 py-4 text-[13px] font-bold text-sand-700 align-top">Funding</th>
+            {% for off in compared %}
+              {% set tag = highlights.funding.get(off.id) %}
+              <td class="px-5 py-4 border-l border-sand-100 align-top {% if tag %}bg-[#F3F8EE]{% endif %}">
+                {% if tag %}
+                  <div class="text-[11px] font-bold text-moss-700 mb-1">{{ tag }}</div>
+                {% endif %}
+                <div class="font-bold text-sand-900 tabular-nums">{{ off.offer.funding_bdt_fmt }}</div>
+                {% if off.offer.funding_summary %}
+                  <div class="text-xs text-sand-600 mt-1">{{ off.offer.funding_summary }}</div>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+
+          <!-- Net Cost in Taka -->
+          <tr>
+            <th class="bg-sand-50 px-5 py-4 text-[13px] font-bold text-sand-700 align-top">Your cost in taka</th>
+            {% for off in compared %}
+              {% set tag = highlights.cost.get(off.id) %}
+              <td class="px-5 py-4 border-l border-sand-100 align-top {% if tag %}bg-[#F3F8EE]{% endif %}">
+                {% if tag %}
+                  <div class="text-[11px] font-bold text-moss-700 mb-1">{{ tag }}</div>
+                {% endif %}
+                <div class="font-bold text-sand-900 tabular-nums">{{ off.offer.cost_bdt_fmt }}</div>
+                {% if off.offer.budget_scenario_name %}
+                  <div class="text-[11px] text-teal-700 font-semibold mt-1">
+                    Linked budget: {{ off.offer.budget_scenario_name }}
+                  </div>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+
+          <!-- Conditions -->
+          <tr>
+            <th class="bg-sand-50 px-5 py-4 text-[13px] font-bold text-sand-700 align-top">Conditions</th>
+            {% for off in compared %}
+              {% set tag = highlights.conditions.get(off.id) %}
+              <td class="px-5 py-4 border-l border-sand-100 align-top {% if tag %}bg-[#F3F8EE]{% endif %}">
+                {% if tag %}
+                  <div class="text-[11px] font-bold text-moss-700 mb-1">{{ tag }}</div>
+                {% endif %}
+                {% if off.offer.conditions %}
+                  <div class="text-xs text-sand-800 whitespace-pre-line">{{ off.offer.conditions }}</div>
+                {% else %}
+                  <span class="text-xs text-moss-700 font-semibold">No conditions listed</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+
+          <!-- Accept By -->
+          <tr>
+            <th class="bg-sand-50 px-5 py-4 text-[13px] font-bold text-sand-700 align-top">Accept by</th>
+            {% for off in compared %}
+              {% set tag = highlights.accept_by.get(off.id) %}
+              {% set dleft = off.offer.accept_days_left %}
+              <td class="px-5 py-4 border-l border-sand-100 align-top {% if tag %}bg-[#F3F8EE]{% endif %}">
+                {% if tag %}
+                  <div class="text-[11px] font-bold text-moss-700 mb-1">{{ tag }}</div>
+                {% endif %}
+                <div class="font-bold text-sand-900 tabular-nums">{{ off.offer.accept_by or '—' }}</div>
+                {% if dleft is not none %}
+                  <div class="text-xs font-bold mt-0.5 tabular-nums {% if dleft <= 30 %}text-brick-600{% else %}text-sand-500{% endif %}">
+                    {% if dleft < 0 %}{{ dleft|abs }} days passed{% elif dleft == 0 %}Due today{% else %}{{ dleft }} days left{% endif %}
+                  </div>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+
+          <!-- Deposit -->
+          <tr>
+            <th class="bg-sand-50 px-5 py-4 text-[13px] font-bold text-sand-700 align-top">Deposit to accept</th>
+            {% for off in compared %}
+              {% set tag = highlights.deposit.get(off.id) %}
+              <td class="px-5 py-4 border-l border-sand-100 align-top {% if tag %}bg-[#F3F8EE]{% endif %}">
+                {% if tag %}
+                  <div class="text-[11px] font-bold text-moss-700 mb-1">{{ tag }}</div>
+                {% endif %}
+                <div class="font-bold text-sand-900 tabular-nums">{{ off.offer.deposit_bdt_fmt }}</div>
+              </td>
+            {% endfor %}
+          </tr>
+
+          <!-- Starts -->
+          <tr>
+            <th class="bg-sand-50 px-5 py-4 text-[13px] font-bold text-sand-700 align-top">Starts</th>
+            {% for off in compared %}
+              <td class="px-5 py-4 border-l border-sand-100 align-top text-sand-800">
+                {{ off.offer.start_date or off.intake or '—' }}
+              </td>
+            {% endfor %}
+          </tr>
+
+          <!-- My Notes -->
+          <tr>
+            <th class="bg-sand-50 px-5 py-4 text-[13px] font-bold text-sand-700 align-top">My notes</th>
+            {% for off in compared %}
+              <td class="px-5 py-4 border-l border-sand-100 align-top text-xs text-sand-600 whitespace-pre-line">
+                {{ off.offer.notes or '—' }}
+              </td>
+            {% endfor %}
+          </tr>
+
+          <!-- Your Decision -->
+          <tr>
+            <th class="bg-sand-50 px-5 py-4 text-[13px] font-bold text-sand-700 align-top">Your decision</th>
+            {% for off in compared %}
+              <td class="px-5 py-4 border-l border-sand-100 align-top">
+                <form method="POST" action="{{ url_for('applications.offer_compare') }}">
+                  <input type="hidden" name="app_id" value="{{ off.id }}">
+                  <input type="hidden" name="ids" value="{{ selected_ids|join(',') }}">
+                  <select name="decision" onchange="this.form.submit()"
+                          class="w-full max-w-[180px] rounded-xl border border-sand-200 px-3 py-2 text-xs font-bold
+                          {% if off.offer.decision == 'accept' %}bg-moss-50 text-moss-700 border-moss-300
+                          {% elif off.offer.decision == 'decline' %}bg-brick-50 text-brick-700 border-brick-200
+                          {% else %}bg-white text-sand-800{% endif %}">
+                    {% for code, label in offer_decisions %}
+                      <option value="{{ code }}" {% if off.offer.decision == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </form>
+              </td>
+            {% endfor %}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Honesty Note (B5-P08) -->
+    <div class="rounded-2xl bg-steel-50 border border-steel-100 px-5 py-3.5 text-xs text-steel-700 flex items-start gap-3">
+      <i data-lucide="info" class="w-4 h-4 text-steel-600 shrink-0 mt-0.5"></i>
+      <p>
+        Green marks only compare the numbers you entered. They are not advice; check each official offer letter and contact the university about anything unclear.
+      </p>
+    </div>
+  {% endif %}
+</div>
+
+<script>
+function syncOfferIds() {
+  const checked = Array.from(document.querySelectorAll('.offer-cb:checked')).map(el => el.value);
+  document.getElementById('offer-ids-input').value = checked.join(',');
+}
+</script>
+{% endblock %}
