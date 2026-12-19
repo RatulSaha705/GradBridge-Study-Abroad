@@ -1,0 +1,77 @@
+{% extends "app_base.html" %}
+{% set active_nav = "profile" %}
+{% set page_crumb = "Notification preferences" %}
+{% block title %}Notification Preferences — GradBridge{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-6">
+  <!-- Header -->
+  <div class="flex flex-wrap justify-between items-end gap-4">
+    <div>
+      <div class="text-xs font-bold tracking-[0.12em] uppercase text-clay-500">Notifications</div>
+      <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">Notification preferences</h1>
+      <p class="text-sm text-sand-500 max-w-[640px]">Choose how GradBridge tells you about scholarship deadline changes and new alerts.</p>
+    </div>
+    <a href="{{ url_for('notifications.inbox') }}" class="h-[46px] px-[22px] rounded-full bg-sand-100 border-[1.5px] border-sand-200 text-sand-700 font-semibold inline-flex items-center gap-2 transition hover:bg-sand-200">
+      <i data-lucide="bell" class="w-4 h-4"></i>
+      View inbox
+    </a>
+  </div>
+
+  <!-- Preferences card -->
+  <div class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-5">
+    <h2 class="font-display font-bold text-[22px] text-sand-900">How you hear from us</h2>
+
+    <form method="POST" class="flex flex-col gap-4">
+      <div class="flex items-center gap-3 p-3 rounded-xl bg-sand-50 border border-sand-100">
+        <input type="checkbox" name="email_digest" id="email_digest"
+               class="w-5 h-5 rounded border-sand-300 text-clay-500 accent-clay-500 focus:ring-4 focus:ring-teal-100"
+               {% if prefs.email_digest %}checked{% endif %} />
+        <label for="email_digest" class="text-sm font-semibold text-sand-700 cursor-pointer flex-1">Daily deadline digest by email</label>
+        <span class="text-xs text-sand-500">Brevo</span>
+      </div>
+      <p class="text-sm text-sand-500 leading-relaxed">
+        Receive a once-daily email with changes to scholarships you've shortlisted. Bounded to ten changes per email and never duplicated.
+      </p>
+
+      <div class="flex items-center gap-3 p-3 rounded-xl bg-sand-50 border border-sand-100">
+        <input type="checkbox" name="change_alerts" id="change_alerts"
+               class="w-5 h-5 rounded border-sand-300 text-clay-500 accent-clay-500 focus:ring-4 focus:ring-teal-100"
+               {% if prefs.change_alerts %}checked{% endif %} />
+        <label for="change_alerts" class="text-sm font-semibold text-sand-700 cursor-pointer flex-1">In-app change alerts</label>
+        <span class="text-xs text-sand-500">Bell</span>
+      </div>
+      <p class="text-sm text-sand-500 leading-relaxed">
+        Get a bell notification whenever an admin edits a scholarship field (deadline, funding, coverage, notes, etc.) on a scholarship you've shortlisted.
+      </p>
+
+      <div class="ml-auto flex items-center gap-2">
+        <a href="{{ url_for('notifications.inbox') }}" class="h-11 px-4 rounded-full inline-flex items-center text-sm font-semibold text-teal-600 hover:bg-teal-50 transition">Cancel</a>
+        <button type="submit" class="h-11 px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-sm font-bold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          Save preferences
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- About -->
+  <div class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-3">
+    <h2 class="font-display font-bold text-[20px] text-sand-900">How changes are detected</h2>
+    <ul class="flex flex-col gap-2 text-sm text-sand-600 leading-relaxed">
+      <li class="flex items-start gap-3">
+        <span class="w-5 h-5 rounded-full bg-moss-50 flex items-center justify-center text-moss-600 font-bold text-xs shrink-0">1</span>
+        <p class="text-sand-700">Only edits made inside GradBridge (by an admin in the catalog) are detected — not unobserved changes on external scholarship websites.</p>
+      </li>
+      <li class="flex items-start gap-3">
+        <span class="w-5 h-5 rounded-full bg-moss-50 flex items-center justify-center text-moss-600 font-bold text-xs shrink-0">2</span>
+        <p class="text-sand-700">Each edit records the old and new value of every changed field (deadline, funding, title, etc.).</p>
+      </li>
+      <li class="flex items-start gap-3">
+        <span class="w-5 h-5 rounded-full bg-moss-50 flex items-center justify-center text-moss-600 font-bold text-xs shrink-0">3</span>
+        <p class="text-sand-700">Shortlisted students who opted in get the alert in-app and, if enabled, in the daily digest email.</p>
+      </li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

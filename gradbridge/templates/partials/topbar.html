@@ -26,9 +26,9 @@
 
   <!-- Right controls -->
   <div class="ml-auto flex items-center gap-3.5">
-    <a href="/scholarships/" aria-label="Notifications" class="w-[42px] h-[42px] rounded-full border border-sand-200 bg-white hover:bg-sand-50 flex items-center justify-center relative transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
+    <a href="{{ url_for('notifications.inbox') if role == 'student' else '/scholarships/' }}" aria-label="Notifications" class="w-[42px] h-[42px] rounded-full border border-sand-200 bg-white hover:bg-sand-50 flex items-center justify-center relative transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
       <i data-lucide="bell" class="w-[18px] h-[18px] text-sand-700"></i>
-      {% if role == 'admin' and stats is defined and stats.pending_verifications is defined and stats.pending_verifications > 0 %}
+      {% if unread_notifications_count is defined and unread_notifications_count > 0 %}
         <span class="absolute top-[7px] right-2 w-[9px] h-[9px] rounded-full bg-saffron-400 border-2 border-white"></span>
       {% endif %}
     </a>
