@@ -9,11 +9,92 @@
 
   <section class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex flex-col gap-1.5 max-w-[700px]">
-      <span class="text-xs font-bold tracking-[0.12em] uppercase text-teal-600">Module 4 · Opportunities</span>
       <h1 class="font-display font-bold text-[36px] tracking-[-0.02em] text-sand-900 leading-tight">Research opportunity board</h1>
       <p class="text-sm text-sand-500">Browse Master's and PhD openings posted by verified professors or curated by admins. Note: an expression of interest is not a formal university application or offer.</p>
     </div>
+    {% if user_role in ('professor', 'admin') %}
+    <button type="button" onclick="document.getElementById('new-opportunity-form').classList.toggle('hidden')"
+      class="h-11 px-5 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold inline-flex items-center gap-2 transition">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      {{ 'Post opening' if user_role == 'professor' else 'Add external opening' }}
+    </button>
+    {% endif %}
   </section>
+
+  <!-- Post Opportunity Form (Professor & Admin only) -->
+  {% if user_role in ('professor', 'admin') %}
+  <form id="new-opportunity-form" onsubmit="createOpportunity(event)"
+    class="hidden bg-white border border-sand-200 rounded-[26px] p-6 flex flex-col gap-4">
+    <h2 class="font-display font-bold text-xl text-sand-900">
+      {{ 'Post a new research opening' if user_role == 'professor' else 'Add a curated external opening' }}
+    </h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Title</label>
+        <input type="text" name="title" required placeholder="e.g. Graduate RA in Network Security"
+          class="h-11 rounded-[14px] bg-sand-50 border border-sand-200 px-3 text-sm focus:outline-none focus:border-teal-600">
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Subject</label>
+        <input type="text" name="subject" required placeholder="e.g. Security, ML"
+          class="h-11 rounded-[14px] bg-sand-50 border border-sand-200 px-3 text-sm focus:outline-none focus:border-teal-600">
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Degree level</label>
+        <select name="degree_level" required
+          class="h-11 rounded-[14px] bg-sand-50 border border-sand-200 px-3 text-sm focus:outline-none focus:border-teal-600">
+          <option value="Master's">Master's</option>
+          <option value="PhD">PhD</option>
+          <option value="Master's / PhD">Master's / PhD</option>
+        </select>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Institution</label>
+        <input type="text" name="institution" required placeholder="e.g. University of Adelaide"
+          class="h-11 rounded-[14px] bg-sand-50 border border-sand-200 px-3 text-sm focus:outline-none focus:border-teal-600">
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Funding info</label>
+        <input type="text" name="funding_info" placeholder="e.g. Funded RA stipend"
+          class="h-11 rounded-[14px] bg-sand-50 border border-sand-200 px-3 text-sm focus:outline-none focus:border-teal-600">
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Deadline</label>
+        <input type="date" name="deadline"
+          class="h-11 rounded-[14px] bg-sand-50 border border-sand-200 px-3 text-sm focus:outline-none focus:border-teal-600">
+      </div>
+    </div>
+
+    {% if user_role == 'admin' %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Official URL</label>
+        <input type="url" name="official_url" required placeholder="https://university.edu/apply"
+          class="h-11 rounded-[14px] bg-sand-50 border border-sand-200 px-3 text-sm focus:outline-none focus:border-teal-600">
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Dated source</label>
+        <input type="text" name="dated_source" required placeholder="e.g. University page, Dec 2026"
+          class="h-11 rounded-[14px] bg-sand-50 border border-sand-200 px-3 text-sm focus:outline-none focus:border-teal-600">
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="flex flex-col gap-1.5">
+      <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Description</label>
+      <textarea name="description" rows="3" required placeholder="Short summary of the project and expectations..."
+        class="rounded-[14px] bg-sand-50 border border-sand-200 p-3 text-sm focus:outline-none focus:border-teal-600"></textarea>
+    </div>
+
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" onclick="document.getElementById('new-opportunity-form').classList.add('hidden')"
+        class="h-10 px-5 rounded-full border border-sand-300 text-sand-700 text-xs font-bold hover:bg-sand-50">Cancel</button>
+      <button type="submit"
+        class="h-10 px-5 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Publish opening</button>
+    </div>
+  </form>
+  {% endif %}
 
   <!-- Filter Bar -->
   <form method="GET" action="{{ url_for('research_opportunities.opportunities_page') }}" class="flex flex-wrap gap-3">
@@ -65,7 +146,7 @@
           </button>
 
           {% if opp.source_type == 'professor' %}
-            <button onclick="submitEOI('{{ opp._id }}')"
+            <button type="button" onclick="document.getElementById('eoi-form-{{ opp._id }}').classList.toggle('hidden')"
               class="h-9 px-4 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">
               Submit expression of interest
             </button>
@@ -81,6 +162,26 @@
           </a>
         {% endif %}
       </div>
+
+      {% if user_role == 'student' and opp.source_type == 'professor' %}
+      <form id="eoi-form-{{ opp._id }}" onsubmit="submitEOI(event, '{{ opp._id }}')"
+        class="hidden mt-2 pt-3 border-t border-sand-100 flex flex-col gap-2.5">
+        <label class="text-xs font-bold uppercase tracking-wider text-sand-500">Motivation note</label>
+        <textarea name="motivation" rows="2" required
+          placeholder="Briefly explain why you are interested in this opening..."
+          class="rounded-[14px] bg-sand-50 border border-sand-200 p-3 text-sm text-sand-800 focus:outline-none focus:border-teal-600"></textarea>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="document.getElementById('eoi-form-{{ opp._id }}').classList.add('hidden')"
+            class="h-8 px-4 rounded-full border border-sand-300 text-sand-700 text-xs font-bold hover:bg-sand-50">
+            Cancel
+          </button>
+          <button type="submit"
+            class="h-8 px-4 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">
+            Send interest
+          </button>
+        </div>
+      </form>
+      {% endif %}
     </article>
     {% else %}
     <div class="bg-white border-[1.5px] border-dashed border-sand-300 rounded-[26px] p-10 text-center">
@@ -120,6 +221,31 @@
 </div>
 
 <script>
+async function createOpportunity(event) {
+  event.preventDefault();
+  const form = event.target;
+  const payload = {
+    title: form.title.value.trim(),
+    subject: form.subject.value.trim(),
+    degree_level: form.degree_level.value,
+    institution: form.institution.value.trim(),
+    funding_info: form.funding_info.value.trim(),
+    deadline: form.deadline.value,
+    description: form.description.value.trim()
+  };
+  if (form.official_url) payload.official_url = form.official_url.value.trim();
+  if (form.dated_source) payload.dated_source = form.dated_source.value.trim();
+
+  const res = await fetch('/api/opportunities', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (res.ok) location.reload();
+  else alert(data.message || 'Could not publish opening.');
+}
+
 async function saveOpportunity(oppId, progress) {
   const res = await fetch(`/api/opportunities/${oppId}/save`, {
     method: 'POST',
@@ -130,13 +256,14 @@ async function saveOpportunity(oppId, progress) {
   else alert((await res.json()).message || 'Could not save opportunity.');
 }
 
-async function submitEOI(oppId) {
-  const motivation = prompt('Write a short motivation note for your expression of interest:');
-  if (!motivation || !motivation.trim()) return;
+async function submitEOI(event, oppId) {
+  event.preventDefault();
+  const motivation = event.target.motivation.value.trim();
+  if (!motivation) return;
   const res = await fetch(`/api/opportunities/${oppId}/eoi`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ motivation: motivation.trim() })
+    body: JSON.stringify({ motivation })
   });
   if (res.ok) location.reload();
   else alert((await res.json()).message || 'Could not submit expression of interest.');
