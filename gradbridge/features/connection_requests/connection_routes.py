@@ -219,6 +219,8 @@ def api_list_reports():
     return jsonify({"status": "ok", "count": len(reports), "reports": reports}), 200
 
 
+from ...db import get_db
+
 @connection_requests_bp.route("/connections", methods=["GET"])
 def connections_page():
     user = get_current_user()
@@ -228,9 +230,20 @@ def connections_page():
 
     status = request.args.get("status", "").strip() or None
     role = user.get("role")
+    professors_list = []
+
     if role == "student":
         requests_list = list_student_requests(user["email"], status=status)
         external_logs = list_external_outreach(user["email"])
+        # Fetch professors so the student can pick one in the UI form
+        db = get_db()
+        for p in db.professors.find().sort("name", 1):
+            professors_list.append({
+                "_id": str(p["_id"]),
+                "name": p.get("name", "Unknown"),
+                "institution": p.get("institution", ""),
+                "verification_status": p.get("verification_status", "")
+            })
     elif role == "professor":
         requests_list = list_professor_requests(user["email"], status=status)
         external_logs = []
@@ -242,6 +255,7 @@ def connections_page():
         "connection_requests.html",
         requests_list=requests_list,
         external_logs=external_logs,
+        professors_list=professors_list,
         active_status=status or "All",
         user_role=role
     )
