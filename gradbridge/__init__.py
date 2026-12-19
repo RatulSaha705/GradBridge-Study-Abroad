@@ -18,7 +18,7 @@ from .features.mentor_review import review_bp
 
       
 from .features.mentor_booking import mentor_booking_bp
-
+from .features.assistant import assistant_bp
 
 
 def create_app():
@@ -45,4 +45,5 @@ def create_app():
     app.register_blueprint(sop_bp)
     app.register_blueprint(review_bp)
     app.register_blueprint(mentor_booking_bp)
+    app.register_blueprint(assistant_bp)
     return app
