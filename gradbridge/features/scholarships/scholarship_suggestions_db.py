@@ -2,8 +2,7 @@ from bson import ObjectId
 from ...db import get_db
 from ...auth_utils import utcnow
 from .scholarship_constants import clean_or_unknown
-from .scholarship_catalog_db import create_scholarship, today_iso
-
+from .scholarship_catalog_db import create_scholarship, update_scholarship, today_iso
 
 def create_suggestion(data: dict, mentor_user: dict):
     now = utcnow()
@@ -58,20 +57,32 @@ def approve_suggestion(suggestion_id: str, admin_email: str):
     if not suggestion:
         return None
 
-    new_scholarship_id = create_scholarship(suggestion, created_by_email=admin_email)
+    target_id = suggestion.get("target_scholarship_id")
+    if target_id:
+        # Auto re-check found changes on an existing listing
+        update_scholarship(target_id, suggestion, updated_by_email=admin_email)
+        scholarship_id = target_id
+    else:
+        scholarship_id = create_scholarship(suggestion, created_by_email=admin_email)
+
+    # Remember the page fingerprint so the weekly re-check knows the starting point
+    if suggestion.get("page_hash"):
+        get_db().scholarships.update_one(
+            {"_id": ObjectId(scholarship_id)}, {"$set": {"page_hash": suggestion["page_hash"]}}
+        )
+
     col.update_one(
         {"_id": suggestion["_id"]},
         {
             "$set": {
                 "status": "approved",
-                "approved_scholarship_id": new_scholarship_id,
+                "approved_scholarship_id": scholarship_id,
                 "reviewed_by": admin_email,
                 "updated_at": utcnow(),
             }
         },
     )
     return suggestion["title"]
-
 
 def reject_suggestion(suggestion_id: str, admin_email: str, review_note: str = ""):
     col = get_db().scholarship_suggestions
@@ -91,3 +102,31 @@ def reject_suggestion(suggestion_id: str, admin_email: str, review_note: str = "
         },
     )
     return suggestion["title"]
+
+# The automatic importer acts like a "mentor" that suggests scholarships.
+AUTO_IMPORTER = {"_id": "auto-importer", "name": "Auto-importer", "email": "auto-importer@gradbridge.local"}
+
+
+def url_already_known(official_url: str) -> bool:
+    """True if this page is already in the catalog or was already suggested (pending/approved/rejected)."""
+    db = get_db()
+    return bool(
+        db.scholarships.find_one({"official_url": official_url})
+        or db.scholarship_suggestions.find_one({"official_url": official_url})
+    )
+
+
+def create_auto_suggestion(data, evidence, page_hash, target_scholarship_id=None, changes=None):
+    """Save an automatically collected scholarship (or an update) as PENDING for admin review."""
+    suggestion_id = create_suggestion(data, AUTO_IMPORTER)
+    get_db().scholarship_suggestions.update_one(
+        {"_id": ObjectId(suggestion_id)},
+        {"$set": {
+            "source": "auto-import",
+            "evidence": evidence or {},
+            "page_hash": page_hash,
+            "target_scholarship_id": target_scholarship_id,  # None = new scholarship
+            "changes": changes or [],
+        }},
+    )
+    return suggestion_id

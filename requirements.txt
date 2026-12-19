@@ -3,3 +3,4 @@ pymongo==4.10.1
 dnspython==2.7.0
 python-dotenv==1.0.1
 requests
+beautifulsoup4

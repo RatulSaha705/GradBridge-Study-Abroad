@@ -17,6 +17,10 @@
       <h1 class="font-display font-bold text-[32px] sm:text-[36px] tracking-[-0.02em] text-sand-900 mt-1">Scholarship catalog management</h1>
       <p class="text-sm text-sand-500 mt-1">Publish, edit and archive listings, and review suggestions from verified mentors.</p>
     </div>
+    <a href="{{ url_for('scholarships.admin_sync') }}" class="h-[46px] px-[22px] rounded-full bg-white border-[1.5px] border-sand-200 hover:border-teal-600 text-sand-900 text-[15px] font-semibold inline-flex items-center gap-2 transition">
+      <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+      Update center
+    </a>
     <a href="{{ url_for('scholarships.admin_create') }}" class="h-[46px] px-[22px] rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift text-white text-[15px] font-semibold inline-flex items-center gap-2 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
       <i data-lucide="plus" class="w-4 h-4"></i>
       Publish scholarship
@@ -41,6 +45,18 @@
     </div>
   {% endif %}
 
+  <!-- Import from official URL -->
+  <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-3">
+    <h2 class="font-display font-bold text-[20px] text-sand-900">Import from official page</h2>
+    <p class="text-sm text-sand-500">Paste the official page of ONE scholarship. The form will be filled for you to check.</p>
+    <form method="POST" action="{{ url_for('scholarships.admin_import_from_url') }}" class="flex flex-wrap gap-2">
+      <input type="url" name="source_url" required placeholder="https://..."
+             class="flex-1 min-w-[260px] h-[46px] rounded-[14px] border-[1.5px] border-sand-200 bg-sand-50 px-3.5 text-[15px] focus:bg-white focus:border-teal-600 focus:outline-none" />
+      <button type="submit" class="h-[46px] px-[22px] rounded-full bg-teal-600 hover:bg-teal-700 text-white text-[15px] font-semibold inline-flex items-center gap-2">
+        <i data-lucide="wand-2" class="w-4 h-4"></i> Auto-fill
+      </button>
+    </form>
+  </section>
   <!-- Pending Mentor Suggestions -->
   <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">
     <div class="flex items-center gap-3">
@@ -62,6 +78,27 @@
               </div>
               <p class="text-[13px] text-sand-600">{{ sg.institution }} &middot; Deadline {{ sg.deadline }} ({{ sg.deadline_timezone }}) &middot; Funding: {{ sg.funding_coverage }}</p>
               <p class="text-[13px] text-sand-500">Suggested by <strong class="text-sand-700">{{ sg.suggested_by_name }}</strong> &middot; {{ sg.suggested_by_email }}</p>
+                            {% if sg.target_scholarship_id %}
+                <p class="text-[13px] font-bold text-steel-700">Update to an existing listing. Changes found on the official page:</p>
+                <ul class="text-[13px] text-sand-700 list-disc pl-5">
+                  {% for c in sg.changes %}
+                    <li><strong>{{ c.field | replace('_', ' ') }}:</strong>
+                      {{ c.old | join(', ') if c.old is iterable and c.old is not string else c.old }}
+                      &rarr;
+                      {{ c.new | join(', ') if c.new is iterable and c.new is not string else c.new }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+              {% if sg.evidence %}
+                <details class="text-[13px] text-sand-600">
+                  <summary class="cursor-pointer font-semibold text-teal-600">What the page said</summary>
+                  <ul class="list-disc pl-5 mt-1">
+                    {% for field, quote in sg.evidence.items() if quote %}
+                      <li><strong>{{ field | replace('_', ' ') }}:</strong> "{{ quote }}"</li>
+                    {% endfor %}
+                  </ul>
+                </details>
+              {% endif %}
               {% if sg.official_url %}
                 <a href="{{ sg.official_url }}" target="_blank" rel="noopener noreferrer" class="text-[13px] font-semibold text-teal-600 hover:underline inline-flex items-center gap-1 break-all">{{ sg.official_url }} <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 shrink-0"></i></a>
               {% endif %}
