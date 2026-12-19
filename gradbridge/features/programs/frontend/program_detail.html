@@ -45,6 +45,11 @@
           <a href="{{ url_for('checker.home', program=program.id) }}" class="h-[46px] px-5 rounded-full border-[1.5px] border-white/70 text-white hover:bg-white/10 text-sm font-bold inline-flex items-center gap-2 transition">
             <i data-lucide="list-checks" class="w-4 h-4"></i> Check my profile against this program
           </a>
+
+          <a href="{{ url_for('applications.applications_list', program_id=program.id) }}"
+             class="h-[46px] px-5 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold inline-flex items-center gap-2 transition">
+            <i data-lucide="folder-plus" class="w-4 h-4"></i> Track application
+          </a>
         {% endif %}
       </div>
     </div>

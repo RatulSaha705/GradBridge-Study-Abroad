@@ -86,6 +86,11 @@
                 <span>{{ "Shortlisted" if is_shortlisted else "Add to shortlist" }}</span>
               </button>
             </form>
+            <a href="{{ url_for('applications.applications_list', scholarship_id=s.id) }}"
+               class="h-[46px] px-[22px] rounded-full border-[1.5px] border-teal-600 bg-teal-50 hover:bg-teal-100 text-teal-700 text-[15px] font-semibold inline-flex items-center gap-2 transition">
+              <i data-lucide="folder-plus" class="w-4 h-4"></i>
+              <span>Track application</span>
+            </a>
           {% endif %}
         </div>
       </div>

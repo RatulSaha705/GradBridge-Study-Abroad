@@ -67,7 +67,11 @@
           {% elif not has_date %}
             <span class="shrink-0 rounded-full border border-dashed px-[11px] py-[5px] text-xs font-bold bg-sand-100 text-sand-600 border-sand-300">Unknown</span>
           {% endif %}
-
+          <a href="{{ url_for('applications.applications_list', scholarship_id=s.id) }}"
+             class="shrink-0 h-10 px-4 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+            Track application
+          </a>
           <form method="POST" action="{{ url_for('scholarships.toggle_shortlist_route', scholarship_id=s.id) }}" class="shrink-0">
             <button type="submit" class="h-10 px-4 rounded-full bg-white border-[1.5px] border-brick-300 text-brick-500 hover:bg-brick-50 hover:border-brick-500 hover:text-brick-700 text-[13px] font-semibold inline-flex items-center gap-1.5 transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-500">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>

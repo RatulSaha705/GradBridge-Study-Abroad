@@ -1,0 +1,589 @@
+{% extends "app_base.html" %}
+{% set active_nav = 'applications' %}
+{% set page_crumb = app_doc.program_name %}
+
+{% block title %}{{ app_doc.program_name }} — GradBridge{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-6">
+  <!-- Back link -->
+  <div>
+    <a href="{{ url_for('applications.applications_list') }}"
+       class="inline-flex items-center gap-1.5 text-xs font-bold text-sand-600 hover:text-sand-900">
+      <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+      <span>All applications</span>
+    </a>
+  </div>
+
+  <!-- Header Card (B5-P07) -->
+  <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+    <div class="flex items-start sm:items-center gap-5">
+      <!-- 92px Readiness Ring (§5.11) -->
+      <div class="w-[92px] h-[92px] rounded-full flex items-center justify-center shrink-0"
+           style="background: conic-gradient({{ app_doc.ring_color }} 0 {{ app_doc.readiness_pct }}%, #F3EBDD {{ app_doc.readiness_pct }}% 100%);">
+        <div class="w-[70px] h-[70px] rounded-full bg-white flex flex-col items-center justify-center">
+          <span class="font-display font-extrabold text-[22px] leading-none tabular-nums {{ app_doc.ring_text_class }}">{{ app_doc.readiness_pct }}%</span>
+          <span class="font-bold text-[10px] tracking-[0.08em] text-sand-500 mt-0.5">READY</span>
+        </div>
+      </div>
+
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border {{ app_doc.country_badge_class }}">
+            {{ app_doc.country }}{% if app_doc.intake %} &middot; {{ app_doc.intake }}{% endif %}
+          </span>
+          {% if app_doc.archived %}
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-sand-100 text-sand-600">Archived</span>
+          {% endif %}
+        </div>
+
+        <h1 class="font-display font-bold text-[26px] sm:text-[30px] leading-tight text-sand-900 tracking-[-0.02em] mt-1.5">
+          {{ app_doc.program_name }}
+        </h1>
+        <p class="text-sm text-sand-600 mt-0.5">
+          <strong class="text-sand-900">{{ app_doc.university }}</strong>
+          {% if app_doc.degree_level %} &middot; {{ app_doc.degree_level }}{% endif %}
+          {% if app_doc.scholarship_title %}
+            &middot; Scholarship:
+            {% if app_doc.scholarship_id %}
+              <a href="/scholarships/{{ app_doc.scholarship_id }}" class="font-semibold text-teal-700 hover:underline">{{ app_doc.scholarship_title }}</a>
+            {% else %}
+              <span class="font-semibold text-teal-700">{{ app_doc.scholarship_title }}</span>
+            {% endif %}
+          {% endif %}
+        </p>
+        <p class="text-xs mt-1 {{ app_doc.deadline_tone }} font-semibold">
+          {% if app_doc.deadline %}
+            Application closes {{ app_doc.deadline }} ({{ app_doc.deadline_label }})
+          {% else %}
+            No deadline set yet
+          {% endif %}
+          {% if app_doc.portal_url %}
+            &middot; <a href="{{ app_doc.portal_url }}" target="_blank" rel="noopener" class="text-clay-600 hover:underline">External portal &#8599;</a>
+          {% endif %}
+        </p>
+      </div>
+    </div>
+
+    <!-- Status Selector + Archive / Delete -->
+    <div class="flex flex-wrap items-end gap-2.5 shrink-0">
+      <form method="POST" action="{{ url_for('applications.update_status', app_id=app_doc.id) }}">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-sand-500 mb-1">Status (you report it)</label>
+        <select name="status" onchange="this.form.submit()"
+                class="w-[215px] rounded-xl border border-sand-200 bg-sand-50 px-3 py-2 text-sm font-bold text-sand-900 focus:border-teal-600 focus:outline-none">
+          {% for code, label, _ in statuses %}
+            <option value="{{ code }}" {% if app_doc.status == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </form>
+
+      <button type="button" onclick="document.getElementById('edit-app-modal').classList.toggle('hidden')"
+              class="h-[40px] px-3.5 rounded-xl border border-sand-200 bg-white hover:bg-sand-50 text-xs font-bold text-sand-800 transition">
+        Edit
+      </button>
+
+      <form method="POST" action="{{ url_for('applications.archive_application', app_id=app_doc.id) }}">
+        <button type="submit"
+                class="h-[40px] px-3.5 rounded-xl border border-sand-200 bg-white hover:bg-sand-50 text-xs font-bold text-sand-800 transition">
+          {% if app_doc.archived %}Restore{% else %}Archive{% endif %}
+        </button>
+      </form>
+
+      <form method="POST" action="{{ url_for('applications.delete_application', app_id=app_doc.id) }}"
+            onsubmit="return confirm('Permanently delete this application and its checklist?');">
+        <button type="submit"
+                class="h-[40px] px-3.5 rounded-xl border border-brick-200 bg-brick-50 hover:bg-brick-100 text-xs font-bold text-brick-700 transition">
+          Delete
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Inline Edit Details Form -->
+  <section id="edit-app-modal" class="hidden bg-white border border-sand-200 rounded-[24px] p-5">
+    <h2 class="font-display font-bold text-base text-sand-900 mb-3">Edit application details</h2>
+    <form method="POST" action="{{ url_for('applications.edit_application', app_id=app_doc.id) }}" class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      <div>
+        <label class="block text-xs font-bold text-sand-700 mb-1">Program name</label>
+        <input type="text" name="program_name" value="{{ app_doc.program_name }}" required
+               class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-sand-700 mb-1">University</label>
+        <input type="text" name="university" value="{{ app_doc.university }}" required
+               class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-sand-700 mb-1">Country</label>
+        <input type="text" name="country" value="{{ app_doc.country }}"
+               class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-sand-700 mb-1">Degree level</label>
+        <input type="text" name="degree_level" value="{{ app_doc.degree_level }}"
+               class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-sand-700 mb-1">Intake</label>
+        <input type="text" name="intake" value="{{ app_doc.intake }}"
+               class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-sand-700 mb-1">Deadline</label>
+        <input type="date" name="deadline" value="{{ app_doc.deadline }}"
+               class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-sand-700 mb-1">External portal URL</label>
+        <input type="url" name="portal_url" value="{{ app_doc.portal_url }}" placeholder="https://..."
+               class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm">
+      </div>
+      <div class="md:col-span-2">
+        <label class="block text-xs font-bold text-sand-700 mb-1">Linked scholarship</label>
+        <select name="scholarship_id" class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm">
+          <option value="">None</option>
+          {% for s in scholarships %}
+            <option value="{{ s.id }}" {% if app_doc.scholarship_id == s.id %}selected{% endif %}>{{ s.title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="md:col-span-3 flex justify-end gap-2">
+        <button type="button" onclick="document.getElementById('edit-app-modal').classList.add('hidden')"
+                class="px-4 py-2 rounded-xl border border-sand-200 text-xs font-bold text-sand-700">Cancel</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Save changes</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Missing Requirements Banner -->
+  {% if app_doc.missing_required_count > 0 and not app_doc.is_offer %}
+    <div class="rounded-2xl bg-brick-50 border border-brick-200 px-5 py-3.5 flex items-start gap-3 text-xs text-brick-800">
+      <i data-lucide="alert-triangle" class="w-4 h-4 text-brick-600 shrink-0 mt-0.5"></i>
+      <div>
+        <strong>{{ app_doc.missing_required_count }} required requirement{{ 's' if app_doc.missing_required_count > 1 else '' }} still missing:</strong>
+        {{ app_doc.missing_required|join(' · ') }}.
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Main 2-Column Workspace (B5-P07) -->
+  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] gap-6 items-start">
+    <!-- LEFT COLUMN: Document Checklist + Referees + Offer Details -->
+    <div class="flex flex-col gap-6">
+      <!-- 1. Document Checklist Card -->
+      <section id="checklist" class="bg-white border border-sand-200 rounded-[28px] p-6">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 class="font-display font-bold text-lg text-sand-900">Document checklist</h2>
+            <p class="text-xs text-sand-500 mt-0.5">Link each item to a saved SOP, LOM, or CV version from your drafts.</p>
+          </div>
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-sand-100 text-sand-700 tabular-nums">
+            {{ app_doc.checklist_done }} of {{ app_doc.checklist_total }} done
+          </span>
+        </div>
+
+        <div class="divide-y divide-sand-100">
+          {% for item in app_doc.checklist %}
+            <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="flex items-start gap-3 min-w-0">
+                <form method="POST" action="{{ url_for('applications.toggle_checklist_item', app_id=app_doc.id, item_id=item.id) }}">
+                  <input type="checkbox" onchange="this.form.submit()" {% if item.done %}checked{% endif %}
+                         class="mt-1 w-4 h-4 rounded accent-moss-500 cursor-pointer">
+                </form>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold {% if item.done %}line-through text-sand-400{% else %}text-sand-900{% endif %}">
+                    {{ item.label }}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 mt-1">
+                    {% if item.linked_doc_exists %}
+                      <a href="{{ item.linked_doc_url }}"
+                         class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-steel-50 text-steel-700 border border-steel-200 hover:bg-steel-100">
+                        <i data-lucide="file-text" class="w-3 h-3"></i>
+                        <span>{{ item.linked_doc_type }} v{{ item.linked_doc_version }} &middot; {{ item.linked_doc_title }}</span>
+                      </a>
+                    {% elif item.doc_type_hint in ('sop', 'lom', 'cv') %}
+                      <a href="/sop/new?doc_type={{ item.doc_type_hint }}"
+                         class="text-[11px] font-bold text-clay-600 hover:underline">
+                        Draft with AI &rarr;
+                      </a>
+                    {% endif %}
+
+                    {% if not item.done and item.required %}
+                      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-brick-50 text-brick-700 border border-brick-200">
+                        Missing &middot; Required
+                      </span>
+                    {% elif not item.required %}
+                      <span class="text-[10px] font-semibold uppercase tracking-wider text-sand-400">Optional</span>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Link SOP/LOM/CV version selector + Delete -->
+              <div class="flex items-center gap-1.5 pl-7 sm:pl-0 shrink-0">
+                {% if sop_docs %}
+                  <form method="POST" action="{{ url_for('applications.link_checklist_draft', app_id=app_doc.id, item_id=item.id) }}">
+                    <select name="draft_ref" onchange="this.form.submit()" title="Link saved SOP, LOM or CV version"
+                            class="max-w-[175px] rounded-lg border border-sand-200 bg-sand-50 px-2 py-1 text-[11px] font-semibold text-sand-700 focus:border-teal-600 focus:outline-none">
+                      <option value="">Link draft version...</option>
+                      {% for sdoc in sop_docs %}
+                        {% for vno in sdoc.versions_list %}
+                          {% set val = sdoc.id ~ ':' ~ vno %}
+                          <option value="{{ val }}" {% if item.linked_doc_id == sdoc.id and item.linked_doc_version == vno %}selected{% endif %}>
+                            {{ sdoc.doc_type|upper }} v{{ vno }} — {{ sdoc.title[:22] }}
+                          </option>
+                        {% endfor %}
+                      {% endfor %}
+                    </select>
+                  </form>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('applications.delete_checklist_item', app_id=app_doc.id, item_id=item.id) }}">
+                  <button type="submit" title="Remove item"
+                          class="p-1.5 rounded-lg text-sand-400 hover:text-brick-600 hover:bg-brick-50 transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Add Checklist Item -->
+        <form method="POST" action="{{ url_for('applications.add_checklist_item', app_id=app_doc.id) }}"
+              class="mt-4 pt-4 border-t border-dashed border-sand-200 flex flex-wrap items-center gap-2.5">
+          <input type="text" name="label" required placeholder="+ Add custom checklist item (e.g. Portfolio PDF, GRE score)"
+                 class="flex-1 min-w-[200px] rounded-xl border border-sand-200 bg-sand-50/50 px-3.5 py-2 text-xs text-sand-900 focus:border-teal-600 focus:outline-none">
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-sand-700">
+            <input type="checkbox" name="required" checked class="rounded accent-clay-500">
+            Required
+          </label>
+          <button type="submit"
+                  class="px-3.5 py-2 rounded-xl border border-sand-200 bg-white hover:bg-sand-50 text-xs font-bold text-sand-800 transition">
+            Add item
+          </button>
+        </form>
+      </section>
+
+      <!-- 2. Referees & Recommendation Statuses Card -->
+      <section id="referees" class="bg-white border border-sand-200 rounded-[28px] p-6">
+        <div class="flex items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-display font-bold text-lg text-sand-900">Referees &amp; recommendations</h2>
+            <p class="text-xs text-sand-500 mt-0.5">Track who you asked and set follow-up reminders.</p>
+          </div>
+          <button type="button" onclick="document.getElementById('add-ref-form').classList.toggle('hidden')"
+                  class="h-[38px] px-3.5 rounded-xl border border-sand-200 bg-white hover:bg-sand-50 text-xs font-bold text-sand-800 inline-flex items-center gap-1.5 transition">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5 text-teal-600"></i>
+            <span>Add referee</span>
+          </button>
+        </div>
+
+        <!-- Add Referee Form -->
+        <form id="add-ref-form" method="POST" action="{{ url_for('applications.add_referee', app_id=app_doc.id) }}"
+              class="hidden mb-4 p-4 rounded-2xl bg-sand-50 border border-sand-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input type="text" name="name" required placeholder="Referee name (e.g. Dr. Farhana Rahman)"
+                 class="rounded-xl border border-sand-200 bg-white px-3 py-2 text-xs">
+          <input type="text" name="role" placeholder="Title / Department (e.g. Assoc. Prof, BRACU CSE)"
+                 class="rounded-xl border border-sand-200 bg-white px-3 py-2 text-xs">
+          <input type="email" name="email" placeholder="Email (optional)"
+                 class="rounded-xl border border-sand-200 bg-white px-3 py-2 text-xs">
+          <select name="status" class="rounded-xl border border-sand-200 bg-white px-3 py-2 text-xs font-semibold">
+            {% for code, label, _ in referee_statuses %}
+              <option value="{{ code }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+          <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs text-sand-600 flex items-center gap-2">
+              <span>Follow-up reminder date:</span>
+              <input type="date" name="follow_up_at" class="rounded-lg border border-sand-200 bg-white px-2.5 py-1 text-xs">
+            </label>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">
+              Save referee
+            </button>
+          </div>
+        </form>
+
+        {% if not app_doc.referees %}
+          <p class="text-xs text-sand-500 py-3">No referees assigned yet. Click <strong>Add referee</strong> to track recommendation letters.</p>
+        {% else %}
+          <div class="divide-y divide-sand-100">
+            {% for ref in app_doc.referees %}
+              <div class="py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="font-bold text-sm text-sand-900">{{ ref.name }}</div>
+                  <div class="text-xs text-sand-500">
+                    {{ ref.role or 'Referee' }}{% if ref.email %} &middot; {{ ref.email }}{% endif %}
+                  </div>
+                  {% if ref.follow_up_at %}
+                    <div class="text-[11px] font-semibold text-saffron-800 mt-0.5">
+                      Follow-up reminder: {{ ref.follow_up_at }}
+                    </div>
+                  {% endif %}
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <form method="POST" action="{{ url_for('applications.update_referee', app_id=app_doc.id, ref_id=ref.id) }}"
+                        class="flex flex-wrap items-center gap-2">
+                    <select name="status" onchange="this.form.submit()"
+                            class="rounded-lg border border-sand-200 px-2.5 py-1 text-xs font-bold
+                            {% if ref.status == 'submitted' %}bg-moss-50 text-moss-700 border-moss-200
+                            {% elif ref.status == 'requested' %}bg-saffron-50 text-saffron-800 border-saffron-200
+                            {% else %}bg-sand-100 text-sand-700{% endif %}">
+                      {% for code, label, _ in referee_statuses %}
+                        <option value="{{ code }}" {% if ref.status == code %}selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                    <input type="date" name="follow_up_at" value="{{ ref.follow_up_at }}" title="Set follow-up date"
+                           onchange="this.form.submit()"
+                           class="rounded-lg border border-sand-200 bg-white px-2 py-1 text-xs text-sand-700">
+                  </form>
+
+                  <form method="POST" action="{{ url_for('applications.delete_referee', app_id=app_doc.id, ref_id=ref.id) }}">
+                    <button type="submit" title="Remove referee"
+                            class="p-1.5 rounded-lg text-sand-400 hover:text-brick-600 hover:bg-brick-50">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </form>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <p class="text-[11px] text-sand-500 mt-3 pt-3 border-t border-sand-100">
+          Statuses are what you record after hearing from referees. Changing a follow-up date automatically adds a reminder in the Reminders card.
+        </p>
+      </section>
+
+      <!-- 3. Admission Offer Details Card -->
+      <section id="offer" class="bg-white border {% if app_doc.is_offer %}border-moss-300{% else %}border-sand-200{% endif %} rounded-[28px] p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-display font-bold text-lg text-sand-900">Admission offer &amp; funding details</h2>
+            <p class="text-xs text-sand-500 mt-0.5">
+              Record funding, out-of-pocket cost in BDT, conditions, and acceptance deadline for side-by-side comparison.
+            </p>
+          </div>
+          {% if app_doc.is_offer %}
+            <a href="{{ url_for('applications.offer_compare') }}"
+               class="px-3.5 py-2 rounded-xl bg-moss-50 hover:bg-moss-100 border border-moss-200 text-moss-700 text-xs font-bold transition">
+              Compare offers &rarr;
+            </a>
+          {% endif %}
+        </div>
+
+        <form method="POST" action="{{ url_for('applications.save_offer', app_id=app_doc.id) }}" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-sand-700 mb-1">Funding summary</label>
+            <input type="text" name="funding_summary" value="{{ app_doc.offer.funding_summary }}"
+                   placeholder="e.g. Full tuition waiver + €934/month DAAD stipend"
+                   class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-sand-700 mb-1">Total funding value (BDT, for comparison)</label>
+            <input type="number" step="1" name="funding_bdt" value="{{ app_doc.offer.funding_bdt if app_doc.offer.funding_bdt is not none else '' }}"
+                   placeholder="e.g. 2800000"
+                   class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm tabular-nums">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-sand-700 mb-1">Your net cost in BDT</label>
+            <input type="number" step="1" name="cost_bdt" value="{{ app_doc.offer.cost_bdt if app_doc.offer.cost_bdt is not none else '' }}"
+                   placeholder="e.g. 450000"
+                   class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm tabular-nums">
+          </div>
+
+          {% if budget_scenarios %}
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-sand-700 mb-1">Or link a saved Budget Planner scenario (optional)</label>
+              <select name="budget_scenario_id" class="w-full rounded-xl border border-sand-200 bg-sand-50 px-3 py-2 text-xs">
+                <option value="">— Manual BDT amount above —</option>
+                {% for sc in budget_scenarios %}
+                  <option value="{{ sc.id }}" {% if app_doc.offer.budget_scenario_id == sc.id %}selected{% endif %}>
+                    {{ sc.name }} ({{ sc.destination }}) — ৳{{ "{:,.0f}".format(sc.total_bdt) }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+          {% endif %}
+
+          <div>
+            <label class="block text-xs font-bold text-sand-700 mb-1">Accept-by deadline</label>
+            <input type="date" name="accept_by" value="{{ app_doc.offer.accept_by }}"
+                   class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-sand-700 mb-1">Deposit to accept (BDT)</label>
+            <input type="number" step="1" name="deposit_bdt" value="{{ app_doc.offer.deposit_bdt if app_doc.offer.deposit_bdt is not none else '' }}"
+                   placeholder="0 if no deposit"
+                   class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm tabular-nums">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-sand-700 mb-1">Program start date</label>
+            <input type="text" name="start_date" value="{{ app_doc.offer.start_date }}" placeholder="e.g. October 2027"
+                   class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-sand-700 mb-1">Your decision</label>
+            <select name="decision" class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm font-semibold">
+              {% for code, label in offer_decisions %}
+                <option value="{{ code }}" {% if app_doc.offer.decision == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-sand-700 mb-1">Offer conditions (one per line; leave blank if unconditional)</label>
+            <textarea name="conditions" rows="2" placeholder="e.g. Submit final degree certificate by Aug 2027"
+                      class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm">{{ app_doc.offer.conditions }}</textarea>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-sand-700 mb-1">Personal notes</label>
+            <textarea name="notes" rows="2" placeholder="Lab fit, housing availability, visa timeline..."
+                      class="w-full rounded-xl border border-sand-200 px-3 py-2 text-sm">{{ app_doc.offer.notes }}</textarea>
+          </div>
+
+          <div class="sm:col-span-2 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-moss-600 hover:bg-moss-700 text-white text-xs font-bold transition">
+              Save offer details
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: Milestones & Interviews + Reminders -->
+    <div class="flex flex-col gap-6">
+      <!-- Milestones & Interviews Card (B5-P07) -->
+      <section id="milestones" class="bg-white border border-sand-200 rounded-[28px] p-6">
+        <h2 class="font-display font-bold text-lg text-sand-900 mb-4">Milestones &amp; interviews</h2>
+
+        {% if not app_doc.milestones %}
+          <p class="text-xs text-sand-500 mb-4">No milestones added yet.</p>
+        {% else %}
+          <div class="flex flex-col gap-3.5 mb-5">
+            {% for ms in app_doc.milestones %}
+              <div class="flex items-start gap-3">
+                <form method="POST" action="{{ url_for('applications.toggle_milestone', app_id=app_doc.id, ms_id=ms.id) }}" class="pt-1">
+                  <button type="submit" title="Toggle done"
+                          class="w-[16px] h-[16px] rounded-full border-[3px] border-white ring-2 transition
+                          {% if ms.done %}bg-moss-500 ring-moss-500
+                          {% elif ms.is_next %}bg-white ring-clay-500
+                          {% else %}bg-white ring-sand-300{% endif %}">
+                  </button>
+                </form>
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold text-sm {% if ms.done %}line-through text-sand-400{% else %}text-sand-900{% endif %}">
+                      {{ ms.label }}
+                    </span>
+                    {% if ms.is_interview %}
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-saffron-50 text-saffron-800 border border-saffron-200">
+                        Interview
+                      </span>
+                    {% endif %}
+                  </div>
+                  <div class="text-xs text-sand-500 mt-0.5 tabular-nums">
+                    {{ ms.date or 'No date' }}{% if ms.time %} &middot; {{ ms.time }}{% endif %}
+                  </div>
+                  {% if ms.prep_notes %}
+                    <p class="text-xs text-sand-600 bg-sand-50 border border-sand-200 rounded-xl px-3 py-2 mt-1.5 whitespace-pre-line">
+                      {{ ms.prep_notes }}
+                    </p>
+                  {% endif %}
+                </div>
+                <form method="POST" action="{{ url_for('applications.delete_milestone', app_id=app_doc.id, ms_id=ms.id) }}">
+                  <button type="submit" class="p-1 text-sand-400 hover:text-brick-600">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        <!-- Add Milestone / Interview -->
+        <button type="button" onclick="document.getElementById('add-ms-form').classList.toggle('hidden')"
+                class="w-full py-2.5 rounded-xl border border-dashed border-sand-300 hover:border-teal-500 text-xs font-bold text-sand-700 hover:text-teal-700 transition">
+          + Add milestone or interview
+        </button>
+
+        <form id="add-ms-form" method="POST" action="{{ url_for('applications.add_milestone', app_id=app_doc.id) }}"
+              class="hidden mt-3 p-4 rounded-2xl bg-sand-50 border border-sand-200 flex flex-col gap-2.5">
+          <input type="text" name="label" required placeholder="e.g. Technical interview with admissions committee"
+                 class="rounded-xl border border-sand-200 bg-white px-3 py-2 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <input type="date" name="date" class="rounded-xl border border-sand-200 bg-white px-3 py-2 text-xs">
+            <input type="text" name="time" placeholder="Time (e.g. 3:00 PM BST)"
+                   class="rounded-xl border border-sand-200 bg-white px-3 py-2 text-xs">
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-sand-700">
+            <input type="checkbox" name="is_interview" onchange="document.getElementById('prep-box').classList.toggle('hidden', !this.checked)"
+                   class="rounded accent-saffron-600">
+            This is an interview (add prep notes)
+          </label>
+          <textarea id="prep-box" name="prep_notes" rows="3" placeholder="Interview prep notes, topics, questions to ask..."
+                    class="hidden rounded-xl border border-sand-200 bg-white px-3 py-2 text-xs"></textarea>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-clay-500 hover:bg-clay-600 text-white text-xs font-bold">
+            Save milestone
+          </button>
+        </form>
+      </section>
+
+      <!-- Reminders Card (B5-P07 dark steel-700 card) -->
+      <section id="reminders" class="bg-steel-700 text-white rounded-[24px] p-6">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="font-display font-bold text-lg text-white">Reminders</h2>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-steel-600 text-saffron-300">
+            {{ app_doc.active_reminders_count }} active
+          </span>
+        </div>
+
+        {% if not app_doc.reminders %}
+          <p class="text-[13px] text-steel-200 mb-4">No follow-up reminders yet.</p>
+        {% else %}
+          <ul class="flex flex-col gap-2.5 mb-4">
+            {% for rem in app_doc.reminders %}
+              <li class="flex items-start gap-2.5 text-[13px] text-steel-100">
+                <form method="POST" action="{{ url_for('applications.toggle_reminder', app_id=app_doc.id, rem_id=rem.id) }}" class="pt-0.5">
+                  <input type="checkbox" onchange="this.form.submit()" {% if rem.done %}checked{% endif %}
+                         class="w-3.5 h-3.5 rounded accent-saffron-400 cursor-pointer">
+                </form>
+                <div class="flex-1 min-w-0">
+                  <span class="{% if rem.done %}line-through text-steel-300{% endif %}">{{ rem.text }}</span>
+                  {% if rem.due_date %}
+                    <div class="text-[11px] text-saffron-300 font-semibold mt-0.5 tabular-nums">Due {{ rem.due_date }}</div>
+                  {% endif %}
+                </div>
+                <form method="POST" action="{{ url_for('applications.delete_reminder', app_id=app_doc.id, rem_id=rem.id) }}">
+                  <button type="submit" class="text-steel-300 hover:text-white">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('applications.add_reminder', app_id=app_doc.id) }}" class="flex flex-col gap-2 pt-3 border-t border-steel-600">
+          <input type="text" name="text" required placeholder="Add follow-up reminder..."
+                 class="rounded-xl bg-steel-600/80 border border-steel-500 px-3 py-2 text-xs text-white placeholder:text-steel-300 focus:outline-none focus:border-saffron-300">
+          <div class="flex items-center gap-2">
+            <input type="date" name="due_date"
+                   class="flex-1 rounded-xl bg-steel-600/80 border border-steel-500 px-3 py-1.5 text-xs text-white focus:outline-none focus:border-saffron-300">
+            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-saffron-400 hover:bg-saffron-300 text-sand-900 text-xs font-bold transition">
+              + Add reminder
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

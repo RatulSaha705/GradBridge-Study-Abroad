@@ -142,6 +142,13 @@
           <a href="{{ url_for('programs.program_detail', program_id=p.id) }}" class="mt-auto h-10 rounded-full border-[1.5px] border-teal-600 bg-white text-teal-600 hover:bg-teal-50 hover:text-teal-700 text-sm font-semibold inline-flex items-center justify-center gap-2 transition">
             View requirements <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </a>
+
+          {% if current_user and current_user.role == 'student' %}
+              <a href="{{ url_for('applications.applications_list', program_id=p.id) }}" title="Track in My applications"
+                 class="h-10 px-3.5 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1 transition shrink-0">
+                <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> Apply
+              </a>
+            {% endif %}
         </div>
       </div>
     {% else %}
