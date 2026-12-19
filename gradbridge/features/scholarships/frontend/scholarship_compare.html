@@ -1,0 +1,257 @@
+{% extends "app_base.html" if current_user else "base.html" %}
+{% set active_nav = "scholarships" %}
+{% set page_crumb = "Compare scholarships" %}
+{% block title %}Compare scholarships — GradBridge{% endblock %}
+
+{% block content %}
+{% set empty = (view is not defined) %}
+{% set chosen = selected|default([]) %}
+
+<div class="flex flex-col gap-6">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <a href="{{ url_for('scholarships.catalog_search') }}"
+         class="inline-flex items-center gap-1.5 text-xs font-bold text-sand-600 hover:text-sand-900 mb-2">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+        <span>Back to scholarship catalog</span>
+      </a>
+      <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-moss-700">Community insight</p>
+      <h1 class="font-display font-extrabold text-[30px] leading-tight text-sand-900 tracking-[-0.02em] mt-1">
+        Compare scholarships by real experience
+      </h1>
+      <p class="text-sm text-sand-600 mt-1 max-w-3xl">
+        Pick two to five scholarships. Applicants vote on six categories from one to five, and
+        their comments are shown next to the official catalog details — kept visibly separate.
+      </p>
+    </div>
+  </div>
+
+  <!-- Selection strip -->
+  <div class="bg-white border border-sand-200 rounded-[24px] p-4 flex flex-wrap items-center gap-3">
+    <span class="text-xs font-bold text-sand-700">Showing:</span>
+    {% for s in chosen %}
+      <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-sand-200 bg-sand-50 text-xs font-semibold text-sand-800 max-w-[240px] truncate">
+        <i data-lucide="award" class="w-3.5 h-3.5 shrink-0 text-moss-600"></i>
+        <span class="truncate">{{ s.title }}</span>
+      </span>
+    {% endfor %}
+    <a href="{{ url_for('scholarships.comparison_picker') }}"
+       class="ml-auto px-4 py-1.5 rounded-xl bg-steel-700 hover:bg-steel-600 text-white text-xs font-bold transition">
+      Change selection
+    </a>
+  </div>
+
+  {% if empty %}
+    <div class="bg-white border border-dashed border-sand-300 rounded-[28px] p-10 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-moss-50 text-moss-700 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="scale" class="w-6 h-6"></i>
+      </div>
+      <h2 class="font-display font-bold text-lg text-sand-900">Choose at least two scholarships</h2>
+      <p class="text-sm text-sand-500 mt-1 max-w-md mx-auto">
+        Pick two to five from the catalog to see how applicants rate them side by side.
+      </p>
+      <a href="{{ url_for('scholarships.comparison_picker') }}"
+         class="inline-flex items-center gap-2 mt-4 px-5 py-2.5 rounded-xl bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold">
+        Choose scholarships
+      </a>
+    </div>
+  {% else %}
+    <!-- Important: community results are separate from official data -->
+    <div class="rounded-2xl bg-teal-50 border border-teal-200 px-5 py-3.5 text-xs text-teal-800 flex items-start gap-3">
+      <i data-lucide="users" class="w-4 h-4 text-teal-600 shrink-0 mt-0.5"></i>
+      <p>
+        <strong>Community results are separate from official scholarship information.</strong>
+        The figures below come from students' votes and comments and reflect their individual
+        experiences. They are not official terms, promises or evaluations by the funder.
+        Check the official page and offer letter before deciding.
+      </p>
+    </div>
+
+    <div class="bg-white border border-sand-200 rounded-[28px] shadow-sm overflow-hidden">
+      <!-- Header: scholarships -->
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[980px] border-collapse text-left">
+          <thead>
+            <tr class="border-b border-sand-200 bg-sand-50/70">
+              <th class="w-[210px] p-5 text-xs font-bold uppercase tracking-wider text-sand-600 align-top">
+                Category
+              </th>
+              {% for s in view %}
+                <th class="p-5 pl-0 pr-4 border-l border-sand-100 align-top min-w-[250px]">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border
+                      {% if s.destination == 'USA' %}bg-clay-50 text-clay-700 border-clay-200
+                      {% elif s.destination == 'Canada' %}bg-teal-50 text-teal-700 border-teal-200
+                      {% elif s.destination == 'Australia' %}bg-saffron-50 text-saffron-700 border-saffron-200
+                      {% elif s.destination == 'Germany' %}bg-moss-50 text-moss-700 border-moss-200
+                      {% else %}bg-sand-100 text-sand-700 border-sand-300{% endif %}">
+                      {{ s.destination }}
+                    </span>
+                    {% if s.is_expired %}
+                      <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-brick-50 text-brick-700 border border-brick-200">Expired</span>
+                    {% endif %}
+                  </div>
+                  <div class="font-display font-bold text-[18px] leading-snug text-sand-900">{{ s.title }}</div>
+                  <div class="text-xs font-medium text-sand-500 mt-0.5">{{ s.institution or '—' }}</div>
+                  <div class="text-[11px] text-sand-500 mt-1.5">
+                    {% if s.deadline and s.deadline != 'Unknown' %}Deadline {{ s.deadline }}{% else %}Deadline unknown{% endif %}
+                    &middot; {{ s.intake or 'Intake unknown' }}
+                  </div>
+                  <div class="mt-3 rounded-xl bg-sand-50 border border-sand-200 px-3 py-2.5">
+                    <div class="text-[10px] font-bold uppercase tracking-[0.08em] text-sand-500">Official coverage</div>
+                    <div class="text-[13px] font-bold text-sand-800 mt-0.5">
+                      {{ s.funding_coverage or 'Unknown' }}
+                    </div>
+                  </div>
+                  <div class="mt-2 flex items-center gap-1.5">
+                    <i data-lucide="users" class="w-3.5 h-3.5 text-moss-600"></i>
+                    <span class="text-[11px] font-semibold text-sand-700">
+                      {{ s.total_votes }} community vote{{ '' if s.total_votes == 1 else 's' }}
+                    </span>
+                    <span class="text-sand-300">·</span>
+                    <span class="text-[11px] font-semibold text-sand-700">
+                      {{ s.total_comments }} comment{{ '' if s.total_comments == 1 else 's' }}
+                    </span>
+                  </div>
+                </th>
+              {% endfor %}
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-sand-100">
+            {% for key in category_keys %}
+              {% set cat = categories[key] %}
+              <tr class="align-top">
+                <th class="bg-sand-50/60 p-5 text-[13px] font-bold text-sand-700 align-top w-[210px]">
+                  <div class="flex items-center gap-2">
+                    <i data-lucide="{{ cat.icon }}" class="w-4 h-4 text-moss-600 shrink-0"></i>
+                    <span>{{ cat.label }}</span>
+                  </div>
+                  <div class="text-[11px] font-medium text-sand-500 mt-1 leading-snug">{{ cat.help }}</div>
+                </th>
+
+                {% for s in view %}
+                  {% set stat = s.categories[key] %}
+                  <td class="p-5 pl-0 pr-4 border-l border-sand-100 align-top">
+                    <!-- Community aggregate -->
+                    <div class="flex items-baseline gap-2 flex-wrap">
+                      {% if stat.mean is not none %}
+                        <span class="font-display font-extrabold text-[26px] leading-none text-sand-900 tabular-nums">{{ '%.1f'|format(stat.mean) }}</span>
+                        <span class="text-[11px] font-bold text-sand-500">/ 5</span>
+                        <span class="text-[11px] text-sand-500">({{ stat.count }} vote{{ '' if stat.count == 1 else 's' }})</span>
+                      {% else %}
+                        <span class="text-[13px] font-bold text-sand-400">No votes yet</span>
+                      {% endif %}
+                    </div>
+
+                    <!-- Distribution bar -->
+                    <div class="mt-2.5 h-2 rounded-full bg-sand-100 overflow-hidden flex">
+                      {% for score in range(score_min, score_max + 1) %}
+                        {% set n = stat.distribution[score|string] %}
+                        {% if n > 0 and stat.distribution_total > 0 %}
+                          <div class="h-full {{ 'bg-clay-500' if score == stat.top_score else 'bg-clay-300' }}"
+                               style="width: {{ (n / stat.distribution_total * 100)|round(1) }}%"></div>
+                        {% endif %}
+                      {% endfor %}
+                    </div>
+                    <div class="mt-1.5 flex justify-between text-[10px] text-sand-500">
+                      <span>1 · Very negative</span>
+                      <span>5 · Very positive</span>
+                    </div>
+
+                    {% if stat.my_score is not none %}
+                      <div class="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-moss-50 border border-moss-200 px-2.5 py-1 text-[11px] font-bold text-moss-700">
+                        <i data-lucide="check" class="w-3 h-3"></i>
+                        Your rating: {{ stat.my_score }} / 5
+                      </div>
+                    {% endif %}
+
+                    {% if stat.count >= min_votes %}
+                      <div class="mt-2 text-[11px] font-semibold text-sand-500">
+                        Most common: {{ stat.top_score }}/5
+                      </div>
+                    {% else %}
+                      <div class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-sand-100 px-2.5 py-1 text-[10px] font-bold text-sand-500">
+                        <i data-lucide="eye" class="w-3 h-3"></i>
+                        Not ranked yet (needs {{ min_votes }}+ votes)
+                      </div>
+                    {% endif %}
+
+                    <!-- Vote form -->
+                    <form method="POST" action="{{ url_for('scholarships.scholarship_compare') }}"
+                          class="mt-3 pt-3 border-t border-sand-100">
+                      <input type="hidden" name="action" value="vote">
+                      <input type="hidden" name="scholarship_id" value="{{ s.id }}">
+                      <input type="hidden" name="category" value="{{ key }}">
+                      <input type="hidden" name="ids" value="{{ selected|map(attribute='id')|join(',') }}">
+                      <div class="flex items-center gap-1" role="group" aria-label="Rate {{ cat.label }} for {{ s.title }}">
+                        {% for score in range(score_min, score_max + 1) %}
+                          <button type="submit" name="score" value="{{ score }}"
+                                  title="Rate {{ score }} of 5"
+                                  class="flex-1 min-w-[26px] h-8 rounded-lg text-[11px] font-bold transition
+                                  {% if stat.my_score == score %}bg-saffron-500 text-white{% else %}bg-sand-100 text-sand-700 hover:bg-saffron-100{% endif %}">
+                            {{ score }}
+                          </button>
+                        {% endfor %}
+                      </div>
+                    </form>
+
+                    <!-- Comments (community) -->
+                    <div class="mt-3">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="text-[11px] font-bold text-sand-600">
+                          Comments
+                          <span class="font-semibold text-sand-400">({{ stat.comment_count }})</span>
+                        </div>
+                      </div>
+                      <ul class="mt-2 flex flex-col gap-2">
+                        {% for c in stat.comments[:3] %}
+                          <li class="rounded-xl bg-sand-50 border border-sand-200 px-3 py-2">
+                            <div class="text-[11px] font-bold text-sand-700">{{ c.user_name or 'Anonymous applicant' }}</div>
+                            <p class="text-[12px] text-sand-700 leading-snug mt-0.5">{{ c.body }}</p>
+                          </li>
+                        {% else %}
+                          <li class="text-[12px] text-sand-400">No comments yet.</li>
+                        {% endfor %}
+                      </ul>
+                      {% if stat.comment_count > 3 %}
+                        <div class="text-[11px] text-sand-400 mt-1.5">+{{ stat.comment_count - 3 }} more</div>
+                      {% endif %}
+                    </div>
+
+                    <!-- Comment form -->
+                    <form method="POST" action="{{ url_for('scholarships.scholarship_compare') }}"
+                          class="mt-2.5 flex flex-col gap-1.5">
+                      <input type="hidden" name="action" value="comment">
+                      <input type="hidden" name="scholarship_id" value="{{ s.id }}">
+                      <input type="hidden" name="category" value="{{ key }}">
+                      <input type="hidden" name="ids" value="{{ selected|map(attribute='id')|join(',') }}">
+                      <label class="sr-only" for="comment-{{ s.id }}-{{ key }}">Your experience with {{ cat.label }}</label>
+                      <textarea id="comment-{{ s.id }}-{{ key }}" name="body" rows="2" maxlength="{{ 600 }}"
+                        placeholder="Your experience or opinion… (optional)"
+                        class="w-full rounded-xl border-[1.5px] border-sand-200 bg-sand-50 px-3 py-2 text-[12px] text-sand-900 placeholder:text-[#8A7C69] focus:bg-white focus:border-teal-600 focus:outline-none focus:ring-4 focus:ring-teal-100 resize-none"></textarea>
+                      <button type="submit"
+                        class="self-end h-8 px-3.5 rounded-lg bg-steel-700 hover:bg-steel-600 text-white text-[11px] font-bold transition">
+                        Post comment
+                      </button>
+                    </form>
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="rounded-2xl bg-steel-50 border border-steel-100 px-5 py-3.5 text-xs text-steel-700 flex items-start gap-3">
+      <i data-lucide="info" class="w-4 h-4 text-steel-600 shrink-0 mt-0.5"></i>
+      <p>
+        Community ratings show what applicants reported. They are aggregated, weighted equally and
+        not fact-checked by GradBridge. A low count may not be representative; vote yourself to
+        add your own experience.
+      </p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
