@@ -1,0 +1,20 @@
+{# Shared bits for the mentor review pages. #}
+{% macro status_badge(r) -%}
+  {% set cls = {
+    'saffron': 'bg-saffron-50 text-saffron-800 border-saffron-200',
+    'teal': 'bg-teal-50 text-teal-700 border-teal-200',
+    'steel': 'bg-steel-100 text-steel-700 border-steel-200',
+    'moss': 'bg-moss-50 text-moss-700 border-moss-200',
+    'sand': 'bg-sand-100 text-sand-600 border-sand-200'}[r.status_info.color] %}
+  <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full border {{ cls }}">
+    <i data-lucide="{{ r.status_info.icon }}" class="w-3.5 h-3.5"></i>{{ r.status_info.label }}
+  </span>
+{%- endmacro %}
+
+{% macro fee_label(fee) -%}
+  {% if fee and fee > 0 %}{{ fee }} BDT{% else %}Free{% endif %}
+{%- endmacro %}
+
+{% macro file_size(n) -%}
+  {% if n >= 1048576 %}{{ '%.1f'|format(n / 1048576) }} MB{% else %}{{ (n / 1024)|round|int }} KB{% endif %}
+{%- endmacro %}

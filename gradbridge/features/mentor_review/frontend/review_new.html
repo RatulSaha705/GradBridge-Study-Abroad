@@ -1,0 +1,120 @@
+{% extends "app_base.html" %}
+{% from "review_macros.html" import fee_label %}
+{% set active_nav = "reviews" %}
+{% set page_crumb = "New review" %}
+
+{% block title %}Request a mentor review — GradBridge{% endblock %}
+
+{% block content %}
+{% set field = "w-full px-3.5 py-2.5 rounded-xl border border-sand-300 bg-white text-sand-900 text-sm placeholder:text-sand-400 focus:border-clay-500 focus:outline-none focus:ring-2 focus:ring-clay-500/20 transition" %}
+{% set label = "block text-sm font-semibold text-sand-700 mb-1.5" %}
+
+<section>
+  <a href="{{ url_for('reviews.my_reviews') }}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-600 hover:underline">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i> My reviews
+  </a>
+  <h1 class="mt-2 font-display font-bold text-[28px] sm:text-[32px] tracking-[-0.02em] text-sand-900">Request a mentor review</h1>
+  <p class="mt-1 text-sm text-sand-600">Your mentor scores clarity, relevance, achievements, structure and scholarship fit (1–10 each) and adds comments.</p>
+</section>
+
+{% if not mentors %}
+<section class="bg-white border border-dashed border-sand-300 rounded-[24px] p-8 text-center text-sm text-sand-600">
+  No verified mentors are taking reviews right now. Please check back later.
+</section>
+{% else %}
+<form method="POST" enctype="multipart/form-data" id="review-form" class="bg-white border border-sand-200 rounded-[24px] p-6 sm:p-7 flex flex-col gap-6 max-w-[880px]">
+
+  <fieldset>
+    <legend class="{{ label }}">What are you sending?</legend>
+    <div class="grid grid-cols-2 gap-3 max-w-[420px]">
+      {% for key, name in doc_kinds.items() %}
+      <label class="cursor-pointer">
+        <input type="radio" name="doc_kind" value="{{ key }}" class="peer sr-only" {% if form.doc_kind == key %}checked{% endif %}>
+        <span class="flex items-center gap-2 rounded-2xl border-[1.5px] border-sand-200 px-4 py-3 text-sm font-bold text-sand-800 peer-checked:border-clay-500 peer-checked:bg-clay-50 peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-teal-500 transition">
+          <i data-lucide="{{ 'file-text' if key == 'sop' else 'id-card' }}" class="w-[18px] h-[18px] text-clay-600"></i>{{ name }}
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <div>
+    <label for="file" class="{{ label }}">Your file <span class="font-normal text-sand-400">(PDF or DOCX, max {{ max_mb }} MB)</span></label>
+    <label for="file" class="flex flex-col sm:flex-row sm:items-center gap-3 rounded-2xl border-[1.5px] border-dashed border-sand-300 hover:border-clay-400 bg-sand-50 p-4 cursor-pointer transition">
+      <span class="w-11 h-11 rounded-xl bg-white border border-sand-200 text-clay-600 flex items-center justify-center shrink-0"><i data-lucide="upload" class="w-5 h-5"></i></span>
+      <span class="flex-1 min-w-0">
+        <span id="file-name" class="block text-sm font-bold text-sand-800 truncate">Choose a file…</span>
+        <span class="block text-xs text-sand-500">You'll need to choose it again if the form shows an error.</span>
+      </span>
+      <input id="file" type="file" name="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required class="sr-only">
+    </label>
+  </div>
+
+  <fieldset>
+    <legend class="{{ label }}">Choose a mentor</legend>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      {% for m in mentors %}
+      {% set p = m.profile or {} %}
+      <label class="cursor-pointer">
+        <input type="radio" name="mentor_id" value="{{ m.id }}" class="peer sr-only" required {% if form.mentor_id == m.id %}checked{% endif %}>
+        <span class="flex items-start gap-3 h-full rounded-2xl border-[1.5px] border-sand-200 p-4 peer-checked:border-clay-500 peer-checked:bg-clay-50 peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-teal-500 transition">
+          <span class="w-10 h-10 rounded-full bg-steel-700 text-white text-sm font-bold flex items-center justify-center shrink-0">{{ (m.name or '?')[:1]|upper }}</span>
+          <span class="flex-1 min-w-0">
+            <span class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sand-900 truncate">{{ m.name }}</span>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full {{ 'bg-moss-50 text-moss-700' if not m.fee_bdt else 'bg-saffron-50 text-saffron-800' }}">{{ fee_label(m.fee_bdt) }}</span>
+            </span>
+            {% if p.university %}<span class="block text-xs text-sand-600 mt-0.5">{{ p.university }}{% if p.graduation_year %} · {{ p.graduation_year }}{% endif %}</span>{% endif %}
+            {% if p.expertise %}<span class="block text-xs text-sand-500 mt-1 truncate">{{ p.expertise|join(', ') }}</span>{% endif %}
+            <span class="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700"><i data-lucide="badge-check" class="w-3.5 h-3.5"></i>Verified mentor</span>
+          </span>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div>
+      <label for="scholarship_id" class="{{ label }}">Scholarship <span class="font-normal text-sand-400">(optional)</span></label>
+      <select id="scholarship_id" name="scholarship_id" class="{{ field }}">
+        <option value="">Not for a specific scholarship</option>
+        {% for s in shortlist %}
+        <option value="{{ s.id }}" {% if form.scholarship_id == s.id %}selected{% endif %}>{{ s.title }}</option>
+        {% endfor %}
+      </select>
+      <p class="mt-1.5 text-xs text-sand-500">Helps the mentor judge "scholarship fit".</p>
+    </div>
+    <div>
+      <label for="note" class="{{ label }}">Note to the mentor <span class="font-normal text-sand-400">(optional)</span></label>
+      <textarea id="note" name="note" rows="3" maxlength="{{ max_note }}" placeholder="e.g. Please focus on my opening paragraph." class="{{ field }}">{{ form.note }}</textarea>
+    </div>
+  </div>
+
+  <div class="flex items-start gap-2.5 rounded-xl bg-saffron-50 border border-saffron-200 p-3.5 text-xs text-saffron-800" role="note">
+    <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5 text-saffron-600"></i>
+    <p>Only you, the mentor you choose and admins can open your file. If the mentor charges a fee, you'll pay it with bKash (sandbox) on the next page before the mentor receives your file.</p>
+  </div>
+
+  <button type="submit" id="review-submit" class="h-12 rounded-full bg-clay-500 hover:bg-clay-600 hover:shadow-lift disabled:opacity-70 disabled:cursor-wait text-white text-[15px] font-bold inline-flex items-center justify-center gap-2 transition">
+    <i data-lucide="send" class="w-[18px] h-[18px]"></i><span>Send for review</span>
+  </button>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    var input = document.getElementById('file');
+    if (!input) return;
+    input.addEventListener('change', function () {
+      var f = input.files[0];
+      document.getElementById('file-name').textContent = f ? f.name + ' (' + Math.max(1, Math.round(f.size / 1024)) + ' KB)' : 'Choose a file…';
+    });
+    document.getElementById('review-form').addEventListener('submit', function () {
+      var b = document.getElementById('review-submit'); b.disabled = true; b.querySelector('span').textContent = 'Uploading…';
+    });
+  })();
+</script>
+{% endblock %}
