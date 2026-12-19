@@ -5,7 +5,10 @@ from dotenv import load_dotenv
 
 
 _BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(_BASE_DIR / ".env")
+# override=True: values in .env win over stale copies that VS Code's Python
+# extension injects into a terminal when it is opened (otherwise editing .env
+# and restarting the server in the same terminal keeps using the old values).
+load_dotenv(_BASE_DIR / ".env", override=True)
 
 
 class Config:
@@ -14,6 +17,17 @@ class Config:
     MONGO_DB_NAME = os.getenv("MONGO_DB_NAME", "GradBridge-Study-Abroad")
     SMTP_EMAIL = os.getenv("SMTP_EMAIL", "")
     SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD", "")
+    # AI SOP / LOM / CV generator (Google Gemini API key from https://aistudio.google.com/apikey)
+    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen")
+    # Mentor SOP / CV review payments: bKash Tokenized Checkout (sandbox credentials from developer.bka.sh)
+    BKASH_BASE_URL = os.getenv("BKASH_BASE_URL", "https://tokenized.sandbox.bka.sh/v1.2.0-beta/tokenized/checkout")
+    BKASH_APP_KEY = os.getenv("BKASH_APP_KEY", "")
+    BKASH_APP_SECRET = os.getenv("BKASH_APP_SECRET", "")
+    BKASH_USERNAME = os.getenv("BKASH_USERNAME", "")
+    BKASH_PASSWORD = os.getenv("BKASH_PASSWORD", "")
+    # Largest upload accepted (review files are limited to 5 MB; a little extra for the form itself).
+    MAX_CONTENT_LENGTH = 6 * 1024 * 1024
     GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
     GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
     GOOGLE_REDIRECT_URI = os.getenv(

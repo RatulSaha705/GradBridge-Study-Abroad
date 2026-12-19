@@ -55,6 +55,11 @@
             <a href="{{ url_for('programs.program_detail', program_id=p.id) }}" class="h-10 rounded-full border-[1.5px] border-teal-600 bg-white text-teal-600 hover:bg-teal-50 hover:text-teal-700 text-sm font-semibold inline-flex items-center justify-center gap-2 transition">
               View requirements <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </a>
+
+            <a href="{{ url_for('applications.applications_list', program_id=p.id) }}"
+               class="h-10 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="folder-plus" class="w-4 h-4"></i> Track application
+            </a>
           {% else %}
             <span class="h-10 rounded-full bg-sand-100 text-sand-600 text-[13px] font-semibold inline-flex items-center justify-center">No longer listed</span>
           {% endif %}
