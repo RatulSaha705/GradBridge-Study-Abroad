@@ -34,9 +34,19 @@
     <i data-lucide="info" class="w-[18px] h-[18px] shrink-0 mt-px"></i>
     <p>Leave optional fields blank if they aren't confirmed. GradBridge shows them as <strong>Unknown</strong>, never a guess.</p>
   </div>
+  {% if evidence %}
+  <div class="bg-saffron-50 border border-sand-200 rounded-[18px] px-4 py-3 text-sm text-saffron-700">
+    <p class="font-bold mb-1">What the official page said (check these before publishing):</p>
+    <ul class="list-disc pl-5 space-y-0.5">
+      {% for field, quote in evidence.items() if quote %}
+        <li><strong>{{ field | replace('_', ' ') | capitalize }}:</strong> "{{ quote }}"</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
 
   <div class="flex flex-wrap gap-[22px] items-start">
-    <form method="POST" class="flex-[1_1_560px] min-w-0 flex flex-col gap-4">
+    <form method="POST" action="{{ form_action or '' }}" class="flex-[1_1_560px] min-w-0 flex flex-col gap-4">
 
       <!-- 1 · Basics -->
       <section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-4">

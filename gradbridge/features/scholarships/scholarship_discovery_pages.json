@@ -1,0 +1,18 @@
+[
+    { "country": "Canada", "url": "https://www.grad.ubc.ca/awards" },
+    { "country": "Canada", "url": "https://uwaterloo.ca/current-graduate-students/awards-and-funding" },
+    { "country": "Canada", "url": "https://www.sgs.utoronto.ca/awards-funding/scholarships-awards/" },
+  
+    { "country": "Australia", "url": "https://study.anu.edu.au/scholarships/find-scholarship" },
+    { "country": "Australia", "url": "https://adelaide.edu.au/research/research-degrees/research-scholarships/" },
+    { "country": "Australia", "url": "https://www.rmit.edu.au/scholarships/research" },
+  
+    { "country": "Germany", "url": "https://www.boell.de/en/scholarships" },
+    { "country": "Germany", "url": "https://www.tum.de/en/studies/fees-and-financial-aid/scholarships" },
+    { "country": "Germany", "url": "https://www.kas.de/en/web/begabtenfoerderung-und-kultur" },
+  
+    { "country": "USA", "url": "https://knight-hennessy.stanford.edu/" },
+    { "country": "USA", "url": "https://www.worldbank.org/en/programs/scholarships" },
+    { "country": "USA", "url": "https://foreign.fulbrightonline.org/" }
+  ]
+  

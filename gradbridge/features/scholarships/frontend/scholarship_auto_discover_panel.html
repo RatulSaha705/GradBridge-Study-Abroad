@@ -1,0 +1,86 @@
+<!-- One-click automatic scholarship search (included on the admin catalog page) -->
+<section class="bg-white border border-sand-200 rounded-[28px] p-6 flex flex-col gap-3">
+  <div class="flex flex-wrap justify-between items-center gap-3">
+    <div>
+      <h2 class="font-display font-bold text-[20px] text-sand-900">Find scholarships automatically</h2>
+      <p class="text-sm text-sand-500 mt-1">No links needed. The system reads official university and funder scholarship pages for USA, Canada, Australia and Germany, and adds the ones that fit to <strong>Pending suggestions</strong>. Nothing goes live until you approve it.</p>
+    </div>
+    <button type="button" id="auto-discover-btn" data-one-click-tool
+            class="h-[46px] px-[22px] rounded-full bg-steel-700 hover:opacity-90 text-white text-[15px] font-semibold inline-flex items-center gap-2 disabled:opacity-60">
+      <i data-lucide="sparkles" class="w-4 h-4"></i> <span>Find scholarships</span>
+    </button>
+  </div>
+
+  <div id="auto-discover-box" class="hidden flex-col gap-2">
+    <p id="auto-discover-status" class="text-sm font-semibold text-sand-900"></p>
+    <p class="text-xs text-sand-500">Keep this page open. It takes a few minutes; each official page is read one at a time.</p>
+    <ul id="auto-discover-log" class="text-[13px] text-sand-700 list-disc pl-5 max-h-[220px] overflow-y-auto space-y-0.5"></ul>
+  </div>
+</section>
+
+<script>
+(function () {
+  const btn = document.getElementById('auto-discover-btn');
+  if (!btn) return;
+  const box = document.getElementById('auto-discover-box');
+  const statusEl = document.getElementById('auto-discover-status');
+  const log = document.getElementById('auto-discover-log');
+  const startUrl = "{{ url_for('scholarships.admin_auto_start') }}";
+  const stepUrl = id => "{{ url_for('scholarships.admin_auto_step', run_id='RUN') }}".replace('RUN', id);
+  const sleep = s => new Promise(r => setTimeout(r, s * 1000));
+
+  function addLine(text) {
+    const li = document.createElement('li');
+    li.textContent = text;
+    log.prepend(li);
+  }
+
+  async function post(url) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Accept': 'application/json' } });
+    if (!r.ok || !(r.headers.get('Content-Type') || '').includes('json')) throw new Error('Server error ' + r.status);
+    return r.json();
+  }
+
+  const setToolsDisabled = on => document.querySelectorAll('[data-one-click-tool]').forEach(b => b.disabled = on);
+  const warnLeave = e => { e.preventDefault(); e.returnValue = ''; };
+
+  btn.addEventListener('click', async () => {
+    setToolsDisabled(true);
+    window.addEventListener('beforeunload', warnLeave);
+    btn.querySelector('span').textContent = 'Working...';
+    box.classList.remove('hidden'); box.classList.add('flex');
+    log.innerHTML = '';
+    statusEl.textContent = 'Starting...';
+    try {
+      const { run_id } = await post(startUrl);
+      let errors = 0;
+      while (true) {
+        statusEl.textContent = 'Reading official pages...';
+        let res;
+        try {
+          res = await post(stepUrl(run_id));
+          errors = 0;
+        } catch (e) {
+          if (++errors >= 3) throw e;
+          addLine('Network problem, trying again...');
+          await sleep(10);
+          continue;
+        }
+        addLine(res.message);
+        if (res.done) { statusEl.textContent = res.message; break; }
+        if (res.wait >= 30) statusEl.textContent = 'Waiting ' + res.wait + ' s for the Gemini free limit...';
+        await sleep(res.wait || 2);
+      }
+      addLine('Reloading to show the new pending suggestions...');
+      window.removeEventListener('beforeunload', warnLeave);
+      await sleep(3);
+      location.reload();
+    } catch (e) {
+      window.removeEventListener('beforeunload', warnLeave);
+      statusEl.textContent = 'Stopped: ' + e.message + '. Click the button to continue where it stopped.';
+      setToolsDisabled(false);
+      btn.querySelector('span').textContent = 'Find scholarships';
+    }
+  });
+})();
+</script>
