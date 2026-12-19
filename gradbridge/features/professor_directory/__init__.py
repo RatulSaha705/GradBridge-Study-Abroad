@@ -6,5 +6,5 @@ professor_directory_bp = Blueprint(
     template_folder="frontend"
 )
 
-from . import professor_search_routes  # noqa: E402, F401
-from . import professor_pipeline_routes  # noqa: E402, F401
+from . import professor_search_routes  
+from . import professor_pipeline_routes  

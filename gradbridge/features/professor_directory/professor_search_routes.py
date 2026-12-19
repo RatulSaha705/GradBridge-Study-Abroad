@@ -9,12 +9,15 @@ from .professor_directory_db import (
 from ...auth_utils import get_current_user, log_activity
 
 
-def _active_student_email():
+def _current_email():
     user = get_current_user()
-    return user["email"] if user else "antu.das@bracu.ac.bd"
+    return user["email"] if user else None
 
 
-# --- HTML Routes Matching Figma Frame 1 & Frame 2 ---
+def _is_staff(user):
+    return bool(user and user.get("role") in ("admin", "faculty", "professor"))
+
+
 @professor_directory_bp.route("/professors", methods=["GET"])
 def directory_page():
     q = request.args.get("q", "").strip()
@@ -34,12 +37,13 @@ def directory_page():
         has_ongoing_grants=grants,
         sort_by=sort_by
     )
-    pipeline_map = get_student_pipeline_map(_active_student_email())
+    student_email = _current_email()
+    pipeline_map = get_student_pipeline_map(student_email) if student_email else {}
     return render_template(
         "professor_directory.html",
         professors=professors,
         pipeline_map=pipeline_map,
-        student_email=_active_student_email()
+        student_email=student_email
     )
 
 
@@ -48,12 +52,13 @@ def professor_detail_page(prof_id):
     prof = get_professor_by_id(prof_id)
     if not prof:
         abort(404)
-    pipeline_map = get_student_pipeline_map(_active_student_email())
+    student_email = _current_email()
+    pipeline_map = get_student_pipeline_map(student_email) if student_email else {}
     return render_template(
         "professor_detail.html",
         professor=prof,
         pipeline_item=pipeline_map.get(prof_id),
-        student_email=_active_student_email()
+        student_email=student_email
     )
 
 
@@ -96,6 +101,12 @@ def api_get_professor_detail(prof_id):
 
 @professor_directory_bp.route("/api/professors", methods=["POST"])
 def api_create_professor():
+    user = get_current_user()
+    if not user:
+        return jsonify({"status": "error", "message": "Authentication required"}), 401
+    if not _is_staff(user):
+        return jsonify({"status": "error", "message": "Admin or faculty role required"}), 403
+
     data = request.get_json(silent=True) or {}
     required = ["name", "country", "institution", "department"]
     missing = [f for f in required if not data.get(f)]
@@ -103,8 +114,5 @@ def api_create_professor():
         return jsonify({"status": "error", "message": f"Missing required fields: {', '.join(missing)}"}), 400
 
     created = create_professor_record(data)
-    user = get_current_user()
-    actor = user["email"] if user else "antu.das@bracu.ac.bd"
-    log_activity("CREATED_PROFESSOR_PROFILE", actor, created["name"])
-
+    log_activity("CREATED_PROFESSOR_PROFILE", user["email"], created["name"])
     return jsonify({"status": "created", "professor": created}), 201

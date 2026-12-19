@@ -1,0 +1,155 @@
+{% extends "app_base.html" if current_user else "base.html" %}
+{% set active_nav = "opportunities" %}
+{% set page_crumb = "Research opportunities" %}
+
+{% block title %}Research Opportunity Board — GradBridge{% endblock %}
+
+{% block content %}
+<div class="{{ '' if current_user else 'w-full max-w-[1200px] mx-auto px-5 sm:px-8 pt-7 pb-12' }} flex flex-col gap-6">
+
+  <section class="flex flex-wrap items-end justify-between gap-4">
+    <div class="flex flex-col gap-1.5 max-w-[700px]">
+      <span class="text-xs font-bold tracking-[0.12em] uppercase text-teal-600">Module 4 · Opportunities</span>
+      <h1 class="font-display font-bold text-[36px] tracking-[-0.02em] text-sand-900 leading-tight">Research opportunity board</h1>
+      <p class="text-sm text-sand-500">Browse Master's and PhD openings posted by verified professors or curated by admins. Note: an expression of interest is not a formal university application or offer.</p>
+    </div>
+  </section>
+
+  <!-- Filter Bar -->
+  <form method="GET" action="{{ url_for('research_opportunities.opportunities_page') }}" class="flex flex-wrap gap-3">
+    <input type="text" name="subject" value="{{ request.args.get('subject', '') }}" placeholder="Filter by subject (e.g. Security, ML)"
+      class="flex-1 min-w-[220px] h-11 rounded-full bg-white border border-sand-200 px-4 text-sm focus:outline-none focus:border-teal-600">
+    <select name="source_type" class="h-11 rounded-[14px] bg-white border border-sand-200 px-3 text-sm text-sand-700">
+      <option value="">All sources</option>
+      <option value="professor" {% if request.args.get('source_type') == 'professor' %}selected{% endif %}>Professor posted</option>
+      <option value="external" {% if request.args.get('source_type') == 'external' %}selected{% endif %}>Admin curated (external)</option>
+    </select>
+    <select name="degree_level" class="h-11 rounded-[14px] bg-white border border-sand-200 px-3 text-sm text-sand-700">
+      <option value="">All levels</option>
+      <option value="Master's" {% if request.args.get('degree_level') == "Master's" %}selected{% endif %}>Master's</option>
+      <option value="PhD" {% if request.args.get('degree_level') == 'PhD' %}selected{% endif %}>PhD</option>
+      <option value="Master's / PhD" {% if request.args.get('degree_level') == "Master's / PhD" %}selected{% endif %}>Master's / PhD</option>
+    </select>
+    <button type="submit" class="h-11 px-5 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-sm font-bold">Filter</button>
+  </form>
+
+  <!-- Opportunities List -->
+  <section class="flex flex-col gap-4">
+    {% for opp in opportunities %}
+    {% set saved = saved_map.get(opp._id) %}
+    <article class="bg-white border border-sand-200 rounded-[26px] p-6 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold {{ 'bg-teal-50 text-teal-700' if opp.source_type == 'professor' else 'bg-saffron-100 text-saffron-800' }}">
+            {{ 'Verified Professor' if opp.source_type == 'professor' else 'External Curated' }}
+          </span>
+          <span class="px-2.5 py-0.5 rounded-full bg-sand-100 text-sand-700 text-xs font-semibold">{{ opp.degree_level }}</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-steel-50 text-steel-700 text-xs font-semibold">{{ opp.subject }}</span>
+        </div>
+        {% if opp.deadline %}
+          <span class="text-xs font-semibold text-brick-600">Deadline: {{ opp.deadline }}</span>
+        {% endif %}
+      </div>
+
+      <h2 class="font-display font-bold text-xl text-sand-900">{{ opp.title }}</h2>
+      <p class="text-sm text-sand-600">{{ opp.institution }} · {{ opp.posted_by_name }}</p>
+      {% if opp.description %}<p class="text-sm text-sand-800 leading-relaxed">{{ opp.description }}</p>{% endif %}
+      {% if opp.funding_info %}<p class="text-xs font-semibold text-moss-700">Funding: {{ opp.funding_info }}</p>{% endif %}
+      {% if opp.dated_source %}<p class="text-xs text-sand-500">Source: {{ opp.dated_source }}</p>{% endif %}
+
+      <div class="pt-3 border-t border-sand-100 flex flex-wrap items-center gap-2.5">
+        {% if user_role == 'student' %}
+          <button onclick="saveOpportunity('{{ opp._id }}', '{{ saved.progress if saved else 'Saved' }}')"
+            class="h-9 px-4 rounded-full border border-sand-300 text-xs font-bold {{ 'bg-saffron-50 text-saffron-800 border-saffron-500' if saved else 'bg-white text-sand-700 hover:bg-sand-50' }}">
+            {{ '★ ' + saved.progress if saved else 'Save opportunity' }}
+          </button>
+
+          {% if opp.source_type == 'professor' %}
+            <button onclick="submitEOI('{{ opp._id }}')"
+              class="h-9 px-4 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">
+              Submit expression of interest
+            </button>
+          {% elif opp.official_url %}
+            <a href="{{ opp.official_url }}" target="_blank" rel="noopener"
+              class="h-9 px-4 rounded-full bg-clay-500 hover:bg-clay-600 text-white text-xs font-bold inline-flex items-center">
+              Official application link →
+            </a>
+          {% endif %}
+        {% elif opp.official_url %}
+          <a href="{{ opp.official_url }}" target="_blank" rel="noopener" class="text-xs font-bold text-teal-600 hover:underline">
+            Official application link →
+          </a>
+        {% endif %}
+      </div>
+    </article>
+    {% else %}
+    <div class="bg-white border-[1.5px] border-dashed border-sand-300 rounded-[26px] p-10 text-center">
+      <p class="text-sm text-sand-500">No open research opportunities match your filters.</p>
+    </div>
+    {% endfor %}
+  </section>
+
+  <!-- Expressions of Interest -->
+  {% if eois %}
+  <section class="flex flex-col gap-3 pt-4 border-t border-sand-200">
+    <h2 class="font-display font-bold text-xl text-sand-900">
+      {{ 'Incoming expressions of interest' if user_role == 'professor' else 'My expressions of interest' }}
+    </h2>
+    <div class="flex flex-col gap-3">
+      {% for eoi in eois %}
+      <div class="bg-white border border-sand-200 rounded-[22px] p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="font-bold text-sand-900">{{ eoi.opportunity_title }}</p>
+          <p class="text-xs text-sand-500">{{ eoi.student_email if user_role == 'professor' else eoi.professor_email }}</p>
+          <p class="text-sm text-sand-700 mt-1">{{ eoi.motivation }}</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-sand-100 text-sand-700 text-xs font-bold">{{ eoi.status }}</span>
+          {% if user_role == 'professor' and eoi.status == 'Submitted' %}
+            <button onclick="updateEOI('{{ eoi._id }}', 'Reviewed')" class="h-8 px-3 rounded-full bg-moss-500 text-white text-xs font-bold">Review</button>
+            <button onclick="updateEOI('{{ eoi._id }}', 'Declined')" class="h-8 px-3 rounded-full border border-brick-300 text-brick-600 text-xs font-bold">Decline</button>
+          {% elif user_role == 'student' and eoi.status in ('Submitted', 'Reviewed') %}
+            <button onclick="updateEOI('{{ eoi._id }}', 'Withdrawn')" class="h-8 px-3 rounded-full border border-sand-300 text-sand-700 text-xs font-bold">Withdraw</button>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+
+<script>
+async function saveOpportunity(oppId, progress) {
+  const res = await fetch(`/api/opportunities/${oppId}/save`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ progress })
+  });
+  if (res.ok) location.reload();
+  else alert((await res.json()).message || 'Could not save opportunity.');
+}
+
+async function submitEOI(oppId) {
+  const motivation = prompt('Write a short motivation note for your expression of interest:');
+  if (!motivation || !motivation.trim()) return;
+  const res = await fetch(`/api/opportunities/${oppId}/eoi`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ motivation: motivation.trim() })
+  });
+  if (res.ok) location.reload();
+  else alert((await res.json()).message || 'Could not submit expression of interest.');
+}
+
+async function updateEOI(eoiId, status) {
+  const res = await fetch(`/api/eoi/${eoiId}/status`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+  if (res.ok) location.reload();
+  else alert((await res.json()).message || 'Could not update status.');
+}
+</script>
+{% endblock %}
