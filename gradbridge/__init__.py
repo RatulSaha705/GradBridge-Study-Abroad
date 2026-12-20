@@ -23,6 +23,7 @@ from .features.research_opportunities import research_opportunities_bp
 from .features.assistant import assistant_bp
 from .features.notifications.notifications_db import get_unread_notification_count
 from .features.notifications import notifications_bp
+from .features.notifications.daily_digest_scheduler import start as start_digest_scheduler
 
 from .features.applications import applications_bp
 from .features.applications.application_db import count_due_soon_applications
@@ -68,4 +69,6 @@ def create_app():
     app.register_blueprint(assistant_bp)
     app.register_blueprint(applications_bp)
     app.register_blueprint(notifications_bp)
+
+    start_digest_scheduler()
     return app

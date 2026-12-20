@@ -129,13 +129,17 @@ def send_daily_digest(to_email: str, recipient_name: str, alerts: list[dict]) ->
 
 
 def send_digest_for_today() -> dict:
-    """Send today's digest to every student who opted in.
+    """Send pending digests to every student who opted in.
+
+    Picks up all undelivered change alerts for each student's shortlisted
+    scholarships (not limited to today — a missed run is caught up on the
+    next run). The `delivered` flag prevents re-sending, and a failed send
+    leaves alerts undelivered so they are retried.
 
     Returns a summary dict with counts of students contacted and alerts delivered.
     Called by a scheduled task / admin action.
     """
     db = get_db()
-    today_start = utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
 
     students = list(db.users.find({"role": "student", "is_active": True}))
     sent = 0
@@ -158,7 +162,6 @@ def send_digest_for_today() -> dict:
                 {
                     "scholarship_id": {"$in": shortlisted_ids},
                     "delivered": {"$ne": True},
-                    "created_at": {"$gte": today_start},
                 }
             ).sort("created_at", -1)
         )
