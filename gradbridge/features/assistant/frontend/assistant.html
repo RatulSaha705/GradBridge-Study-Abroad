@@ -87,7 +87,7 @@
         Gemini assistant
       </h1>
       <p class="text-sm text-sand-500 mt-1 max-w-2xl leading-relaxed">
-        Explore scholarships, programs, professors &amp; RA roles across GradBridge's published catalog, or focus on one specific record. It never reads your private profile, reviews documents, or predicts admission.
+        Explore scholarships, programs, professors &amp; RA roles across GradBridge's published catalog, or focus on one specific record. Ask for suggestions that match your profile and it sends your study details (CGPA, degree, interests, skills, courses, IELTS, GRE) to Gemini, never your name or email. It does not review documents or predict admission.
       </p>
     </section>
 
@@ -183,7 +183,7 @@
       </div>
       <div>
         <p class="text-sm font-bold text-sand-900">Reading approved GradBridge records&hellip;</p>
-        <p class="text-xs text-sand-500">Checking published scholarships, programs, professors &amp; FAQs only (your private profile is never sent).</p>
+        <p class="text-xs text-sand-500">Checking published scholarships, programs, professors, RA posts &amp; FAQs. Your profile is used only if you ask for personal suggestions.</p>
       </div>
     </div>
 
@@ -305,7 +305,7 @@
                         <div class="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 overflow-hidden">
                           <a href="{{ src.internal_url }}"
                              class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 text-teal-800 hover:bg-teal-100 transition">
-                            {% if src.kind == 'professor' %}
+                             {% if src.kind in ('professor', 'opportunity') %}
                               <i data-lucide="flask-conical" class="w-3 h-3"></i>
                             {% elif src.kind == 'program' %}
                               <i data-lucide="landmark" class="w-3 h-3"></i>
@@ -315,11 +315,13 @@
                             <span>{{ src.title }}</span>
                             <span class="text-[10px] opacity-70 tabular-nums">({{ src.version }})</span>
                           </a>
+                          {% if src.kind != 'opportunity' %}
                           <a href="{{ url_for('assistant.assistant_session_view', session_id=active_session._id_str, focus=src.source_key, lang=m.language) }}"
                              class="px-2.5 py-1 text-[11px] font-bold bg-teal-600 hover:bg-teal-700 text-white transition"
                              title="Select this record to ask detailed follow-up questions">
                             Focus &rarr;
                           </a>
+                          {% endif %}
                         </div>
                       {% else %}
                         <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-sand-100 text-sand-700 border border-sand-200">

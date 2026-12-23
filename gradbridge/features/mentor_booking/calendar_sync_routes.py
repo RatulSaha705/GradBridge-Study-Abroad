@@ -45,6 +45,7 @@ def calendar_sync_page():
     return render_template(
         "calendar_sync.html",
         user=user,
+        role=role,
         token_doc=token_doc,
         oauth_configured=is_google_oauth_configured(),
         sync_logs=sync_logs,

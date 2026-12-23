@@ -3,6 +3,7 @@ import json
 import re
 from bson import ObjectId
 from ...db import get_db
+from ..scholarships.scholarship_catalog_db import today_iso
 
 STOPWORDS = {
     "what", "which", "where", "when", "who", "how", "why", "the", "for", "this",
@@ -141,7 +142,7 @@ def list_in_scope_catalog_choices() -> dict:
 
 
 def get_source_current_version(source_key: str) -> str | None:
-    """Compute the live version tag for a scholarship, program, professor, or FAQ."""
+    """Compute the live version tag for a scholarship, program, professor, FAQ, or RA post."""
     if ":" not in source_key:
         return None
     kind, sid = source_key.split(":", 1)
@@ -167,6 +168,10 @@ def get_source_current_version(source_key: str) -> str | None:
         if not doc:
             return None
         return f"v{doc.get('version', 1)}-{_fingerprint(_public_faq_fields(doc))[2:6]}"
+
+    if kind == "opportunity":
+        doc = db.research_opportunities.find_one({"_id": oid, "status": "Open"})
+        return _fingerprint(_public_opportunity_fields(doc)) if doc else None
 
     return None
 
@@ -671,3 +676,182 @@ def ordinary_catalog_search_fallback(query_text: str, record_key: str = "", limi
             })
 
     return results[:limit]
+
+
+# ---------------------------------------------------------------------------
+# Personal suggestions: pick the records that fit the student's profile
+# ---------------------------------------------------------------------------
+PROFILE_FIELDS = [
+    ("CGPA", "cgpa"),
+    ("Degree level", "degree_level"),
+    ("Research interests", "research_interests"),
+    ("Skills", "skills"),
+    ("Completed courses", "completed_courses"),
+    ("IELTS score", "ielts_score"),
+    ("GRE score", "gre_score"),
+]
+
+
+def _as_text(value) -> str:
+    """Turn a list like ['AI', 'NLP'] or a plain value into one text."""
+    if isinstance(value, list):
+        return ", ".join(str(v) for v in value)
+    return str(value or "").strip()
+
+
+def build_profile_text(profile: dict) -> str:
+    """Study details only. The name, email and documents are never included."""
+    lines = []
+    for label, key in PROFILE_FIELDS:
+        value = _as_text(profile.get(key))
+        if value:
+            lines.append(f"{label}: {value}")
+    return "\n".join(lines)
+
+
+def _words(text: str) -> set[str]:
+    """Useful words of a text, so 'AI' also matches 'Artificial Intelligence'."""
+    words = set(re.findall(r"[a-z0-9+#]+", text.lower()))
+    if "ai" in words:
+        words |= {"artificial", "intelligence"}
+    if "ml" in words:
+        words |= {"machine", "learning"}
+    return {w for w in words if len(w) > 2 and w not in STOPWORDS}
+
+
+def _number(value):
+    """First number in a text: '3.80 / 4.00' -> 3.8. None if there is no number."""
+    match = re.search(r"\d+(\.\d+)?", str(value or ""))
+    return float(match.group()) if match else None
+
+
+def _meets_minimum(student_value, required_value) -> bool:
+    """False only when both numbers are known and the student's is lower."""
+    student, required = _number(student_value), _number(required_value)
+    return student is None or required is None or student >= required
+
+
+def _still_open(deadline) -> bool:
+    """Keep unknown deadlines, drop the ones that have passed."""
+    text = str(deadline or "")[:10]
+    return not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) or text >= today_iso()
+
+
+def _public_opportunity_fields(doc: dict) -> dict:
+    return {
+        "title": doc.get("title", ""),
+        "subject": doc.get("subject", ""),
+        "degree_level": doc.get("degree_level", ""),
+        "institution": doc.get("institution", ""),
+        "description": doc.get("description", ""),
+        "funding_info": doc.get("funding_info", ""),
+        "deadline": str(doc.get("deadline") or ""),
+        "official_url": doc.get("official_url", ""),
+    }
+
+
+def _format_opportunity_source(doc: dict, idx: int) -> tuple[dict, str]:
+    rid = str(doc["_id"])
+    fields = _public_opportunity_fields(doc)
+    version = _fingerprint(fields)
+    s_key = f"opportunity:{rid}"
+    meta = {
+        "source_key": s_key,
+        "kind": "opportunity",
+        "id": rid,
+        "title": fields["title"],
+        "version": version,
+        "internal_url": "/opportunities",
+        "official_url": fields["official_url"],
+        "verified_date": "",
+    }
+    text = "\n".join([
+        f"[SOURCE {idx}: Open RA / Research Post | ID: {s_key} | Version: {version}]",
+        f"Title: {fields['title']}",
+        f"Institution: {fields['institution'] or 'Not specified'}",
+        f"Degree Level: {fields['degree_level']}",
+        f"Subject: {fields['subject'] or 'Not specified'}",
+        f"Description: {fields['description'] or 'None'}",
+        f"Funding: {fields['funding_info'] or 'Not specified'}",
+        f"Deadline: {fields['deadline'] or 'Unknown'}",
+    ])
+    return meta, text
+
+
+def retrieve_profile_context(question: str, profile: dict) -> dict | None:
+    """Find the scholarships, programs and RA posts that best fit the student's profile."""
+    db = get_db()
+    q_low = question.lower()
+    tokens = _extract_query_tokens(question)
+
+    # 1. What did the student ask for? If no type is named, suggest all three.
+    want_scholarships = "scholarship" in q_low or "scholarship" in tokens
+    want_programs = "program" in q_low or "প্রোগ্রাম" in q_low
+    want_ra = any(t in tokens for t in ("ra", "ta", "assistantship", "professor", "professors", "supervisor"))
+    if not (want_scholarships or want_programs or want_ra):
+        want_scholarships = want_programs = want_ra = True
+    countries = [c for c in ("usa", "canada", "australia", "germany") if c in tokens]
+
+    # 2. Score a record: research interests count 3 points, skills and courses 1 point
+    interests = _words(_as_text(profile.get("research_interests")))
+    skills = _words(_as_text(profile.get("skills")) + " " + _as_text(profile.get("completed_courses")))
+
+    def score(doc: dict, *keys: str) -> int:
+        words = _words(" ".join(_as_text(doc.get(key)) for key in keys))
+        return 3 * len(interests & words) + len(skills & words)
+
+    def in_country(country: str) -> bool:
+        return not countries or (country or "").lower() in countries
+
+    picks = []  # (function that formats the record, record)
+
+    if want_scholarships:
+        docs = [
+            s for s in db.scholarships.find({"status": "published"})
+            if in_country(s.get("destination")) and _still_open(s.get("deadline"))
+        ]
+        docs.sort(key=lambda s: score(s, "title", "subject_tags", "notes"), reverse=True)
+        picks += [(_format_scholarship_source, s) for s in docs[:4]]
+
+    if want_programs:
+        docs = [
+            p for p in db.programs.find({"status": "published"})
+            if in_country(p.get("country"))
+            and _meets_minimum(profile.get("cgpa"), p.get("min_cgpa_4"))
+            and _meets_minimum(profile.get("ielts_score"), p.get("ielts_min"))
+        ]
+        docs.sort(key=lambda p: score(p, "program_name", "subject_tags", "prerequisite_subjects"), reverse=True)
+        picks += [(_format_program_source, p) for p in docs[:4]]
+
+    if want_ra:
+        posts = [o for o in db.research_opportunities.find({"status": "Open"}) if _still_open(o.get("deadline"))]
+        posts.sort(key=lambda o: score(o, "title", "subject", "description"), reverse=True)
+        picks += [(_format_opportunity_source, o) for o in posts[:3]]
+
+        profs = [pr for pr in db.professors.find({"ra_ta_available": True}) if in_country(pr.get("country"))]
+        profs.sort(key=lambda pr: score(pr, "research_areas", "lab_name", "ra_positions_label"), reverse=True)
+        picks += [(_format_professor_source, pr) for pr in profs[:3]]
+
+    if not picks:
+        return None
+
+    # 3. Build the same kind of result as retrieve_approved_context()
+    sources, passages = [], []
+    for idx, (format_source, doc) in enumerate(picks, start=1):
+        meta, text = format_source(doc, idx)
+        sources.append(meta)
+        passages.append(text)
+
+    return {
+        "record_key": "catalog:all",
+        "record_kind": "catalog",
+        "record_id": "all",
+        "primary_title": "Suggestions for your profile",
+        "destination": "",
+        "official_url": "",
+        "is_discovery": True,
+        "sources": sources,
+        "source_ids": [s["source_key"] for s in sources],
+        "source_versions": {s["source_key"]: s["version"] for s in sources},
+        "context_text": "\n\n".join(passages),
+    }
