@@ -7,11 +7,14 @@ from .assistant_constants import (
     QUESTION_TEMPLATES,
     PRIVACY_REFUSAL_MESSAGES,
     is_private_or_prediction_question,
+    is_profile_question,
 )
 from .assistant_sources_db import (
     list_in_scope_catalog_choices,
     retrieve_approved_context,
     ordinary_catalog_search_fallback,
+    build_profile_text,
+    retrieve_profile_context,
 )
 from .assistant_sessions_db import (
     create_session,
@@ -29,6 +32,18 @@ from .assistant_sessions_db import (
     increment_daily_usage,
 )
 from .assistant_gemini_service import ask_gemini_from_catalog, AssistantGeminiError
+
+
+def _load_context(user: dict, record_key: str, faq_category: str, question: str):
+    """Return (context, profile_text). profile_text stays "" for ordinary questions."""
+    profile = user.get("profile") or {}
+    profile_text = build_profile_text(profile) if is_profile_question(question) else ""
+
+    if profile_text and record_key == "catalog:all":
+        ctx = retrieve_profile_context(question, profile)
+    else:
+        ctx = retrieve_approved_context(record_key, faq_category=faq_category, query_text=question)
+    return ctx, profile_text
 
 
 def _render_assistant_page(
@@ -176,13 +191,18 @@ def assistant_ask(session_id):
         flash("Please type a question or click one of the suggested prompts.", "warning")
         return redirect(url_for("assistant.assistant_session_view", session_id=session_id, focus=record_key, lang=language))
 
-    # 1. Retrieve ONLY approved public catalog fields + FAQ passages from MongoDB
-    ctx = retrieve_approved_context(record_key, faq_category=tpl["faq_category"], query_text=question)
+    # Personal suggestions need a filled-in profile
+    if is_profile_question(question) and not build_profile_text(user.get("profile") or {}):
+        flash("Please fill in your profile first, then ask for personal suggestions.", "warning")
+        return redirect(url_for("profile.view_profile"))
+
+    # 1. Retrieve approved catalog records (and the profile, only if the student asked for it)
+    ctx, profile_text = _load_context(user, record_key, tpl["faq_category"], question)
     if not ctx:
         flash("No published catalog records found to answer from.", "warning")
         return redirect(url_for("assistant.assistant_session_view", session_id=session_id, focus=record_key, lang=language))
 
-    # 2. Guardrail: never evaluate private student profiles, review documents, or admission odds
+    # 2. Guardrail: never review documents or predict admission chances
     if is_private_or_prediction_question(question):
         save_assistant_message(
             session_id=session_id,
@@ -203,7 +223,8 @@ def assistant_ask(session_id):
 
     # 3. Check response cache first (repeated questions never consume daily quota)
     cache_key = build_cache_key(
-        record_key, ctx["source_versions"], template_key, language, question
+        record_key, ctx["source_versions"], template_key, language, question,
+        owner_key=f"{student_id}|{profile_text}" if profile_text else "",
     )
     cached = get_cached_answer(cache_key)
     if cached:
@@ -244,7 +265,7 @@ def assistant_ask(session_id):
             fallback_results=fallback_results,
         )
 
-    # 5. Call Gemini Developer API with ONLY approved public passages + generic question
+    # 5. Call Gemini with the approved catalog records (+ study profile, only if the student asked)
     try:
         answer_text, is_insufficient = ask_gemini_from_catalog(
             context_text=ctx["context_text"],
@@ -252,6 +273,7 @@ def assistant_ask(session_id):
             generic_question=question,
             language=language,
             is_discovery=bool(ctx.get("is_discovery")),
+            profile_text=profile_text,
         )
     except AssistantGeminiError as exc:
         sessions = list_student_sessions(student_id)
@@ -302,14 +324,15 @@ def assistant_refresh_stale(message_id):
 
     session_id = msg["session_id"]
     tpl = QUESTION_TEMPLATES.get(msg["template_key"], QUESTION_TEMPLATES["open"])
-    ctx = retrieve_approved_context(msg["record_key"], faq_category=tpl["faq_category"], query_text=msg["question"])
+    ctx, profile_text = _load_context(user, msg["record_key"], tpl["faq_category"], msg["question"])
     if not ctx:
         flash("The underlying catalog record is no longer published.", "warning")
         return redirect(url_for("assistant.assistant_session_view", session_id=session_id))
 
     usage = get_daily_usage(student_id)
     cache_key = build_cache_key(
-        msg["record_key"], ctx["source_versions"], msg["template_key"], msg["language"], msg["question"]
+        msg["record_key"], ctx["source_versions"], msg["template_key"], msg["language"], msg["question"],
+        owner_key=f"{student_id}|{profile_text}" if profile_text else "",
     )
     cached = get_cached_answer(cache_key)
     if cached:
@@ -327,6 +350,7 @@ def assistant_refresh_stale(message_id):
                 generic_question=msg["question"],
                 language=msg["language"],
                 is_discovery=bool(ctx.get("is_discovery")),
+                profile_text=profile_text,
             )
             increment_daily_usage(student_id)
             save_cached_answer(cache_key, answer_text, is_insufficient)

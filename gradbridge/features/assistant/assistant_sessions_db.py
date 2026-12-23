@@ -202,6 +202,7 @@ def build_cache_key(
     template_key: str,
     language: str,
     question: str,
+    owner_key: str = "",
 ) -> str:
     payload = {
         "record_key": record_key,
@@ -210,6 +211,8 @@ def build_cache_key(
         "language": language,
         "q": normalize_question(question),
     }
+    if owner_key:  # personal answer: never share it with another student
+        payload["owner"] = owner_key
     raw = json.dumps(payload, sort_keys=True)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 

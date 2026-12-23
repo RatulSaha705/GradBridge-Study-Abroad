@@ -9,6 +9,13 @@ LANGUAGES = {
 
 # Shown as clickable suggestion chips (users can also type any free-form question)
 SUGGESTED_QUESTIONS = [
+     {
+        "key": "profile_match",
+        "label": "Suggest for my profile",
+        "faq_category": "general",
+        "en_prompt": "Suggest scholarships, programs and RA posts that match my profile.",
+        "bn_prompt": "আমার প্রোফাইল অনুযায়ী স্কলারশিপ, প্রোগ্রাম ও RA পোস্ট সাজেস্ট করো।",
+    },
     {
         "key": "discover",
         "label": "Best options for CS / AI",
@@ -83,34 +90,46 @@ INSUFFICIENT_MESSAGES = {
 
 PRIVACY_REFUSAL_MESSAGES = {
     "en": (
-        "This assistant only explains and compares approved public catalog records (scholarships, "
-        "programs, professors/RA roles, and FAQs). It cannot read your private profile, review your "
-        "SOP/CV documents, or predict your admission chances. Tell me your target country, degree, or "
-        "research interest and I can list matching public options instead."
+        "I can suggest scholarships, programs and RA posts that fit your saved profile, but I cannot "
+        "review your SOP/LOM/CV or predict your admission chances. Try asking: "
+        "Suggest scholarships that match my profile."
     ),
     "bn": (
-        "এই অ্যাসিস্ট্যান্ট শুধুমাত্র GradBridge-এর প্রকাশিত পাবলিক ক্যাটালগ (স্কলারশিপ, প্রোগ্রাম, "
-        "প্রফেসর/RA পদ ও FAQ) থেকে তথ্য দেয়। এটি আপনার ব্যক্তিগত প্রোফাইল, SOP/CV মূল্যায়ন বা ভর্তির "
-        "সম্ভাবনা অনুমান করতে পারে না। আপনার পছন্দের দেশ, ডিগ্রি বা রিসার্চ বিষয় জানালে আমি উপযুক্ত অপশনগুলো দেখাতে পারি।"
+        "আমি আপনার প্রোফাইলের সাথে মানানসই স্কলারশিপ, প্রোগ্রাম ও RA পোস্ট সাজেস্ট করতে পারি, কিন্তু "
+        "SOP/LOM/CV মূল্যায়ন বা ভর্তির সম্ভাবনা অনুমান করতে পারি না।"
     ),
 }
 
-# Strictly blocks private profile evaluation, document review, and admission predictions
-# while allowing discovery questions like "what is best for AI in Germany?"
+# Blocks document review and admission predictions
 OUT_OF_SCOPE_PATTERNS = [
-    r"\bmy\s+(cgpa|gpa|ielts|gre|toefl|profile|sop|lom|cv|resume|chance|chances|score|scores)\b",
+    r"\bmy\s+(sop|lom|cv|resume|chance|chances)\b",
     r"\b(will i get|can i get admitted|predict my|my admission|admit me|evaluate my|review my)\b",
     r"\b(chance of getting|chances of admission|odds of admission|acceptance chance)\b",
-    r"(আমার\s*(সিজিপিএ|জিপিএ|প্রোফাইল|আইইএলটিএস|জিআরই|এসওপি|সিভি|ভর্তির সম্ভাবনা|চান্স))",
+    r"(আমার\s*(এসওপি|সিভি|ভর্তির সম্ভাবনা|চান্স))",
     r"(আমি\s*(কি\s*)?(ভর্তি\s*হতে\s*পারব|চান্স\s*পাব))",
 ]
 
+# The student is asking for help based on their own profile
+PROFILE_PATTERNS = [
+    r"\bmy\s+(profile|cgpa|gpa|ielts|gre|scores?|skills?|research|interests?|background|results?)\b",
+    r"\b(suggest|recommend)\b.*\b(me|my)\b",
+    r"\b(for|suits?|fits?|match|matches)\s+me\b",
+    r"আমার\s*(জন্য|প্রোফাইল|সিজিপিএ|জিপিএ|আইইএলটিএস|জিআরই|স্কিল|রিসার্চ)",
+    r"আমাকে.*(সাজেস্ট|পরামর্শ)",
+]
+
+
+def _matches_any(patterns: list[str], text: str) -> bool:
+    low = (text or "").strip().lower()
+    return any(re.search(pattern, low) for pattern in patterns)
+
 
 def is_private_or_prediction_question(text: str) -> bool:
-    low = (text or "").strip().lower()
-    if not low:
-        return False
-    return any(re.search(pat, low, re.IGNORECASE) for pat in OUT_OF_SCOPE_PATTERNS)
+    return _matches_any(OUT_OF_SCOPE_PATTERNS, text)
+
+
+def is_profile_question(text: str) -> bool:
+    return _matches_any(PROFILE_PATTERNS, text)
 
 
 def normalize_question(text: str) -> str:
